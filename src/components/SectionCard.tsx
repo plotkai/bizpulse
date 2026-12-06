@@ -164,7 +164,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
       {!collapsed && (
         <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 2xl:grid-cols-12 2xl:divide-x 2xl:divide-y-0">
           {/* Editable Fields Column */}
-          <div className="bg-white p-3.5 sm:p-5 dark:bg-slate-900 2xl:col-span-7">
+          <div className="bg-white p-3.5 sm:p-5 dark:bg-slate-900 2xl:col-span-6">
             {section.kind === 'opex' && onChangeEmployees && (
               <EmployeeRosterPanel
                 employees={employees ?? []}
@@ -313,7 +313,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           </div>
 
           {/* Frozen Section Calculations Column */}
-          <div className="bg-slate-100/90 p-3.5 sm:p-5 select-none dark:bg-slate-950/75 2xl:col-span-5">
+          <div className="bg-slate-100/90 p-3.5 sm:p-5 select-none dark:bg-slate-950/75 2xl:col-span-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <Calculator className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />

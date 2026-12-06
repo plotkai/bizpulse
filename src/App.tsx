@@ -477,7 +477,7 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Compact Top Bar */}
       <header className="shrink-0 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto grid max-w-[1800px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
+        <div className="mx-auto grid max-w-[1920px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
           {/* Left: Brand */}
           <div className="flex items-center justify-between gap-3 md:justify-start">
             <div className="flex items-center gap-2.5">
@@ -589,7 +589,7 @@ export function App() {
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileNotebookOpen(false)}
           />
-          <aside className="relative z-50 h-full w-84 max-w-[90vw] overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900">
+          <aside className="relative z-50 h-full w-96 max-w-[92vw] overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900">
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
@@ -612,7 +612,7 @@ export function App() {
       )}
 
       {/* Main 3-Column Workspace (All 3 columns aligned at same top level) */}
-      <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
+      <div className="mx-auto flex w-full max-w-[1920px] flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
         <aside className="hidden w-72 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
@@ -833,8 +833,8 @@ export function App() {
           </main>
         </div>
 
-        {/* Right Side Panel: Layman Notebook Maths Overview */}
-        <aside className="hidden w-72 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
+        {/* Right Side Panel: Financial Summary */}
+        <aside className="hidden w-84 shrink-0 xl:block 2xl:w-96 lg:h-full lg:overflow-y-auto">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             <NotebookSummaryPanel
               business={activeBusiness}
