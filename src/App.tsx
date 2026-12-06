@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Menu,
   X,
+  NotebookPen,
 } from 'lucide-react';
 import {
   BusinessModel,
@@ -36,12 +37,12 @@ import {
 } from './utils/storage';
 import { CURRENCY_OPTIONS, formatMetric, uid } from './utils/format';
 import { KpiStrip } from './components/KpiStrip';
-import { LaymanOverviewPanel } from './components/LaymanOverviewPanel';
 import { SectionCard } from './components/SectionCard';
 import { PnlWaterfallView } from './components/PnlWaterfallView';
 import { ScaleSection } from './components/ScaleSection';
 import { GlossaryView } from './components/GlossaryView';
 import { ReportView } from './components/ReportView';
+import { NotebookSummaryPanel } from './components/NotebookSummaryPanel';
 import {
   JsonStorageModal,
   NewBusinessModal,
@@ -56,6 +57,7 @@ export function App() {
   const [selectedSectionId, setSelectedSectionId] = useState<string>('');
   const [sectionViewMode, setSectionViewMode] = useState<'focused' | 'all'>('focused');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileNotebookOpen, setMobileNotebookOpen] = useState(false);
 
   const [showNewBizModal, setShowNewBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
@@ -83,6 +85,7 @@ export function App() {
     [activeBusiness]
   );
 
+  // Keep selectedSectionId valid when switching businesses or deleting a section
   const activeSectionId = useMemo(() => {
     if (selectedSectionId === 'sec_scale') return 'sec_scale';
     const exists = activeBusiness.sections.some((s) => s.id === selectedSectionId);
@@ -287,12 +290,12 @@ export function App() {
     { id: 'glossary', label: 'Keywords & Formulas', icon: BookOpen },
   ];
 
-  const rightNavContent = (
+  const sidebarContent = (
     <div className="flex h-full flex-col gap-5">
       {/* Primary Views */}
       <div>
         <div className="mb-2 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          Navigation
+          Workspace Views
         </div>
         <nav className="space-y-1">
           {navTabs.map((tab) => {
@@ -324,7 +327,7 @@ export function App() {
       <div className="border-t border-slate-200 pt-4">
         <div className="mb-2 flex items-center justify-between px-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Jump to Section
+            Model Sections
           </span>
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
             <button
@@ -364,7 +367,7 @@ export function App() {
                 key={sec.id}
                 type="button"
                 onClick={() => selectSection(sec.id)}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
                   isSelected
                     ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950'
                     : 'border border-transparent text-slate-700 hover:bg-slate-100'
@@ -398,7 +401,7 @@ export function App() {
           <button
             type="button"
             onClick={() => selectSection('sec_scale')}
-            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
               activeTab === 'sections' && activeSectionId === 'sec_scale'
                 ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950'
                 : 'border border-transparent text-slate-700 hover:bg-slate-100'
@@ -407,7 +410,7 @@ export function App() {
             <span className="truncate text-xs font-semibold">
               7. Scale & Reinvestment
             </span>
-            <span className="mono-num shrink-0 text-[11px] font-bold text-slate-600">
+            <span className="mono-num shrink-0 text-[11px] font-bold text-indigo-600">
               {formatMetric(
                 evaluation.scaleEvaluation.monthlyReinvestableBudget,
                 'currency',
@@ -454,9 +457,18 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Compact Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           {/* Left: Brand + Active Business Summary */}
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+              aria-label="Toggle navigation"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
               BP
             </div>
@@ -476,7 +488,7 @@ export function App() {
             </div>
           </div>
 
-          {/* Right: Business Switcher, Export/Import, Report, New Business, Mobile Nav */}
+          {/* Right: Business Switcher, New Business, Export/Import, Report */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
               <select
@@ -541,6 +553,16 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setMobileNotebookOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 xl:hidden cursor-pointer"
+              title="Open Notebook Maths Summary"
+            >
+              <NotebookPen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Notebook</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('report')}
               className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
             >
@@ -566,48 +588,67 @@ export function App() {
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
-              aria-label="Toggle right navigation"
-            >
-              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end lg:hidden">
+        <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileNavOpen(false)}
           />
           <aside className="relative z-50 h-full w-72 overflow-y-auto bg-white p-4 shadow-xl">
-            {rightNavContent}
+            {sidebarContent}
           </aside>
         </div>
       )}
 
-      {/* 3-Column Workspace: Left Layman Overview | Center Workbench | Right Navigation */}
-      <div className="mx-auto flex max-w-[1640px] flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row">
-        {/* LEFT PANEL: Layman High-Level Overview of All Sections */}
-        <aside className="order-2 w-full shrink-0 lg:order-1 lg:w-72">
-          <div className="lg:sticky lg:top-16 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            <LaymanOverviewPanel
+      {/* Mobile Right Notebook Drawer */}
+      {mobileNotebookOpen && (
+        <div className="fixed inset-0 z-40 flex justify-end xl:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/40"
+            onClick={() => setMobileNotebookOpen(false)}
+          />
+          <aside className="relative z-50 h-full w-84 max-w-[90vw] overflow-y-auto bg-[#fffdf7] p-4 shadow-xl">
+            <div className="mb-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setMobileNotebookOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <NotebookSummaryPanel
               business={activeBusiness}
               evaluation={evaluation}
-              activeSectionId={activeSectionId}
-              onSelectSection={selectSection}
+              onSelectSection={(id) => {
+                if (id) selectSection(id);
+                setMobileNotebookOpen(false);
+              }}
+              onOpenReport={() => {
+                setActiveTab('report');
+                setMobileNotebookOpen(false);
+              }}
             />
+          </aside>
+        </div>
+      )}
+
+      {/* Main 3-Column Workspace */}
+      <div className="mx-auto flex max-w-[1600px] gap-5 px-4 py-5 sm:px-6">
+        {/* Left Navigation Panel */}
+        <aside className="hidden w-64 shrink-0 lg:block">
+          <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            {sidebarContent}
           </div>
         </aside>
 
-        {/* CENTER MAIN WORKBENCH */}
-        <main className="order-1 min-w-0 flex-1 space-y-5 lg:order-2">
+        {/* Center Main Content */}
+        <main className="min-w-0 flex-1 space-y-5">
           {/* Live Executive KPI Strip */}
           <KpiStrip
             evaluation={evaluation}
@@ -752,10 +793,20 @@ export function App() {
           )}
         </main>
 
-        {/* RIGHT PANEL: Navigation & Jump List */}
-        <aside className="order-3 hidden w-64 shrink-0 lg:block">
-          <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            {rightNavContent}
+        {/* Right Side Panel: Layman Notebook Maths Overview */}
+        <aside className="hidden w-80 shrink-0 xl:block">
+          <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-4 shadow-2xs">
+            <NotebookSummaryPanel
+              business={activeBusiness}
+              evaluation={evaluation}
+              onSelectSection={(id) => {
+                if (id) selectSection(id);
+              }}
+              onOpenReport={() => {
+                setActiveTab('report');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
           </div>
         </aside>
       </div>

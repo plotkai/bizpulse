@@ -161,9 +161,9 @@ export const SectionCard: React.FC<SectionCardProps> = ({
 
       {/* Body */}
       {!collapsed && (
-        <div className="grid grid-cols-1 divide-y divide-slate-200 xl:grid-cols-12 xl:divide-x xl:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-slate-200 2xl:grid-cols-12 2xl:divide-x 2xl:divide-y-0">
           {/* Fields Column */}
-          <div className="p-5 xl:col-span-7">
+          <div className="p-5 2xl:col-span-7">
             {section.kind === 'opex' && onChangeEmployees && (
               <EmployeeRosterPanel
                 employees={employees ?? []}
@@ -196,7 +196,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-1">
                 {section.fields.map((field) => (
                   <div
                     key={field.id}
@@ -311,7 +311,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           </div>
 
           {/* Section Calculations Column */}
-          <div className="bg-slate-50/40 p-5 xl:col-span-5">
+          <div className="bg-slate-50/40 p-5 2xl:col-span-5">
             <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
               <Calculator className="h-3.5 w-3.5 text-indigo-600" />
               Section Calculations & Steps
@@ -331,7 +331,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
               </div>
             )}
 
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-1">
               {calculation.steps.map((step) => {
                 const valueColor =
                   step.highlight === 'positive'

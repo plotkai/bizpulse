@@ -6,9 +6,9 @@ import {
   Percent,
   Activity,
   Rocket,
-  ShieldCheck,
   CheckCircle2,
-  XCircle,
+  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 import { CurrencyConfig, FinancialEvaluation } from '../types/model';
 import { formatCurrency } from '../utils/format';
@@ -25,7 +25,52 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   onJumpToScale,
 }) => {
   const e = evaluation;
-  const isProfitable = e.netProfitMonthly > 0;
+
+  const isNetProfitable = e.netProfitMonthly > 0;
+  const isCashPositive = e.freeCashFlowAfterDebtMonthly > 0;
+
+  const profitabilityVerdict =
+    isNetProfitable && isCashPositive
+      ? {
+          title: 'Profitable',
+          tone: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+          badge: 'bg-emerald-600 text-white',
+          value: `+${formatCurrency(e.netProfitMonthly, currency, true)}/mo`,
+          sub: `${e.netProfitMarginPct.toFixed(1)}% net · ${formatCurrency(
+            e.freeCashFlowAfterDebtMonthly,
+            currency,
+            true
+          )} cash/mo`,
+          icon: CheckCircle2,
+          iconColor: 'text-emerald-600',
+        }
+      : isNetProfitable
+      ? {
+          title: 'Tight Cash Flow',
+          tone: 'border-amber-300 bg-amber-50 text-amber-900',
+          badge: 'bg-amber-500 text-white',
+          value: `${formatCurrency(e.netProfitMonthly, currency, true)}/mo`,
+          sub: `FCF after loan: ${formatCurrency(
+            e.freeCashFlowAfterDebtMonthly,
+            currency,
+            true
+          )}/mo`,
+          icon: AlertTriangle,
+          iconColor: 'text-amber-600',
+        }
+      : {
+          title: 'Not Profitable',
+          tone: 'border-rose-300 bg-rose-50 text-rose-900',
+          badge: 'bg-rose-600 text-white',
+          value: `${formatCurrency(e.netProfitMonthly, currency, true)}/mo`,
+          sub: e.breakEvenUnitsMonthly
+            ? `Needs ${Math.ceil(e.breakEvenUnitsMonthly)} units to break even`
+            : 'Margins are negative',
+          icon: AlertTriangle,
+          iconColor: 'text-rose-600',
+        };
+
+  const VerdictIcon = profitabilityVerdict.icon;
 
   const cards: {
     label: string;
@@ -35,21 +80,21 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     icon: typeof DollarSign;
   }[] = [
     {
-      label: 'Monthly Net Revenue',
+      label: 'Monthly Net Sales',
       value: formatCurrency(e.netRevenueMonthly, currency, true),
-      sub: `${formatCurrency(e.netRevenueAnnual, currency, true)} / yr ARR`,
+      sub: `${formatCurrency(e.netRevenueAnnual, currency, true)} / yr`,
       tone: 'neutral',
       icon: DollarSign,
     },
     {
       label: 'Gross Margin',
       value: `${e.grossMarginPct.toFixed(1)}%`,
-      sub: `${formatCurrency(e.grossProfitMonthly, currency, true)} / mo profit`,
-      tone: e.grossMarginPct >= 45 ? 'positive' : e.grossMarginPct >= 25 ? 'warn' : 'negative',
+      sub: `${formatCurrency(e.grossProfitMonthly, currency, true)} / mo left`,
+      tone: e.grossMarginPct >= 40 ? 'positive' : e.grossMarginPct >= 25 ? 'warn' : 'negative',
       icon: Percent,
     },
     {
-      label: 'EBITDA (Monthly)',
+      label: 'EBITDA (Operating)',
       value: formatCurrency(e.ebitdaMonthly, currency, true),
       sub: `${e.ebitdaMarginPct.toFixed(1)}% EBITDA margin`,
       tone: e.ebitdaMonthly > 0 ? 'positive' : 'negative',
@@ -58,7 +103,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     {
       label: 'ROAM (Asset Return)',
       value: `${e.roamPct.toFixed(1)}%`,
-      sub: `Turn ${e.assetTurnoverAnnual.toFixed(1)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
+      sub: `Turn ${e.assetTurnoverAnnual.toFixed(2)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
       tone: e.roamPct >= 15 ? 'positive' : e.roamPct > 0 ? 'warn' : 'negative',
       icon: Activity,
     },
@@ -82,57 +127,52 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   ];
 
   const toneStyles = {
-    positive: 'border-emerald-200 bg-emerald-50/40 text-emerald-700',
+    positive: 'border-slate-200 bg-white text-slate-900',
     negative: 'border-rose-200 bg-rose-50/40 text-rose-700',
-    warn: 'border-amber-200 bg-amber-50/40 text-amber-700',
+    warn: 'border-amber-200 bg-amber-50/40 text-amber-800',
     neutral: 'border-slate-200 bg-white text-slate-900',
   };
 
-  const scaleBadge =
+  const scaleStatus =
     e.scaleEvaluation.readinessTier === 'ready'
       ? {
-          pill: 'bg-emerald-100 text-emerald-800',
-          title: 'Ready',
-          detail: `+${formatCurrency(e.scaleEvaluation.monthlyReinvestableBudget, currency, true)}/mo`,
+          dot: 'bg-emerald-500',
+          title: 'Ready to Scale',
+          detail: `${formatCurrency(e.scaleEvaluation.monthlyReinvestableBudget, currency, true)}/mo reinvest`,
         }
       : e.scaleEvaluation.readinessTier === 'cautious'
       ? {
-          pill: 'bg-amber-100 text-amber-800',
-          title: 'Build Buffer',
-          detail: `${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency, true)}/mo FCF`,
+          dot: 'bg-amber-500',
+          title: 'Build Reserve',
+          detail: `${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency, true)}/mo cash`,
         }
       : {
-          pill: 'bg-rose-100 text-rose-800',
-          title: 'Hold',
-          detail: 'Fix profit first',
+          dot: 'bg-rose-500',
+          title: 'Hold Scale',
+          detail: 'Reach profit first',
         };
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-7">
-      {/* #1 Highlighted Profitability Status Card */}
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
+      {/* 1. Primary Profitability Verdict Card */}
       <div
-        className={`rounded-xl border-2 px-3.5 py-2.5 shadow-xs ${
-          isProfitable
-            ? 'border-emerald-400 bg-emerald-50/80 text-emerald-900'
-            : 'border-rose-400 bg-rose-50/80 text-rose-900'
-        }`}
+        className={`rounded-xl border px-3.5 py-2.5 shadow-xs ${profitabilityVerdict.tone}`}
       >
-        <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider">
-          <span>{isProfitable ? 'Profitable · Yes' : 'Not Profitable'}</span>
-          {isProfitable ? (
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-          ) : (
-            <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
-          )}
+        <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
+          <span className={`rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
+            {profitabilityVerdict.title}
+          </span>
+          <VerdictIcon className={`h-4 w-4 shrink-0 ${profitabilityVerdict.iconColor}`} />
         </div>
-        <div className="mono-num mt-1 text-lg font-black tracking-tight">
-          {formatCurrency(e.netProfitMonthly, currency, true)}
+        <div className="mono-num mt-1 text-lg font-extrabold tracking-tight">
+          {profitabilityVerdict.value}
         </div>
-        <div className="mt-0.5 truncate text-[11px] font-semibold opacity-80">
-          {e.netProfitMarginPct.toFixed(1)}% net · {formatCurrency(e.netProfitAnnual, currency, true)}/yr
+        <div className="mt-0.5 truncate text-[11px] opacity-80">
+          {profitabilityVerdict.sub}
         </div>
       </div>
 
+      {/* 2-6. Core Metrics */}
       {cards.map((c) => {
         const Icon = c.icon;
         return (
@@ -140,9 +180,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             key={c.label}
             className={`rounded-xl border px-3.5 py-2.5 shadow-2xs transition-colors ${toneStyles[c.tone]}`}
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               <span className="truncate">{c.label}</span>
-              <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+              <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
             </div>
             <div className="mono-num mt-1 text-lg font-bold tracking-tight">
               {c.value}
@@ -154,25 +194,22 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         );
       })}
 
-      {/* Subtle, Non-Distracting Scale Engine Card */}
+      {/* 7. Subtle Muted Scale Card */}
       <button
         type="button"
         onClick={onJumpToScale}
-        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-slate-800 shadow-2xs transition-colors hover:border-indigo-300 hover:bg-slate-50 cursor-pointer"
+        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
       >
-        <div className="flex items-center justify-between gap-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-          <span>Scale Plan</span>
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <span>Scale Check</span>
           <Rocket className="h-3.5 w-3.5 text-slate-400" />
         </div>
-        <div className="mt-1 flex items-center gap-1.5">
-          <span
-            className={`rounded-md px-2 py-0.5 text-xs font-bold ${scaleBadge.pill}`}
-          >
-            {scaleBadge.title}
-          </span>
+        <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-900">
+          <span className={`h-2 w-2 rounded-full ${scaleStatus.dot}`} />
+          <span className="truncate">{scaleStatus.title}</span>
         </div>
         <div className="mt-0.5 truncate text-[11px] text-slate-500">
-          {scaleBadge.detail} →
+          {scaleStatus.detail} →
         </div>
       </button>
     </div>
