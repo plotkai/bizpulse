@@ -653,7 +653,7 @@ export function App() {
       {/* Main 3-Column Workspace (All 3 columns aligned at same top level) */}
       <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
-        <aside className="hidden w-60 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
+        <aside className="hidden w-72 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             {sidebarContent}
           </div>
@@ -873,7 +873,7 @@ export function App() {
         </div>
 
         {/* Right Side Panel: Layman Notebook Maths Overview */}
-        <aside className="hidden w-76 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
+        <aside className="hidden w-72 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             <NotebookSummaryPanel
               business={activeBusiness}

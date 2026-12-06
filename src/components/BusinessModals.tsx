@@ -129,6 +129,9 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
                 { id: 'cloud_kitchen_india', title: 'Cloud Kitchen (India ₹)', desc: 'Swiggy/Zomato, food COGS, chefs' },
+                { id: 'software_agency', title: 'Software Agency ($)', desc: 'Sprint retainers, dev COGS, BD' },
+                { id: 'music_studio', title: 'Music Studio (₹)', desc: 'Acoustic CapEx, tracks, engineers' },
+                { id: 'wellness_studio', title: 'Pilates / Wellness ($)', desc: 'Memberships, instructors, lease' },
                 { id: 'saas', title: 'B2B SaaS Preset', desc: 'Recurring ARPA, cloud COGS, LTV' },
                 { id: 'service', title: 'Service / Studio', desc: 'Client bookings & delivery' },
                 { id: 'sample_d2c', title: 'D2C Product Brand', desc: 'Inventory, AOV, ads & 3PL' },
@@ -139,8 +142,13 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
                   onClick={() => {
                     const nextPreset = opt.id as BusinessPreset;
                     setPreset(nextPreset);
-                    if (nextPreset === 'cloud_kitchen_india') {
+                    if (
+                      nextPreset === 'cloud_kitchen_india' ||
+                      nextPreset === 'music_studio'
+                    ) {
                       setCurrencyCode('INR');
+                    } else if (nextPreset !== 'blank') {
+                      setCurrencyCode('USD');
                     }
                   }}
                   className={`rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${

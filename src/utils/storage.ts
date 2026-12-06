@@ -1,12 +1,16 @@
 import { BusinessModel } from '../types/model';
 import {
   createCloudKitchenIndiaBusiness,
+  createMusicStudioBusiness,
   createSampleBusiness,
+  createSoftwareAgencyBusiness,
+  createWellnessStudioBusiness,
 } from '../data/sampleBusinesses';
 import { uid } from './format';
 
 export const STORAGE_KEY = 'bizpulse_offline_store_v1';
 const INDIA_KITCHEN_SEEDED_KEY = 'bizpulse_india_kitchen_seeded_v1';
+const EXTRA_SAMPLES_SEEDED_KEY = 'bizpulse_extra_samples_seeded_v1';
 
 export interface AppStoragePayload {
   schemaVersion: string;
@@ -15,34 +19,44 @@ export interface AppStoragePayload {
   lastSavedAt: string;
 }
 
+function buildAllSeededSamples(): BusinessModel[] {
+  return [
+    createCloudKitchenIndiaBusiness(),
+    createSoftwareAgencyBusiness(),
+    createMusicStudioBusiness(),
+    createWellnessStudioBusiness(),
+    createSampleBusiness(),
+  ];
+}
+
 export function loadStore(): AppStoragePayload {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const indiaKitchen = createCloudKitchenIndiaBusiness();
-      const sample = createSampleBusiness();
+      const seeded = buildAllSeededSamples();
       const initial: AppStoragePayload = {
         schemaVersion: '1.0.0',
-        activeBusinessId: indiaKitchen.id,
-        businesses: [indiaKitchen, sample],
+        activeBusinessId: seeded[0].id,
+        businesses: seeded,
         lastSavedAt: new Date().toISOString(),
       };
       localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
+      localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
       saveStore(initial);
       return initial;
     }
 
     const parsed = JSON.parse(raw) as AppStoragePayload;
     if (!parsed || !Array.isArray(parsed.businesses) || parsed.businesses.length === 0) {
-      const indiaKitchen = createCloudKitchenIndiaBusiness();
-      const sample = createSampleBusiness();
+      const seeded = buildAllSeededSamples();
       const fallback: AppStoragePayload = {
         schemaVersion: '1.0.0',
-        activeBusinessId: indiaKitchen.id,
-        businesses: [indiaKitchen, sample],
+        activeBusinessId: seeded[0].id,
+        businesses: seeded,
         lastSavedAt: new Date().toISOString(),
       };
       localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
+      localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
       saveStore(fallback);
       return fallback;
     }
@@ -58,6 +72,20 @@ export function loadStore(): AppStoragePayload {
         activeBusinessId = indiaKitchen.id;
       }
       localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
+    }
+
+    if (!localStorage.getItem(EXTRA_SAMPLES_SEEDED_KEY)) {
+      const extras = [
+        createSoftwareAgencyBusiness(),
+        createMusicStudioBusiness(),
+        createWellnessStudioBusiness(),
+      ];
+      for (const ex of extras) {
+        if (!businesses.some((b) => b.id === ex.id)) {
+          businesses = [...businesses, ex];
+        }
+      }
+      localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
     }
 
     const activeExists = businesses.some((b) => b.id === activeBusinessId);
