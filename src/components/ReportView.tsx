@@ -1,0 +1,716 @@
+import React, { useMemo } from 'react';
+import {
+  FileBarChart2,
+  Printer,
+  Download,
+  CheckCircle2,
+  AlertTriangle,
+  TrendingUp,
+  Users,
+  ShieldAlert,
+  Lightbulb,
+  Award,
+} from 'lucide-react';
+import { BusinessModel, FinancialEvaluation } from '../types/model';
+import { generatePredictionReport } from '../engine/predictor';
+import { formatCurrency } from '../utils/format';
+import { downloadJsonFile } from '../utils/storage';
+
+interface ReportViewProps {
+  business: BusinessModel;
+  evaluation: FinancialEvaluation;
+  onJumpToSections: () => void;
+}
+
+export const ReportView: React.FC<ReportViewProps> = ({
+  business,
+  evaluation: ev,
+  onJumpToSections,
+}) => {
+  const currency = business.currency;
+  const report = useMemo(
+    () => generatePredictionReport(business, ev),
+    [business, ev]
+  );
+
+  // SVG Chart 1: 24-Month 3-Scenario Revenue Forecast
+  const w1 = 680;
+  const h1 = 240;
+  const padL = 64;
+  const padR = 20;
+  const padT = 20;
+  const padB = 32;
+  const pw1 = w1 - padL - padR;
+  const ph1 = h1 - padT - padB;
+
+  const revValues = report.timeline24m.flatMap((p) => [
+    p.conservativeRevenue,
+    p.baseRevenue,
+    p.optimisticRevenue,
+    0,
+  ]);
+  const maxRev = Math.max(...revValues, 100);
+  const toX1 = (idx: number) =>
+    padL +
+    (report.timeline24m.length > 1
+      ? (idx / (report.timeline24m.length - 1)) * pw1
+      : pw1 / 2);
+  const toY1 = (val: number) => padT + ((maxRev - val) / maxRev) * ph1;
+  const buildPath1 = (fn: (p: (typeof report.timeline24m)[number]) => number) =>
+    report.timeline24m
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX1(i).toFixed(1)} ${toY1(fn(p)).toFixed(1)}`)
+      .join(' ');
+
+  // SVG Chart 2: Cumulative Equity Payback Curve
+  const cashValues = report.timeline24m.map((p) => p.cumulativeEquityRecovery);
+  const minCash = Math.min(...cashValues, -ev.equityCapital, 0);
+  const maxCash = Math.max(...cashValues, 100);
+  const spanCash = Math.max(1, maxCash - minCash);
+  const toYCash = (val: number) => padT + ((maxCash - val) / spanCash) * ph1;
+  const zeroY = toYCash(0);
+  const cashPath = report.timeline24m
+    .map(
+      (p, i) =>
+        `${i === 0 ? 'M' : 'L'} ${toX1(i).toFixed(1)} ${toYCash(
+          p.cumulativeEquityRecovery
+        ).toFixed(1)}`
+    )
+    .join(' ');
+
+  // Cost & Profit Share Bar
+  const revBase = Math.max(1, ev.netRevenueMonthly);
+  const nonPayrollCogs = Math.max(0, ev.totalCogsMonthly - ev.payrollCogsMonthly);
+  const nonPayrollMkt = Math.max(0, ev.totalMarketingMonthly - ev.payrollMarketingMonthly);
+  const nonPayrollOpex = Math.max(0, ev.totalOpexMonthly - ev.payrollOpexMonthly);
+  const financingAndTax = Math.max(
+    0,
+    ev.monthlyLoanInterestAvg + ev.taxMonthly + ev.depreciationMonthly
+  );
+  const positiveNetProfit = Math.max(0, ev.netProfitMonthly);
+
+  const shareSegments = [
+    { label: 'Direct COGS', amount: nonPayrollCogs, color: '#f59e0b' },
+    { label: 'Ads & Commissions', amount: nonPayrollMkt, color: '#ec4899' },
+    { label: 'Employee Payroll', amount: ev.totalPayrollMonthly, color: '#6366f1' },
+    { label: 'Other OpEx', amount: nonPayrollOpex, color: '#64748b' },
+    { label: 'D&A, Interest & Tax', amount: financingAndTax, color: '#94a3b8' },
+    { label: 'Net Profit', amount: positiveNetProfit, color: '#10b981' },
+  ];
+  const totalBarDenominator = Math.max(
+    revBase,
+    shareSegments.reduce((a, s) => a + s.amount, 0)
+  );
+
+  const scoreTone =
+    report.healthScore >= 75
+      ? 'text-emerald-700 border-emerald-200 bg-emerald-50/70'
+      : report.healthScore >= 55
+      ? 'text-indigo-700 border-indigo-200 bg-indigo-50/70'
+      : report.healthScore >= 35
+      ? 'text-amber-700 border-amber-200 bg-amber-50/70'
+      : 'text-rose-700 border-rose-200 bg-rose-50/70';
+
+  const maxSensDelta = Math.max(
+    1,
+    ...report.sensitivity.map((s) => Math.abs(s.deltaMonthlyNetProfit))
+  );
+
+  return (
+    <div className="space-y-6 print:space-y-4">
+      {/* Report Top Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div>
+          <div className="flex items-center gap-2">
+            <FileBarChart2 className="h-5 w-5 text-indigo-600" />
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Business Financial Prediction Report — {business.name}
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Generated offline from live model inputs · {business.industry} ·{' '}
+            {business.currency.code} · Model Completeness:{' '}
+            <span className="font-bold text-slate-800">
+              {report.completenessPct}%
+            </span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() =>
+              downloadJsonFile(
+                `${business.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-prediction-report.json`,
+                {
+                  generatedAt: new Date().toISOString(),
+                  businessName: business.name,
+                  currency: business.currency,
+                  evaluation: ev,
+                  predictionReport: report,
+                }
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" /> Export Report JSON
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+          >
+            <Printer className="h-3.5 w-3.5" /> Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      {/* Data Completeness Checklist */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Input Completeness & Prediction Confidence ({report.completenessPct}%)
+            </h3>
+          </div>
+          {report.completenessPct < 100 && (
+            <button
+              type="button"
+              onClick={onJumpToSections}
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer print:hidden"
+            >
+              Fill Missing Sections →
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {report.checks.map((chk) => (
+            <div
+              key={chk.id}
+              className={`flex items-start gap-2.5 rounded-xl border p-3 ${
+                chk.filled
+                  ? 'border-emerald-200 bg-emerald-50/40'
+                  : 'border-amber-200 bg-amber-50/50'
+              }`}
+            >
+              {chk.filled ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              ) : (
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              )}
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900">
+                  {chk.label}
+                </div>
+                <div className="truncate text-[11px] text-slate-600">
+                  {chk.detail}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Health Score & Executive Verdict */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className={`rounded-2xl border p-6 shadow-xs lg:col-span-4 ${scoreTone}`}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider">
+              Business Health Score
+            </span>
+            <Award className="h-5 w-5" />
+          </div>
+
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="mono-num text-5xl font-black">
+              {report.healthScore}
+            </span>
+            <span className="text-sm font-bold opacity-70">/ 100</span>
+          </div>
+          <div className="mt-1 text-sm font-extrabold">
+            {report.healthRating}
+          </div>
+
+          <div className="mt-5 space-y-2.5 border-t border-current/15 pt-4 text-xs">
+            {[
+              { label: 'Profitability (Margins)', val: report.subScores.profitability },
+              { label: 'Unit Economics (LTV:CAC)', val: report.subScores.unitEconomics },
+              { label: 'Capital Efficiency (ROAM)', val: report.subScores.capitalEfficiency },
+              { label: 'Liquidity & Break-Even', val: report.subScores.liquiditySafety },
+            ].map((s) => (
+              <div key={s.label}>
+                <div className="flex justify-between font-semibold">
+                  <span>{s.label}</span>
+                  <span className="mono-num">{s.val} / 25</span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/70">
+                  <div
+                    className="h-full rounded-full bg-current"
+                    style={{ width: `${(s.val / 25) * 100}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:grid-cols-3 lg:col-span-8">
+          <div>
+            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+              <CheckCircle2 className="h-4 w-4" /> Key Strengths
+            </h4>
+            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-600">
+              {report.strengths.length > 0 ? (
+                report.strengths.map((item, i) => <li key={i}>• {item}</li>)
+              ) : (
+                <li className="text-slate-400">
+                  Improve gross margin or positive cash flow to unlock strengths.
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
+              <ShieldAlert className="h-4 w-4" /> Risks & Bottlenecks
+            </h4>
+            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-600">
+              {report.risks.length > 0 ? (
+                report.risks.map((item, i) => <li key={i}>• {item}</li>)
+              ) : (
+                <li className="text-emerald-700">
+                  No major structural bottlenecks detected in current assumptions.
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
+              <Lightbulb className="h-4 w-4" /> Strategic Actions
+            </h4>
+            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-600">
+              {report.recommendations.map((item, i) => (
+                <li key={i}>• {item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* GRAPH 1: 24-Month 3-Scenario Prediction + Summary Table */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <TrendingUp className="h-4 w-4 text-indigo-600" />
+              Graph 1: 24-Month Business Revenue Prediction (3 Scenarios)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Projected monthly revenue across Conservative, Base Expected, and Optimistic growth trajectories.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 text-emerald-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Optimistic
+            </span>
+            <span className="inline-flex items-center gap-1 text-indigo-700">
+              <span className="h-2 w-2 rounded-full bg-indigo-600" /> Base Expected
+            </span>
+            <span className="inline-flex items-center gap-1 text-amber-700">
+              <span className="h-2 w-2 rounded-full bg-amber-500" /> Conservative
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <svg viewBox={`0 0 ${w1} ${h1}`} className="h-64 w-full min-w-[460px]">
+            {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+              const val = maxRev * (1 - t);
+              const y = padT + ph1 * t;
+              return (
+                <g key={t}>
+                  <line
+                    x1={padL}
+                    x2={w1 - padR}
+                    y1={y}
+                    y2={y}
+                    stroke="#e2e8f0"
+                    strokeDasharray="3 3"
+                  />
+                  <text
+                    x={padL - 8}
+                    y={y + 4}
+                    textAnchor="end"
+                    fontSize="10"
+                    fill="#64748b"
+                  >
+                    {formatCurrency(val, currency, true)}
+                  </text>
+                </g>
+              );
+            })}
+
+            <path
+              d={buildPath1((p) => p.conservativeRevenue)}
+              fill="none"
+              stroke="#f59e0b"
+              strokeWidth="2.2"
+              strokeDasharray="5 3"
+            />
+            <path
+              d={buildPath1((p) => p.baseRevenue)}
+              fill="none"
+              stroke="#4f46e5"
+              strokeWidth="3"
+            />
+            <path
+              d={buildPath1((p) => p.optimisticRevenue)}
+              fill="none"
+              stroke="#10b981"
+              strokeWidth="2.5"
+            />
+
+            {report.timeline24m
+              .filter((_, i) => i === 0 || (i + 1) % 4 === 0 || i === 23)
+              .map((p) => (
+                <text
+                  key={p.month}
+                  x={toX1(p.month - 1)}
+                  y={h1 - 10}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill="#64748b"
+                >
+                  M{p.month}
+                </text>
+              ))}
+          </svg>
+        </div>
+
+        {/* Year 1 & Year 2 Scenario Table */}
+        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5">Scenario</th>
+                <th className="px-4 py-2.5 text-right">Year 1 Revenue</th>
+                <th className="px-4 py-2.5 text-right">Year 1 EBITDA</th>
+                <th className="px-4 py-2.5 text-right">Year 1 Net Profit</th>
+                <th className="px-4 py-2.5 text-right">Year 2 Revenue</th>
+                <th className="px-4 py-2.5 text-right">Year 2 Net Profit</th>
+                <th className="px-4 py-2.5 text-right">M24 Run-Rate Rev</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {report.scenarios.map((sc) => (
+                <tr key={sc.name} className="hover:bg-slate-50">
+                  <td className="px-4 py-2.5 font-bold text-slate-900">
+                    {sc.name}
+                  </td>
+                  <td className="mono-num px-4 py-2.5 text-right">
+                    {formatCurrency(sc.year1Revenue, currency, true)}
+                  </td>
+                  <td className="mono-num px-4 py-2.5 text-right">
+                    {formatCurrency(sc.year1Ebitda, currency, true)}
+                  </td>
+                  <td
+                    className={`mono-num px-4 py-2.5 text-right font-semibold ${
+                      sc.year1NetProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    {formatCurrency(sc.year1NetProfit, currency, true)}
+                  </td>
+                  <td className="mono-num px-4 py-2.5 text-right font-semibold text-indigo-700">
+                    {formatCurrency(sc.year2Revenue, currency, true)}
+                  </td>
+                  <td
+                    className={`mono-num px-4 py-2.5 text-right font-bold ${
+                      sc.year2NetProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    {formatCurrency(sc.year2NetProfit, currency, true)}
+                  </td>
+                  <td className="mono-num px-4 py-2.5 text-right font-bold text-slate-900">
+                    {formatCurrency(sc.month24MonthlyRevenue, currency, true)}/mo
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* GRAPH 2 & GRAPH 3 Side-by-Side */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* GRAPH 2: Cumulative Equity Payback */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Graph 2: Cumulative Cash & Investment Recovery
+              </h3>
+              <p className="text-xs text-slate-500">
+                Starts at -{formatCurrency(ev.equityCapital, currency)} initial equity and adds monthly post-debt cash flow.
+              </p>
+            </div>
+            <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">
+              {report.equityBreakEvenMonth === 0
+                ? 'Immediate Payback'
+                : report.equityBreakEvenMonth !== null
+                ? `Payback: Month ${report.equityBreakEvenMonth}`
+                : 'Payback > 24 mo'}
+            </span>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <svg viewBox={`0 0 ${w1} ${h1}`} className="h-56 w-full min-w-[380px]">
+              {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+                const val = minCash + spanCash * (1 - t);
+                const y = padT + ph1 * t;
+                return (
+                  <g key={t}>
+                    <line
+                      x1={padL}
+                      x2={w1 - padR}
+                      y1={y}
+                      y2={y}
+                      stroke="#e2e8f0"
+                      strokeDasharray="3 3"
+                    />
+                    <text
+                      x={padL - 8}
+                      y={y + 4}
+                      textAnchor="end"
+                      fontSize="10"
+                      fill="#64748b"
+                    >
+                      {formatCurrency(val, currency, true)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Break-even zero line */}
+              <line
+                x1={padL}
+                x2={w1 - padR}
+                y1={zeroY}
+                y2={zeroY}
+                stroke="#0f172a"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+              />
+              <text x={w1 - padR - 4} y={zeroY - 5} textAnchor="end" fontSize="10" fill="#0f172a">
+                Break-Even ($0)
+              </text>
+
+              <path
+                d={cashPath}
+                fill="none"
+                stroke="#059669"
+                strokeWidth="3"
+              />
+
+              {report.timeline24m
+                .filter((_, i) => i === 0 || (i + 1) % 4 === 0 || i === 23)
+                .map((p) => (
+                  <text
+                    key={p.month}
+                    x={toX1(p.month - 1)}
+                    y={h1 - 10}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="#64748b"
+                  >
+                    M{p.month}
+                  </text>
+                ))}
+            </svg>
+          </div>
+        </div>
+
+        {/* GRAPH 3: Revenue Allocation & Cost Breakdown */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <h3 className="text-sm font-bold text-slate-900">
+            Graph 3: Monthly Revenue Split (Costs vs. Payroll vs. Net Profit)
+          </h3>
+          <p className="text-xs text-slate-500">
+            How every {formatCurrency(ev.netRevenueMonthly, currency)} of monthly net revenue is distributed.
+          </p>
+
+          {/* Stacked Bar */}
+          <div className="mt-5 flex h-8 w-full overflow-hidden rounded-xl bg-slate-100">
+            {shareSegments.map((seg) => {
+              const pct = (seg.amount / totalBarDenominator) * 100;
+              if (pct <= 0.2) return null;
+              return (
+                <div
+                  key={seg.label}
+                  style={{ width: `${pct}%`, backgroundColor: seg.color }}
+                  title={`${seg.label}: ${formatCurrency(seg.amount, currency)} (${pct.toFixed(1)}%)`}
+                />
+              );
+            })}
+          </div>
+
+          <div className="mt-5 space-y-2.5">
+            {shareSegments.map((seg) => {
+              const pct = (seg.amount / revBase) * 100;
+              return (
+                <div key={seg.label} className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 rounded-sm"
+                      style={{ backgroundColor: seg.color }}
+                    />
+                    <span className="font-semibold text-slate-700">
+                      {seg.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="mono-num text-slate-500">
+                      {pct.toFixed(1)}%
+                    </span>
+                    <span className="mono-num w-24 text-right font-bold text-slate-900">
+                      {formatCurrency(seg.amount, currency)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* GRAPH 4: Sensitivity Chart & Employee Payroll Summary */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Sensitivity Tornado */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+          <h3 className="text-sm font-bold text-slate-900">
+            Graph 4: Net Profit Sensitivity (What-If Levers)
+          </h3>
+          <p className="text-xs text-slate-500">
+            Impact on Monthly & Annual Net Profit when each business lever shifts.
+          </p>
+
+          <div className="mt-4 space-y-3">
+            {report.sensitivity.map((item) => {
+              const widthPct = Math.min(
+                100,
+                (Math.abs(item.deltaMonthlyNetProfit) / maxSensDelta) * 100
+              );
+              const positive = item.deltaMonthlyNetProfit >= 0;
+              return (
+                <div key={item.lever} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-bold text-slate-800">{item.lever}</span>{' '}
+                      <span className="text-slate-500">({item.changeLabel})</span>
+                    </div>
+                    <div
+                      className={`mono-num font-bold ${
+                        positive ? 'text-emerald-700' : 'text-rose-700'
+                      }`}
+                    >
+                      {positive ? '+' : ''}
+                      {formatCurrency(item.deltaMonthlyNetProfit, currency)}/mo (
+                      {positive ? '+' : ''}
+                      {formatCurrency(item.deltaAnnualNetProfit, currency, true)}/yr)
+                    </div>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full ${
+                        positive ? 'bg-emerald-500' : 'bg-rose-500'
+                      }`}
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Employee Payroll Summary */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Users className="h-4 w-4 text-indigo-600" />
+              Team & Employee Salary Breakdown
+            </h3>
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+              {ev.totalHeadcount} Staff
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl bg-slate-50 p-3">
+              <div className="text-[10px] font-semibold uppercase text-slate-500">
+                Monthly Payroll
+              </div>
+              <div className="mono-num text-sm font-bold text-slate-900">
+                {formatCurrency(ev.totalPayrollMonthly, currency)}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3">
+              <div className="text-[10px] font-semibold uppercase text-slate-500">
+                Revenue / Employee
+              </div>
+              <div className="mono-num text-sm font-bold text-indigo-700">
+                {ev.totalHeadcount > 0
+                  ? `${formatCurrency(ev.revenuePerEmployeeMonthly, currency)}/mo`
+                  : 'Solo / 0 Staff'}
+              </div>
+            </div>
+          </div>
+
+          {(business.employees ?? []).length > 0 ? (
+            <div className="mt-3 max-h-52 overflow-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">Role</th>
+                    <th className="px-3 py-2">Dept</th>
+                    <th className="px-3 py-2 text-right">Qty</th>
+                    <th className="px-3 py-2 text-right">Total/Mo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(business.employees ?? []).map((emp) => {
+                    const cost =
+                      emp.count *
+                      emp.monthlySalaryPerEmployee *
+                      (1 + emp.benefitsAndTaxPct / 100);
+                    return (
+                      <tr key={emp.id}>
+                        <td className="px-3 py-2 font-semibold text-slate-800">
+                          {emp.title}
+                        </td>
+                        <td className="px-3 py-2 uppercase text-[10px] font-bold text-slate-500">
+                          {emp.department}
+                        </td>
+                        <td className="mono-num px-3 py-2 text-right">
+                          {emp.count}
+                        </td>
+                        <td className="mono-num px-3 py-2 text-right font-bold">
+                          {formatCurrency(cost, currency)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mt-4 text-xs text-slate-500">
+              No salaried employees defined (0 payroll). Add staff inside Section 5 (OpEx & Employee Salaries) if needed.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
