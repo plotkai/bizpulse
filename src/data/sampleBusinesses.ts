@@ -771,28 +771,6 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
     ];
   }
 
-  if (preset === 'airbnb_host') {
-    return [
-      {
-        id: uid('emp'),
-        title: 'On-Call Property Caretaker / Turnover Runner',
-        count: 1,
-        monthlySalaryPerEmployee: 1400,
-        benefitsAndTaxPct: 10,
-        department: 'cogs',
-        notes: 'Unit inspections, restocking supplies, and guest check-in support.',
-      },
-      {
-        id: uid('emp'),
-        title: 'Airbnb Co-Host & Guest Messaging Lead',
-        count: 1,
-        monthlySalaryPerEmployee: 1800,
-        benefitsAndTaxPct: 10,
-        department: 'opex',
-        notes: '24/7 guest messaging, pricing adjustments, and cleaner scheduling.',
-      },
-    ];
-  }
   if (preset === 'wellness_studio') {
     return [
       {
