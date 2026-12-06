@@ -161,9 +161,9 @@ export const SectionCard: React.FC<SectionCardProps> = ({
 
       {/* Body */}
       {!collapsed && (
-        <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-slate-200 xl:grid-cols-12 xl:divide-x xl:divide-y-0">
           {/* Fields Column */}
-          <div className="p-5 lg:col-span-7">
+          <div className="p-5 xl:col-span-7">
             {section.kind === 'opex' && onChangeEmployees && (
               <EmployeeRosterPanel
                 employees={employees ?? []}
@@ -311,7 +311,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           </div>
 
           {/* Section Calculations Column */}
-          <div className="bg-slate-50/40 p-5 lg:col-span-5">
+          <div className="bg-slate-50/40 p-5 xl:col-span-5">
             <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
               <Calculator className="h-3.5 w-3.5 text-indigo-600" />
               Section Calculations & Steps
