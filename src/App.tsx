@@ -481,15 +481,20 @@ export function App() {
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
                 BP
               </div>
-              <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                BizPulse
-              </span>
+              <div className="leading-tight">
+                <div className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  BizPulse
+                </div>
+                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                  By Plotkai Interactive
+                </div>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 md:hidden cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 md:hidden cursor-pointer"
               title="Open Notebook Maths Summary"
             >
               <NotebookPen className="h-3.5 w-3.5" />
@@ -514,7 +519,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
-              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 cursor-pointer"
+              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 cursor-pointer"
               title="Open Notebook Maths Summary"
             >
               <NotebookPen className="h-3.5 w-3.5" />
@@ -623,7 +628,7 @@ export function App() {
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileNotebookOpen(false)}
           />
-          <aside className="relative z-50 h-full w-84 max-w-[90vw] overflow-y-auto bg-[#fffdf7] p-4 shadow-xl dark:bg-slate-900">
+          <aside className="relative z-50 h-full w-84 max-w-[90vw] overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900">
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
@@ -869,7 +874,7 @@ export function App() {
 
         {/* Right Side Panel: Layman Notebook Maths Overview */}
         <aside className="hidden w-76 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
-          <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             <NotebookSummaryPanel
               business={activeBusiness}
               evaluation={evaluation}

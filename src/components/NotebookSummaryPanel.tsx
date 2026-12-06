@@ -23,9 +23,9 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
   return (
     <div className="flex flex-col gap-3">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-amber-200/80 pb-2.5 dark:border-slate-800">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <NotebookPen className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+          <NotebookPen className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
               Notebook Maths
@@ -247,7 +247,7 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         <button
           type="button"
           onClick={() => onSelectSection(business.sections[5]?.id ?? '')}
-          className="w-full rounded-xl border border-amber-200/80 bg-amber-50/40 p-2.5 text-left hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-indigo-500/50 cursor-pointer"
+          className="w-full rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-2.5 text-left hover:border-indigo-300 dark:border-indigo-500/30 dark:bg-indigo-950/30 dark:hover:border-indigo-500/50 cursor-pointer"
         >
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             6. Wear & Tear, Loan & Tax → Take-Home
@@ -259,7 +259,7 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
                 −{formatCurrency(e.depreciationMonthly + e.monthlyLoanInterestAvg + e.taxMonthly, c)}
               </span>
             </div>
-            <div className="flex justify-between border-t border-amber-200 pt-1 text-xs font-extrabold text-slate-900 dark:border-slate-700 dark:text-white">
+            <div className="flex justify-between border-t border-indigo-200/70 pt-1 text-xs font-extrabold text-slate-900 dark:border-slate-700 dark:text-white">
               <span>= Final Net Profit / Mo</span>
               <span
                 className={`mono-num ${

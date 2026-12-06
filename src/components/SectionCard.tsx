@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
-  Lock,
   PenLine,
 } from 'lucide-react';
 import {
@@ -320,9 +319,6 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                 <Calculator className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 Section Calculations & Steps
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-300/80 bg-slate-200/70 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-                <Lock className="h-2.5 w-2.5" /> Frozen · Computed
-              </span>
             </div>
 
             {calculation.warnings.length > 0 && (
