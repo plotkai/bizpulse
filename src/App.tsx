@@ -16,6 +16,8 @@ import {
   X,
   NotebookPen,
   ArrowLeftRight,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import {
   BusinessModel,
@@ -65,11 +67,27 @@ export function App() {
   const [showSwitchBizModal, setShowSwitchBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
   const [showJsonModal, setShowJsonModal] = useState(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('bizpulse_theme_v1') === 'dark';
+    } catch {
+      return false;
+    }
+  });
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     saveStore(store);
   }, [store]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('bizpulse_theme_v1', darkMode ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [darkMode]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -316,8 +334,8 @@ export function App() {
                 }}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-slate-900 text-white shadow-xs dark:bg-indigo-600'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -329,19 +347,19 @@ export function App() {
       </div>
 
       {/* Sections Jump / Focus List */}
-      <div className="border-t border-slate-200 pt-4">
+      <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
         <div className="mb-2 flex items-center justify-between px-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Model Sections
           </span>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold dark:border-slate-700 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setSectionViewMode('focused')}
               className={`rounded-md px-1.5 py-0.5 cursor-pointer ${
                 sectionViewMode === 'focused'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-500'
+                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-500 dark:text-slate-400'
               }`}
               title="Show one section at a time (no long scrolling)"
             >
@@ -352,8 +370,8 @@ export function App() {
               onClick={() => setSectionViewMode('all')}
               className={`rounded-md px-1.5 py-0.5 cursor-pointer ${
                 sectionViewMode === 'all'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-500'
+                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-500 dark:text-slate-400'
               }`}
               title="Show all sections stacked"
             >
@@ -374,8 +392,8 @@ export function App() {
                 onClick={() => selectSection(sec.id)}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950'
-                    : 'border border-transparent text-slate-700 hover:bg-slate-100'
+                    ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-100'
+                    : 'border border-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
                 <span className="truncate text-xs font-semibold">
@@ -385,10 +403,10 @@ export function App() {
                   <span
                     className={`mono-num shrink-0 text-[11px] font-bold ${
                       calc.primaryMetricValue < 0
-                        ? 'text-rose-600'
+                        ? 'text-rose-600 dark:text-rose-400'
                         : isSelected
-                        ? 'text-indigo-700'
-                        : 'text-slate-500'
+                        ? 'text-indigo-700 dark:text-indigo-300'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {formatMetric(
@@ -408,14 +426,14 @@ export function App() {
             onClick={() => selectSection('sec_scale')}
             className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
               activeTab === 'sections' && activeSectionId === 'sec_scale'
-                ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950'
-                : 'border border-transparent text-slate-700 hover:bg-slate-100'
+                ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-100'
+                : 'border border-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
             <span className="truncate text-xs font-semibold">
               7. Scale & Reinvestment
             </span>
-            <span className="mono-num shrink-0 text-[11px] font-bold text-indigo-600">
+            <span className="mono-num shrink-0 text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
               {formatMetric(
                 evaluation.scaleEvaluation.monthlyReinvestableBudget,
                 'currency',
@@ -432,7 +450,7 @@ export function App() {
             setShowNewSecModal(true);
             setMobileNavOpen(false);
           }}
-          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100/70 cursor-pointer"
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100/70 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300 dark:hover:bg-indigo-950/60 cursor-pointer"
         >
           <FolderPlus className="h-3.5 w-3.5" /> Add Custom Section
         </button>
@@ -441,9 +459,9 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Compact Top Bar */}
-      <header className="shrink-0 border-b border-slate-200 bg-white">
+      <header className="shrink-0 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto grid max-w-[1800px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
           {/* Left: Brand */}
           <div className="flex items-center justify-between gap-3 md:justify-start">
@@ -451,7 +469,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMobileNavOpen((v) => !v)}
-                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
                 aria-label="Toggle navigation"
               >
                 {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -460,7 +478,7 @@ export function App() {
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
                 BP
               </div>
-              <span className="text-sm font-extrabold tracking-tight text-slate-900">
+              <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
                 BizPulse
               </span>
             </div>
@@ -468,7 +486,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 md:hidden cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 md:hidden cursor-pointer"
               title="Open Notebook Maths Summary"
             >
               <NotebookPen className="h-3.5 w-3.5" />
@@ -479,21 +497,21 @@ export function App() {
           {/* Center: Fancy Business Name & Left-Aligned Type Subtext */}
           <div className="flex min-w-0 justify-center md:px-4">
             <div className="min-w-0 max-w-xl text-left">
-              <h1 className="truncate bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-700 bg-clip-text text-lg font-black tracking-tight text-transparent sm:text-xl">
+              <h1 className="truncate bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-700 bg-clip-text text-lg font-black tracking-tight text-transparent dark:from-white dark:via-indigo-200 dark:to-slate-300 sm:text-xl">
                 {activeBusiness.name}
               </h1>
-              <div className="truncate text-[11px] font-medium tracking-wide text-slate-500">
+              <div className="truncate text-[11px] font-medium tracking-wide text-slate-500 dark:text-slate-400">
                 {activeBusiness.industry}
               </div>
             </div>
           </div>
 
-          {/* Right: Switch Business, Currency, Import, Export, Delete, New Business */}
+          {/* Right: Switch Business, Currency, Import, Export, Delete, Dark Toggle, New Business */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
-              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 cursor-pointer"
               title="Open Notebook Maths Summary"
             >
               <NotebookPen className="h-3.5 w-3.5" />
@@ -503,10 +521,10 @@ export function App() {
             <button
               type="button"
               onClick={() => setShowSwitchBizModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               title="Switch active business"
             >
-              <ArrowLeftRight className="h-3.5 w-3.5 text-indigo-600" />
+              <ArrowLeftRight className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
               <span className="hidden sm:inline">Switch Business</span>
             </button>
 
@@ -521,7 +539,7 @@ export function App() {
                 }
               }}
               aria-label="Currency"
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
             >
               {CURRENCY_OPTIONS.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -533,7 +551,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setShowJsonModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               title="Import JSON or inspect browser storage"
             >
               <Upload className="h-3.5 w-3.5" />
@@ -543,7 +561,7 @@ export function App() {
             <button
               type="button"
               onClick={handleQuickExport}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               title="Export active business as JSON file"
             >
               <Download className="h-3.5 w-3.5" />
@@ -554,12 +572,22 @@ export function App() {
               <button
                 type="button"
                 onClick={handleDeleteBusiness}
-                className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 cursor-pointer"
                 title="Delete current business"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 cursor-pointer"
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
 
             <button
               type="button"
@@ -579,7 +607,7 @@ export function App() {
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative z-50 h-full w-72 overflow-y-auto bg-white p-4 shadow-xl">
+          <aside className="relative z-50 h-full w-72 overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900">
             {sidebarContent}
           </aside>
         </div>
@@ -592,12 +620,12 @@ export function App() {
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileNotebookOpen(false)}
           />
-          <aside className="relative z-50 h-full w-84 max-w-[90vw] overflow-y-auto bg-[#fffdf7] p-4 shadow-xl">
+          <aside className="relative z-50 h-full w-84 max-w-[90vw] overflow-y-auto bg-[#fffdf7] p-4 shadow-xl dark:bg-slate-900">
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
                 onClick={() => setMobileNotebookOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -618,7 +646,7 @@ export function App() {
       <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
         <aside className="hidden w-60 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             {sidebarContent}
           </div>
         </aside>
@@ -675,17 +703,17 @@ export function App() {
               )}
 
               {/* Focused Stepper Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                 <button
                   type="button"
                   disabled={!prevSectionId}
                   onClick={() => prevSectionId && selectSection(prevSectionId)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" /> Previous Section
                 </button>
 
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Section {currentIdx + 1} of {orderedSectionIds.length}
                 </span>
 
@@ -693,7 +721,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => selectSection(nextSectionId)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 cursor-pointer"
                   >
                     Next Section <ChevronRight className="h-4 w-4" />
                   </button>
@@ -780,7 +808,7 @@ export function App() {
 
         {/* Right Side Panel: Layman Notebook Maths Overview */}
         <aside className="hidden w-76 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
-          <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-3.5 shadow-2xs">
+          <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             <NotebookSummaryPanel
               business={activeBusiness}
               evaluation={evaluation}

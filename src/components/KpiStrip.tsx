@@ -33,7 +33,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     isNetProfitable && isCashPositive
       ? {
           title: 'Profitable',
-          tone: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+          tone: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100',
           badge: 'bg-emerald-600 text-white',
           value: `+${formatCurrency(e.netProfitMonthly, currency, true)}/mo`,
           sub: `${e.netProfitMarginPct.toFixed(1)}% net · ${formatCurrency(
@@ -42,12 +42,12 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             true
           )} cash/mo`,
           icon: CheckCircle2,
-          iconColor: 'text-emerald-600',
+          iconColor: 'text-emerald-600 dark:text-emerald-400',
         }
       : isNetProfitable
       ? {
           title: 'Tight Cash Flow',
-          tone: 'border-amber-300 bg-amber-50 text-amber-900',
+          tone: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100',
           badge: 'bg-amber-500 text-white',
           value: `${formatCurrency(e.netProfitMonthly, currency, true)}/mo`,
           sub: `FCF after loan: ${formatCurrency(
@@ -56,18 +56,18 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             true
           )}/mo`,
           icon: AlertTriangle,
-          iconColor: 'text-amber-600',
+          iconColor: 'text-amber-600 dark:text-amber-400',
         }
       : {
           title: 'Not Profitable',
-          tone: 'border-rose-300 bg-rose-50 text-rose-900',
+          tone: 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-100',
           badge: 'bg-rose-600 text-white',
           value: `${formatCurrency(e.netProfitMonthly, currency, true)}/mo`,
           sub: e.breakEvenUnitsMonthly
             ? `Needs ${Math.ceil(e.breakEvenUnitsMonthly)} units to break even`
             : 'Margins are negative',
           icon: AlertTriangle,
-          iconColor: 'text-rose-600',
+          iconColor: 'text-rose-600 dark:text-rose-400',
         };
 
   const VerdictIcon = profitabilityVerdict.icon;
@@ -127,10 +127,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   ];
 
   const toneStyles = {
-    positive: 'border-slate-200 bg-white text-slate-900',
-    negative: 'border-rose-200 bg-rose-50/40 text-rose-700',
-    warn: 'border-amber-200 bg-amber-50/40 text-amber-800',
-    neutral: 'border-slate-200 bg-white text-slate-900',
+    positive: 'border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
+    negative: 'border-rose-200 bg-rose-50/40 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300',
+    warn: 'border-amber-200 bg-amber-50/40 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300',
+    neutral: 'border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
   };
 
   const scaleStatus =
@@ -180,14 +180,14 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             key={c.label}
             className={`rounded-xl border px-2.5 py-2 shadow-2xs transition-colors ${toneStyles[c.tone]}`}
           >
-            <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <span className="truncate">{c.label}</span>
               <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
             </div>
             <div className="mono-num mt-1 text-lg font-bold tracking-tight">
               {c.value}
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-slate-500">
+            <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
               {c.sub}
             </div>
           </div>
@@ -198,17 +198,17 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       <button
         type="button"
         onClick={onJumpToScale}
-        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
+        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
       >
-        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Scale Check</span>
           <Rocket className="h-3.5 w-3.5 text-slate-400" />
         </div>
-        <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-900">
+        <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
           <span className={`h-2 w-2 rounded-full ${scaleStatus.dot}`} />
           <span className="truncate">{scaleStatus.title}</span>
         </div>
-        <div className="mt-0.5 truncate text-[11px] text-slate-500">
+        <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
           {scaleStatus.detail} →
         </div>
       </button>

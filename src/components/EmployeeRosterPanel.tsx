@@ -70,16 +70,16 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
     (1 + Math.max(0, emp.benefitsAndTaxPct) / 100);
 
   return (
-    <div className="mb-5 rounded-xl border border-indigo-200/80 bg-indigo-50/30 p-4">
+    <div className="mb-5 rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/25">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-indigo-600" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+          <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
             Employee Salary Roster ({totalHeadcount} staff ·{' '}
             {formatCurrency(totalPayrollMonthly, currency)}/mo)
           </h3>
         </div>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Flows into COGS, Marketing, or OpEx by department
         </span>
       </div>
@@ -90,7 +90,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
           {employees.map((emp) => (
             <div
               key={emp.id}
-              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+              className="rounded-xl border border-indigo-100 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800/80"
             >
               {/* Row 1: Role Title, Department & Monthly Total */}
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,7 +102,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                       updateEmployee(emp.id, { title: e.target.value })
                     }
                     aria-label="Role title"
-                    className="min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                    className="min-w-[180px] flex-1 rounded-lg border border-indigo-200 bg-indigo-50/20 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                   />
                   <select
                     value={emp.department}
@@ -112,7 +112,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                       })
                     }
                     aria-label="Department"
-                    className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
                   >
                     <option value="opex">{DEPT_LABELS.opex}</option>
                     <option value="cogs">{DEPT_LABELS.cogs}</option>
@@ -121,18 +121,18 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="rounded-lg bg-indigo-50 px-2.5 py-1 text-right">
-                    <span className="text-[10px] font-semibold uppercase text-indigo-600">
+                  <div className="rounded-lg bg-slate-100 px-2.5 py-1 text-right dark:bg-slate-900">
+                    <span className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
                       Total/Mo{' '}
                     </span>
-                    <span className="mono-num text-sm font-bold text-indigo-900">
+                    <span className="mono-num text-sm font-bold text-slate-900 dark:text-slate-100">
                       {formatCurrency(roleTotal(emp), currency)}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeEmployee(emp.id)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 cursor-pointer"
                     title="Remove role"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -143,7 +143,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
               {/* Row 2: Comfortable Labeled Numeric Inputs */}
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Headcount (Staff Qty)
                   </label>
                   <input
@@ -156,12 +156,12 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                         count: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
-                    className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    className="mono-num mt-1 w-full rounded-lg border-2 border-indigo-200 bg-indigo-50/20 px-3 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Monthly Salary / Staff ({currency.symbol.trim()})
                   </label>
                   <input
@@ -177,12 +177,12 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                         ),
                       })
                     }
-                    className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    className="mono-num mt-1 w-full rounded-lg border-2 border-indigo-200 bg-indigo-50/20 px-3 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Benefits / PF / Tax (%)
                   </label>
                   <input
@@ -199,13 +199,13 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                         ),
                       })
                     }
-                    className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    className="mono-num mt-1 w-full rounded-lg border-2 border-indigo-200 bg-indigo-50/20 px-3 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white"
                   />
                 </div>
               </div>
 
               {emp.notes && (
-                <div className="mt-2 text-[11px] text-slate-500">
+                <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                   {emp.notes}
                 </div>
               )}
@@ -213,7 +213,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
           ))}
         </div>
       ) : (
-        <div className="mt-2 rounded-lg border border-dashed border-indigo-200 bg-white/70 px-3 py-2 text-xs text-slate-500">
+        <div className="mt-2 rounded-lg border border-dashed border-indigo-200 bg-white/70 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
           No employees added yet (solo/automated). Add roles below if you have salaried staff.
         </div>
       )}
@@ -221,15 +221,15 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
       {/* Spacious Add Employee Form */}
       <form
         onSubmit={handleAdd}
-        className="mt-3.5 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+        className="mt-3.5 space-y-3 rounded-xl border border-indigo-200/70 bg-white p-4 shadow-2xs dark:border-slate-700 dark:bg-slate-900"
       >
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <div className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
           Add New Employee Role
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
               Role / Job Title *
             </label>
             <input
@@ -237,12 +237,12 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
               placeholder="e.g. Line Cook, Delivery Coordinator, Sales Rep"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
               Department Cost Bucket
             </label>
             <select
@@ -250,7 +250,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
               onChange={(e) =>
                 setDepartment(e.target.value as EmployeeDepartment)
               }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               <option value="opex">OpEx / Admin / Engineering</option>
               <option value="cogs">COGS / Direct Kitchen / Fulfillment</option>
@@ -261,7 +261,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
               Headcount (Count)
             </label>
             <input
@@ -270,12 +270,12 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
               step={1}
               value={count}
               onChange={(e) => setCount(e.target.value)}
-              className="mono-num mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-indigo-500 focus:outline-none"
+              className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
               Monthly Salary / Staff ({currency.symbol.trim()})
             </label>
             <input
@@ -285,12 +285,12 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
               placeholder="e.g. 20000"
               value={salary}
               onChange={(e) => setSalary(e.target.value)}
-              className="mono-num mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-indigo-500 focus:outline-none"
+              className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
               Benefits / PF / Tax (%)
             </label>
             <input
@@ -300,7 +300,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
               step="any"
               value={benefitsPct}
               onChange={(e) => setBenefitsPct(e.target.value)}
-              className="mono-num mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-indigo-500 focus:outline-none"
+              className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
         </div>
@@ -311,13 +311,13 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
             placeholder="Optional role notes (e.g. shift timing, responsibilities)..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="min-w-[200px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="min-w-[200px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           />
 
           <button
             type="submit"
             disabled={!title.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
           >
             <Plus className="h-4 w-4" /> Add Staff Role
           </button>

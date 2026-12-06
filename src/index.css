@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -12,6 +13,50 @@
   .mono-num {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  .dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+  :where(.dark) .bg-white {
+    background-color: #0f172a;
+  }
+  :where(.dark) .bg-slate-50,
+  :where(.dark) .bg-slate-50\/70,
+  :where(.dark) .bg-slate-50\/60,
+  :where(.dark) .bg-slate-50\/40,
+  :where(.dark) .bg-slate-100 {
+    background-color: #1e293b;
+  }
+  :where(.dark) .border-slate-200,
+  :where(.dark) .border-slate-100 {
+    border-color: #1e293b;
+  }
+  :where(.dark) .border-slate-300 {
+    border-color: #334155;
+  }
+  :where(.dark) .divide-slate-200 > :not(:last-child),
+  :where(.dark) .divide-slate-100 > :not(:last-child) {
+    border-color: #1e293b;
+  }
+  :where(.dark) .text-slate-900 {
+    color: #f8fafc;
+  }
+  :where(.dark) .text-slate-800 {
+    color: #e2e8f0;
+  }
+  :where(.dark) .text-slate-700 {
+    color: #cbd5e1;
+  }
+  :where(.dark) .text-slate-600,
+  :where(.dark) .text-slate-500 {
+    color: #94a3b8;
+  }
+  :where(.dark) input,
+  :where(.dark) select,
+  :where(.dark) textarea {
+    color: #f8fafc;
   }
 }
 
@@ -29,6 +74,12 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
 
 @media print {

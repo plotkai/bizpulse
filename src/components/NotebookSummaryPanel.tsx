@@ -23,14 +23,14 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
   return (
     <div className="flex flex-col gap-3">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-amber-200/80 pb-2.5">
+      <div className="flex items-center justify-between border-b border-amber-200/80 pb-2.5 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <NotebookPen className="h-4 w-4 text-amber-700" />
+          <NotebookPen className="h-4 w-4 text-amber-700 dark:text-amber-400" />
           <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
               Notebook Maths
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Simple pen-and-paper summary
             </p>
           </div>
@@ -41,35 +41,41 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
       <div
         className={`rounded-xl border p-3 ${
           isProfitable
-            ? 'border-emerald-200 bg-emerald-50/80'
+            ? 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-800/80 dark:bg-emerald-950/40'
             : isPaperProfit
-            ? 'border-amber-200 bg-amber-50/80'
-            : 'border-rose-200 bg-rose-50/80'
+            ? 'border-amber-200 bg-amber-50/80 dark:border-amber-800/80 dark:bg-amber-950/40'
+            : 'border-rose-200 bg-rose-50/80 dark:border-rose-800/80 dark:bg-rose-950/40'
         }`}
       >
         <div className="flex items-center gap-1.5 text-xs font-extrabold">
           {isProfitable ? (
             <>
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span className="text-emerald-900">Yes, Business is Profitable</span>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-emerald-900 dark:text-emerald-200">
+                Yes, Business is Profitable
+              </span>
             </>
           ) : isPaperProfit ? (
             <>
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-              <span className="text-amber-900">Profitable, Tight Cash After Loan</span>
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span className="text-amber-900 dark:text-amber-200">
+                Profitable, Tight Cash After Loan
+              </span>
             </>
           ) : (
             <>
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
-              <span className="text-rose-900">Not Profitable Yet</span>
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <span className="text-rose-900 dark:text-rose-200">
+                Not Profitable Yet
+              </span>
             </>
           )}
         </div>
-        <p className="mt-1 text-[11px] leading-snug text-slate-700">
+        <p className="mt-1 text-[11px] leading-snug text-slate-700 dark:text-slate-300">
           {e.netProfitMonthly >= 0 ? (
             <>
               Net kept:{' '}
-              <span className="mono-num font-bold text-slate-900">
+              <span className="mono-num font-bold text-slate-900 dark:text-white">
                 {formatCurrency(e.netProfitMonthly, c)}/mo
               </span>{' '}
               ({e.netProfitMarginPct.toFixed(1)}% margin)
@@ -77,11 +83,11 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           ) : (
             <>
               Loss:{' '}
-              <span className="mono-num font-bold text-rose-700">
+              <span className="mono-num font-bold text-rose-700 dark:text-rose-400">
                 {formatCurrency(Math.abs(e.netProfitMonthly), c)}/mo
               </span>{' '}
               · Break-even:{' '}
-              <span className="mono-num font-bold">
+              <span className="mono-num font-bold dark:text-white">
                 {e.breakEvenUnitsMonthly ? Math.ceil(e.breakEvenUnitsMonthly) : 'more'}
               </span>{' '}
               orders/mo
@@ -96,32 +102,32 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         <button
           type="button"
           onClick={() => onSelectSection(business.sections[0]?.id ?? '')}
-          className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left hover:border-indigo-200 cursor-pointer"
+          className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/50 cursor-pointer"
         >
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             1. Money Put In (Day 0)
           </div>
-          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div className="flex justify-between">
               <span>Your Money + Loan</span>
-              <span className="mono-num font-semibold text-slate-900">
+              <span className="mono-num font-semibold text-slate-900 dark:text-slate-200">
                 {formatCurrency(e.totalFunding, c)}
               </span>
             </div>
             <div className="flex justify-between">
               <span>Less: One-Time Setup</span>
-              <span className="mono-num text-rose-600">
+              <span className="mono-num text-rose-600 dark:text-rose-400">
                 −{formatCurrency(e.oneTimeSetupCost, c)}
               </span>
             </div>
-            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900">
+            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900 dark:border-slate-700 dark:text-slate-100">
               <span>= Cash Buffer Left</span>
               <span className="mono-num">
                 {formatCurrency(e.initialCashSurplus, c)}
               </span>
             </div>
             {e.monthlyLoanEmi > 0 && (
-              <div className="flex justify-between text-[10px] text-slate-500">
+              <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400">
                 <span>Monthly Loan EMI</span>
                 <span className="mono-num">{formatCurrency(e.monthlyLoanEmi, c)}/mo</span>
               </div>
@@ -133,32 +139,32 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         <button
           type="button"
           onClick={() => onSelectSection(business.sections[1]?.id ?? '')}
-          className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left hover:border-indigo-200 cursor-pointer"
+          className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/50 cursor-pointer"
         >
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             2. Monthly Sales Coming In
           </div>
-          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div className="flex justify-between">
               <span>
                 {formatCurrency(e.ticketPrice, c)} × {e.monthlyUnits} orders
                 {e.additionalRecurringRevenueMonthly > 0 ? ' + extra' : ''}
               </span>
-              <span className="mono-num font-semibold text-slate-900">
+              <span className="mono-num font-semibold text-slate-900 dark:text-slate-200">
                 {formatCurrency(e.totalGrossRevenueMonthly, c)}
               </span>
             </div>
             {e.discountRefundAmountMonthly > 0 && (
               <div className="flex justify-between">
                 <span>Less: Discounts/Refunds ({e.discountRefundRatePct}%)</span>
-                <span className="mono-num text-rose-600">
+                <span className="mono-num text-rose-600 dark:text-rose-400">
                   −{formatCurrency(e.discountRefundAmountMonthly, c)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900">
+            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900 dark:border-slate-700 dark:text-slate-100">
               <span>= Net Sales / Month</span>
-              <span className="mono-num text-indigo-700">
+              <span className="mono-num text-indigo-700 dark:text-indigo-400">
                 {formatCurrency(e.netRevenueMonthly, c)}
               </span>
             </div>
@@ -169,23 +175,25 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         <button
           type="button"
           onClick={() => onSelectSection(business.sections[2]?.id ?? '')}
-          className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left hover:border-indigo-200 cursor-pointer"
+          className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/50 cursor-pointer"
         >
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             3. Cost to Make & Deliver
           </div>
-          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div className="flex justify-between">
               <span>Materials, Fees & Direct Staff</span>
-              <span className="mono-num text-rose-600">
+              <span className="mono-num text-rose-600 dark:text-rose-400">
                 −{formatCurrency(e.totalCogsMonthly, c)}
               </span>
             </div>
-            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900">
+            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900 dark:border-slate-700 dark:text-slate-100">
               <span>= Left Over (Gross Profit)</span>
               <span
                 className={`mono-num ${
-                  e.grossProfitMonthly >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                  e.grossProfitMonthly >= 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {formatCurrency(e.grossProfitMonthly, c)} ({e.grossMarginPct.toFixed(0)}%)
@@ -195,36 +203,38 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         </button>
 
         {/* Step 4 & 5: Ads + Running Expenses -> EBITDA */}
-        <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+        <div className="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900/70">
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             4 & 5. Ads & Office / Shop Bills
           </div>
-          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
             <button
               type="button"
               onClick={() => onSelectSection(business.sections[3]?.id ?? '')}
-              className="flex w-full justify-between hover:text-indigo-700 cursor-pointer"
+              className="flex w-full justify-between hover:text-indigo-700 dark:hover:text-indigo-400 cursor-pointer"
             >
               <span>Less: Ads & Getting Customers</span>
-              <span className="mono-num text-rose-600">
+              <span className="mono-num text-rose-600 dark:text-rose-400">
                 −{formatCurrency(e.totalMarketingMonthly, c)}
               </span>
             </button>
             <button
               type="button"
               onClick={() => onSelectSection(business.sections[4]?.id ?? '')}
-              className="flex w-full justify-between hover:text-indigo-700 cursor-pointer"
+              className="flex w-full justify-between hover:text-indigo-700 dark:hover:text-indigo-400 cursor-pointer"
             >
               <span>Less: Rent, Bills & Staff ({e.totalHeadcount})</span>
-              <span className="mono-num text-rose-600">
+              <span className="mono-num text-rose-600 dark:text-rose-400">
                 −{formatCurrency(e.totalOpexMonthly, c)}
               </span>
             </button>
-            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900">
+            <div className="flex justify-between border-t border-dashed border-slate-200 pt-1 font-bold text-slate-900 dark:border-slate-700 dark:text-slate-100">
               <span>= Operating Profit (EBITDA)</span>
               <span
                 className={`mono-num ${
-                  e.ebitdaMonthly >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                  e.ebitdaMonthly >= 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {formatCurrency(e.ebitdaMonthly, c)} ({e.ebitdaMarginPct.toFixed(0)}%)
@@ -237,29 +247,31 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         <button
           type="button"
           onClick={() => onSelectSection(business.sections[5]?.id ?? '')}
-          className="w-full rounded-xl border border-slate-200 bg-amber-50/40 p-2.5 text-left hover:border-indigo-200 cursor-pointer"
+          className="w-full rounded-xl border border-amber-200/80 bg-amber-50/40 p-2.5 text-left hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-indigo-500/50 cursor-pointer"
         >
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             6. Wear & Tear, Loan & Tax → Take-Home
           </div>
-          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+          <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div className="flex justify-between">
               <span>Wear & Tear + Interest + Tax</span>
-              <span className="mono-num text-rose-600">
+              <span className="mono-num text-rose-600 dark:text-rose-400">
                 −{formatCurrency(e.depreciationMonthly + e.monthlyLoanInterestAvg + e.taxMonthly, c)}
               </span>
             </div>
-            <div className="flex justify-between border-t border-amber-200 pt-1 text-xs font-extrabold text-slate-900">
+            <div className="flex justify-between border-t border-amber-200 pt-1 text-xs font-extrabold text-slate-900 dark:border-slate-700 dark:text-white">
               <span>= Final Net Profit / Mo</span>
               <span
                 className={`mono-num ${
-                  e.netProfitMonthly >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                  e.netProfitMonthly >= 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {formatCurrency(e.netProfitMonthly, c)}
               </span>
             </div>
-            <div className="flex justify-between text-[11px] font-semibold text-slate-700">
+            <div className="flex justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300">
               <span>Cash in Hand (after Loan Principal)</span>
               <span className="mono-num">
                 {formatCurrency(e.freeCashFlowAfterDebtMonthly, c)}/mo
@@ -269,16 +281,16 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
         </button>
 
         {customSections.length > 0 && (
-          <div className="rounded-xl border border-violet-200 bg-violet-50/40 px-2.5 py-2 text-[11px] text-violet-900">
+          <div className="rounded-xl border border-violet-200 bg-violet-50/40 px-2.5 py-2 text-[11px] text-violet-900 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-200">
             Includes {customSections.length} custom section(s) automatically rolled into the numbers above.
           </div>
         )}
 
         {/* Quick Layman Benchmarks */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
           <div className="flex justify-between">
             <span>Break-Even Needed</span>
-            <span className="mono-num font-bold text-slate-900">
+            <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.breakEvenUnitsMonthly !== null
                 ? `${Math.ceil(e.breakEvenUnitsMonthly)} orders/mo`
                 : 'N/A'}
@@ -286,7 +298,7 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
           <div className="mt-1 flex justify-between">
             <span>Recover Initial Money</span>
-            <span className="mono-num font-bold text-slate-900">
+            <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.paybackPeriodOnInvestmentMonths !== null
                 ? `${e.paybackPeriodOnInvestmentMonths.toFixed(1)} months`
                 : 'Not yet'}
@@ -294,7 +306,7 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
           <div className="mt-1 flex justify-between">
             <span>Annual Asset Return (ROAM)</span>
-            <span className="mono-num font-bold text-slate-900">
+            <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.roamPct.toFixed(1)}%
             </span>
           </div>
