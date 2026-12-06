@@ -441,36 +441,41 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Compact Top Bar */}
       <header className="shrink-0 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          {/* Left: Brand + Active Business Summary */}
-          <div className="flex items-center gap-3">
+        <div className="mx-auto grid max-w-[1600px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
+          {/* Left: Brand */}
+          <div className="flex items-center justify-between gap-3 md:justify-start">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+                aria-label="Toggle navigation"
+              >
+                {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
+
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
+                BP
+              </div>
+              <span className="text-sm font-extrabold tracking-tight text-slate-900">
+                BizPulse
+              </span>
+            </div>
+
             <button
               type="button"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
-              aria-label="Toggle navigation"
+              onClick={() => setMobileNotebookOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 md:hidden cursor-pointer"
+              title="Open Notebook Maths Summary"
             >
-              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              <NotebookPen className="h-3.5 w-3.5" />
+              <span>Notebook</span>
             </button>
-
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
-              BP
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-extrabold tracking-tight text-slate-900">
-                  BizPulse
-                </span>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                  {activeBusiness.industry}
-                </span>
-              </div>
-            </div>
           </div>
 
-          {/* Right: Business Switcher, New Business, Export/Import, Report */}
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+          {/* Center: Wide Business Switcher & Type Subtext */}
+          <div className="flex min-w-0 flex-col items-center justify-center md:px-4">
+            <div className="flex w-full max-w-lg items-center rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 shadow-2xs">
               <select
                 value={activeBusiness.id}
                 onChange={(e) => {
@@ -481,11 +486,11 @@ export function App() {
                   setSelectedSectionId('');
                 }}
                 aria-label="Select business"
-                className="max-w-[200px] bg-transparent px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                className="min-w-0 flex-1 bg-transparent px-2 py-0.5 text-center text-sm font-bold text-slate-900 focus:outline-none cursor-pointer"
               >
                 {store.businesses.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name} ({b.currency.code})
+                    {b.name}
                   </option>
                 ))}
               </select>
@@ -501,7 +506,7 @@ export function App() {
                   }
                 }}
                 aria-label="Currency"
-                className="border-l border-slate-200 bg-transparent px-2 py-1 text-xs font-semibold text-slate-600 focus:outline-none cursor-pointer"
+                className="shrink-0 border-l border-slate-200 bg-transparent px-2 py-0.5 text-xs font-bold text-slate-600 focus:outline-none cursor-pointer"
               >
                 {CURRENCY_OPTIONS.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -510,7 +515,13 @@ export function App() {
                 ))}
               </select>
             </div>
+            <div className="mt-0.5 max-w-lg truncate text-[11px] font-medium text-slate-500">
+              {activeBusiness.industry}
+            </div>
+          </div>
 
+          {/* Right: Export/Import, Notebook (tablet), New Business */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={handleQuickExport}
@@ -534,11 +545,11 @@ export function App() {
             <button
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 xl:hidden cursor-pointer"
+              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
               title="Open Notebook Maths Summary"
             >
               <NotebookPen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Notebook</span>
+              <span>Notebook</span>
             </button>
 
             <button
