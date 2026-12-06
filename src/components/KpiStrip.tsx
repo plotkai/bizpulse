@@ -153,10 +153,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         };
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
       {/* 1. Primary Profitability Verdict Card */}
       <div
-        className={`rounded-xl border px-3.5 py-2.5 shadow-xs ${profitabilityVerdict.tone}`}
+        className={`rounded-xl border px-2.5 py-2 shadow-xs ${profitabilityVerdict.tone}`}
       >
         <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
           <span className={`rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
@@ -178,7 +178,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         return (
           <div
             key={c.label}
-            className={`rounded-xl border px-3.5 py-2.5 shadow-2xs transition-colors ${toneStyles[c.tone]}`}
+            className={`rounded-xl border px-2.5 py-2 shadow-2xs transition-colors ${toneStyles[c.tone]}`}
           >
             <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               <span className="truncate">{c.label}</span>
@@ -198,7 +198,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       <button
         type="button"
         onClick={onJumpToScale}
-        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
+        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
       >
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
           <span>Scale Check</span>

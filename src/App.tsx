@@ -444,7 +444,7 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Compact Top Bar */}
       <header className="shrink-0 border-b border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-[1600px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
+        <div className="mx-auto grid max-w-[1800px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
           {/* Left: Brand */}
           <div className="flex items-center justify-between gap-3 md:justify-start">
             <div className="flex items-center gap-2.5">
@@ -614,31 +614,31 @@ export function App() {
         </div>
       )}
 
-      {/* Pinned KPI Cards Strip (Stays Fixed Above Scrollable Sections) */}
-      <div className="shrink-0 border-b border-slate-200 bg-slate-100/70">
-        <div className="mx-auto max-w-[1600px] px-4 py-2.5 sm:px-6">
-          <KpiStrip
-            evaluation={evaluation}
-            currency={activeBusiness.currency}
-            onJumpToScale={() => setActiveTab('scale')}
-          />
-        </div>
-      </div>
-
-      {/* Main 3-Column Workspace */}
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1 gap-5 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
+      {/* Main 3-Column Workspace (All 3 columns aligned at same top level) */}
+      <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
-        <aside className="hidden w-64 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <aside className="hidden w-60 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
             {sidebarContent}
           </div>
         </aside>
 
-        {/* Center Main Content (Scrolls Independently) */}
-        <main
-          ref={mainRef}
-          className="min-w-0 flex-1 space-y-5 lg:h-full lg:overflow-y-auto lg:pr-1 print:overflow-visible"
-        >
+        {/* Center Column: Fixed KPI Strip on Top + Independently Scrollable Sections Below */}
+        <div className="flex min-w-0 flex-1 flex-col gap-3.5 lg:h-full lg:min-h-0">
+          {/* Fixed KPI Strip (aligned at same level as Left & Right panels) */}
+          <div className="shrink-0">
+            <KpiStrip
+              evaluation={evaluation}
+              currency={activeBusiness.currency}
+              onJumpToScale={() => setActiveTab('scale')}
+            />
+          </div>
+
+          {/* Scrollable Center Content */}
+          <main
+            ref={mainRef}
+            className="min-w-0 flex-1 space-y-5 lg:min-h-0 lg:overflow-y-auto lg:pr-1 print:overflow-visible"
+          >
 
           {/* Tab Views */}
           {activeTab === 'sections' && sectionViewMode === 'focused' && (
@@ -775,11 +775,12 @@ export function App() {
               currency={activeBusiness.currency}
             />
           )}
-        </main>
+          </main>
+        </div>
 
         {/* Right Side Panel: Layman Notebook Maths Overview */}
-        <aside className="hidden w-80 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
-          <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-4 shadow-2xs">
+        <aside className="hidden w-76 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
+          <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-3.5 shadow-2xs">
             <NotebookSummaryPanel
               business={activeBusiness}
               evaluation={evaluation}
