@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   NotebookPen,
+  ArrowLeftRight,
 } from 'lucide-react';
 import {
   BusinessModel,
@@ -46,6 +47,7 @@ import {
   JsonStorageModal,
   NewBusinessModal,
   NewSectionModal,
+  SwitchBusinessModal,
 } from './components/BusinessModals';
 
 type ActiveTab = 'sections' | 'waterfall' | 'scale' | 'report' | 'glossary';
@@ -60,6 +62,7 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   const [showNewBizModal, setShowNewBizModal] = useState(false);
+  const [showSwitchBizModal, setShowSwitchBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
   const [showJsonModal, setShowJsonModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -473,64 +476,59 @@ export function App() {
             </button>
           </div>
 
-          {/* Center: Wide Business Switcher & Type Subtext */}
-          <div className="flex min-w-0 flex-col items-center justify-center md:px-4">
-            <div className="flex w-full max-w-lg items-center rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 shadow-2xs">
-              <select
-                value={activeBusiness.id}
-                onChange={(e) => {
-                  setStore((prev) => ({
-                    ...prev,
-                    activeBusinessId: e.target.value,
-                  }));
-                  setSelectedSectionId('');
-                }}
-                aria-label="Select business"
-                className="min-w-0 flex-1 bg-transparent px-2 py-0.5 text-center text-sm font-bold text-slate-900 focus:outline-none cursor-pointer"
-              >
-                {store.businesses.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={activeBusiness.currency.code}
-                onChange={(e) => {
-                  const found = CURRENCY_OPTIONS.find(
-                    (c) => c.code === e.target.value
-                  );
-                  if (found) {
-                    updateActiveBusiness((biz) => ({ ...biz, currency: found }));
-                  }
-                }}
-                aria-label="Currency"
-                className="shrink-0 border-l border-slate-200 bg-transparent px-2 py-0.5 text-xs font-bold text-slate-600 focus:outline-none cursor-pointer"
-              >
-                {CURRENCY_OPTIONS.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.symbol.trim()} {c.code}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mt-0.5 max-w-lg truncate text-[11px] font-medium text-slate-500">
-              {activeBusiness.industry}
+          {/* Center: Fancy Business Name & Left-Aligned Type Subtext */}
+          <div className="flex min-w-0 justify-center md:px-4">
+            <div className="min-w-0 max-w-xl text-left">
+              <h1 className="truncate bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-700 bg-clip-text text-lg font-black tracking-tight text-transparent sm:text-xl">
+                {activeBusiness.name}
+              </h1>
+              <div className="truncate text-[11px] font-medium tracking-wide text-slate-500">
+                {activeBusiness.industry}
+              </div>
             </div>
           </div>
 
-          {/* Right: Export/Import, Notebook (tablet), New Business */}
+          {/* Right: Switch Business, Currency, Import, Export, Delete, New Business */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
-              onClick={handleQuickExport}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              title="Export active business as JSON file"
+              onClick={() => setMobileNotebookOpen(true)}
+              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+              title="Open Notebook Maths Summary"
             >
-              <Download className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Export</span>
+              <NotebookPen className="h-3.5 w-3.5" />
+              <span>Notebook</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSwitchBizModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              title="Switch active business"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5 text-indigo-600" />
+              <span className="hidden sm:inline">Switch Business</span>
+            </button>
+
+            <select
+              value={activeBusiness.currency.code}
+              onChange={(e) => {
+                const found = CURRENCY_OPTIONS.find(
+                  (c) => c.code === e.target.value
+                );
+                if (found) {
+                  updateActiveBusiness((biz) => ({ ...biz, currency: found }));
+                }
+              }}
+              aria-label="Currency"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:border-indigo-500 focus:outline-none cursor-pointer"
+            >
+              {CURRENCY_OPTIONS.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.symbol.trim()} {c.code}
+                </option>
+              ))}
+            </select>
 
             <button
               type="button"
@@ -544,20 +542,12 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setMobileNotebookOpen(true)}
-              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
-              title="Open Notebook Maths Summary"
+              onClick={handleQuickExport}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              title="Export active business as JSON file"
             >
-              <NotebookPen className="h-3.5 w-3.5" />
-              <span>Notebook</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewBizModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Business
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Export</span>
             </button>
 
             {store.businesses.length > 1 && (
@@ -570,6 +560,14 @@ export function App() {
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setShowNewBizModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" /> New Business
+            </button>
           </div>
         </div>
       </header>
@@ -794,6 +792,22 @@ export function App() {
       </div>
 
       {/* Modals */}
+      {showSwitchBizModal && (
+        <SwitchBusinessModal
+          businesses={store.businesses}
+          activeBusinessId={activeBusiness.id}
+          onSelect={(bizId) => {
+            setStore((prev) => ({
+              ...prev,
+              activeBusinessId: bizId,
+            }));
+            setSelectedSectionId('');
+          }}
+          onOpenNewBusiness={() => setShowNewBizModal(true)}
+          onClose={() => setShowSwitchBizModal(false)}
+        />
+      )}
+
       {showNewBizModal && (
         <NewBusinessModal
           onCreate={handleCreateBusiness}
