@@ -563,15 +563,6 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('report')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
-            >
-              <FileBarChart2 className="h-3.5 w-3.5" />
-              <span>Report</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setShowNewBizModal(true)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
             >
@@ -627,10 +618,6 @@ export function App() {
               evaluation={evaluation}
               onSelectSection={(id) => {
                 if (id) selectSection(id);
-                setMobileNotebookOpen(false);
-              }}
-              onOpenReport={() => {
-                setActiveTab('report');
                 setMobileNotebookOpen(false);
               }}
             />
@@ -801,10 +788,6 @@ export function App() {
               evaluation={evaluation}
               onSelectSection={(id) => {
                 if (id) selectSection(id);
-              }}
-              onOpenReport={() => {
-                setActiveTab('report');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             />
           </div>

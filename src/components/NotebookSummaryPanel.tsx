@@ -1,5 +1,5 @@
 import React from 'react';
-import { NotebookPen, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
+import { NotebookPen, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { BusinessModel, FinancialEvaluation } from '../types/model';
 import { formatCurrency } from '../utils/format';
 
@@ -7,14 +7,12 @@ interface NotebookSummaryPanelProps {
   business: BusinessModel;
   evaluation: FinancialEvaluation;
   onSelectSection: (sectionId: string) => void;
-  onOpenReport: () => void;
 }
 
 export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
   business,
   evaluation: e,
   onSelectSection,
-  onOpenReport,
 }) => {
   const c = business.currency;
   const isProfitable = e.netProfitMonthly > 0 && e.freeCashFlowAfterDebtMonthly > 0;
@@ -302,14 +300,6 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={onOpenReport}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
-      >
-        Full Prediction Report & Graphs <ArrowRight className="h-3.5 w-3.5" />
-      </button>
     </div>
   );
 };
