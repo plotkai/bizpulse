@@ -41,4 +41,10 @@
   .print\:hidden {
     display: none !important;
   }
+  .print\:h-auto {
+    height: auto !important;
+  }
+  .print\:overflow-visible {
+    overflow: visible !important;
+  }
 }

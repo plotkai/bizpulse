@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
   Download,
@@ -57,6 +57,7 @@ export function App() {
   const [sectionViewMode, setSectionViewMode] = useState<'focused' | 'all'>('focused');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNotebookOpen, setMobileNotebookOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
 
   const [showNewBizModal, setShowNewBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
@@ -255,7 +256,9 @@ export function App() {
     setSelectedSectionId(id);
     setActiveTab('sections');
     setMobileNavOpen(false);
-    if (sectionViewMode === 'all') {
+    if (sectionViewMode === 'focused') {
+      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
       setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 30);
@@ -435,9 +438,9 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Compact Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+      <header className="shrink-0 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           {/* Left: Brand + Active Business Summary */}
           <div className="flex items-center gap-3">
@@ -602,23 +605,31 @@ export function App() {
         </div>
       )}
 
-      {/* Main 3-Column Workspace */}
-      <div className="mx-auto flex max-w-[1600px] gap-5 px-4 py-5 sm:px-6">
-        {/* Left Navigation Panel */}
-        <aside className="hidden w-64 shrink-0 lg:block">
-          <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            {sidebarContent}
-          </div>
-        </aside>
-
-        {/* Center Main Content */}
-        <main className="min-w-0 flex-1 space-y-5">
-          {/* Live Executive KPI Strip */}
+      {/* Pinned KPI Cards Strip (Stays Fixed Above Scrollable Sections) */}
+      <div className="shrink-0 border-b border-slate-200 bg-slate-100/70">
+        <div className="mx-auto max-w-[1600px] px-4 py-2.5 sm:px-6">
           <KpiStrip
             evaluation={evaluation}
             currency={activeBusiness.currency}
             onJumpToScale={() => setActiveTab('scale')}
           />
+        </div>
+      </div>
+
+      {/* Main 3-Column Workspace */}
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 gap-5 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
+        {/* Left Navigation Panel */}
+        <aside className="hidden w-64 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            {sidebarContent}
+          </div>
+        </aside>
+
+        {/* Center Main Content (Scrolls Independently) */}
+        <main
+          ref={mainRef}
+          className="min-w-0 flex-1 space-y-5 lg:h-full lg:overflow-y-auto lg:pr-1 print:overflow-visible"
+        >
 
           {/* Tab Views */}
           {activeTab === 'sections' && sectionViewMode === 'focused' && (
@@ -758,8 +769,8 @@ export function App() {
         </main>
 
         {/* Right Side Panel: Layman Notebook Maths Overview */}
-        <aside className="hidden w-80 shrink-0 xl:block">
-          <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-4 shadow-2xs">
+        <aside className="hidden w-80 shrink-0 xl:block lg:h-full lg:overflow-y-auto">
+          <div className="rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-4 shadow-2xs">
             <NotebookSummaryPanel
               business={activeBusiness}
               evaluation={evaluation}
