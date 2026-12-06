@@ -9,7 +9,6 @@ import {
   BookOpen,
   Trash2,
   FolderPlus,
-  HardDrive,
   FileBarChart2,
   ChevronLeft,
   ChevronRight,
@@ -432,24 +431,6 @@ export function App() {
           <FolderPlus className="h-3.5 w-3.5" /> Add Custom Section
         </button>
       </div>
-
-      {/* Offline Storage Link */}
-      <div className="mt-auto border-t border-slate-200 pt-3">
-        <button
-          type="button"
-          onClick={() => {
-            setShowJsonModal(true);
-            setMobileNavOpen(false);
-          }}
-          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <HardDrive className="h-3.5 w-3.5 text-emerald-600" />
-            Browser JSON Store
-          </span>
-          <span className="text-[10px] text-indigo-600">Inspect</span>
-        </button>
-      </div>
     </div>
   );
 
@@ -479,10 +460,6 @@ export function App() {
                 </span>
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                   {activeBusiness.industry}
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Offline JSON
                 </span>
               </div>
             </div>
