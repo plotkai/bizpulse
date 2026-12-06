@@ -65,26 +65,26 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
             </>
           )}
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+        <p className="mt-1 text-[11px] leading-snug text-slate-700">
           {e.netProfitMonthly >= 0 ? (
             <>
-              After paying every cost, staff salary, loan interest & tax, you keep{' '}
+              Net kept:{' '}
               <span className="mono-num font-bold text-slate-900">
                 {formatCurrency(e.netProfitMonthly, c)}/mo
               </span>{' '}
-              ({e.netProfitMarginPct.toFixed(1)}% of sales).
+              ({e.netProfitMarginPct.toFixed(1)}% margin)
             </>
           ) : (
             <>
-              Right now expenses exceed sales by{' '}
+              Loss:{' '}
               <span className="mono-num font-bold text-rose-700">
                 {formatCurrency(Math.abs(e.netProfitMonthly), c)}/mo
-              </span>
-              . You need{' '}
+              </span>{' '}
+              · Break-even:{' '}
               <span className="mono-num font-bold">
                 {e.breakEvenUnitsMonthly ? Math.ceil(e.breakEvenUnitsMonthly) : 'more'}
               </span>{' '}
-              monthly orders to break even.
+              orders/mo
             </>
           )}
         </p>
