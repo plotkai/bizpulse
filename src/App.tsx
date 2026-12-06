@@ -279,6 +279,9 @@ export function App() {
     setMobileNavOpen(false);
     if (sectionViewMode === 'focused') {
       mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.innerWidth < 1024) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } else {
       setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -643,7 +646,7 @@ export function App() {
       )}
 
       {/* Main 3-Column Workspace (All 3 columns aligned at same top level) */}
-      <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
+      <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
         <aside className="hidden w-60 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
@@ -652,7 +655,65 @@ export function App() {
         </aside>
 
         {/* Center Column: Fixed KPI Strip on Top + Independently Scrollable Sections Below */}
-        <div className="flex min-w-0 flex-1 flex-col gap-3.5 lg:h-full lg:min-h-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
+          {/* Phone & Tablet Quick Navigation Bar */}
+          <div className="space-y-2 lg:hidden print:hidden">
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {navTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                        : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTab === 'sections' && (
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {activeBusiness.sections.map((sec, idx) => {
+                  const isSelected = activeSectionId === sec.id;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => selectSection(sec.id)}
+                      className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                        isSelected
+                          ? 'border-indigo-300 bg-indigo-50 text-indigo-900 dark:border-indigo-500/50 dark:bg-indigo-950/70 dark:text-indigo-200'
+                          : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {idx + 1}. {sec.title.replace(/^\d+\.\s*/, '').split(',')[0]}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => selectSection('sec_scale')}
+                  className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                    activeSectionId === 'sec_scale'
+                      ? 'border-indigo-300 bg-indigo-50 text-indigo-900 dark:border-indigo-500/50 dark:bg-indigo-950/70 dark:text-indigo-200'
+                      : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  Scale Engine
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Fixed KPI Strip (aligned at same level as Left & Right panels) */}
           <div className="shrink-0">
             <KpiStrip

@@ -118,7 +118,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   return (
     <div className="space-y-6 print:space-y-4">
       {/* Report Top Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
             <FileBarChart2 className="h-5 w-5 text-indigo-600" />
@@ -324,8 +324,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
-          <svg viewBox={`0 0 ${w1} ${h1}`} className="h-64 w-full min-w-[460px]">
+        <div className="mt-4">
+          <svg viewBox={`0 0 ${w1} ${h1}`} className="h-48 w-full sm:h-64">
             {[0, 0.25, 0.5, 0.75, 1].map((t) => {
               const val = maxRev * (1 - t);
               const y = padT + ph1 * t;
@@ -464,8 +464,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </span>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <svg viewBox={`0 0 ${w1} ${h1}`} className="h-56 w-full min-w-[380px]">
+          <div className="mt-4">
+            <svg viewBox={`0 0 ${w1} ${h1}`} className="h-48 w-full sm:h-56">
               {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                 const val = minCash + spanCash * (1 - t);
                 const y = padT + ph1 * t;

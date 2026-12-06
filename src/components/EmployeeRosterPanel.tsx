@@ -94,7 +94,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
             >
               {/* Row 1: Role Title, Department & Monthly Total */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-[200px] flex-1 flex-wrap items-center gap-2">
+                <div className="flex min-w-0 w-full flex-1 flex-wrap items-center gap-2 sm:w-auto">
                   <input
                     type="text"
                     value={emp.title}
@@ -102,7 +102,7 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
                       updateEmployee(emp.id, { title: e.target.value })
                     }
                     aria-label="Role title"
-                    className="min-w-[180px] flex-1 rounded-lg border border-indigo-200 bg-indigo-50/20 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                    className="min-w-0 w-full flex-1 rounded-lg border border-indigo-200 bg-indigo-50/20 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white sm:w-auto sm:min-w-[160px]"
                   />
                   <select
                     value={emp.department}
@@ -305,19 +305,19 @@ export const EmployeeRosterPanel: React.FC<EmployeeRosterPanelProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <input
             type="text"
             placeholder="Optional role notes (e.g. shift timing, responsibilities)..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="min-w-[200px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="min-w-0 w-full flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           />
 
           <button
             type="submit"
             disabled={!title.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 sm:w-auto cursor-pointer"
           >
             <Plus className="h-4 w-4" /> Add Staff Role
           </button>

@@ -156,7 +156,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
       {/* 1. Primary Profitability Verdict Card */}
       <div
-        className={`rounded-xl border px-2.5 py-2 shadow-xs ${profitabilityVerdict.tone}`}
+        className={`col-span-2 sm:col-span-1 rounded-xl border px-3 py-2 shadow-xs ${profitabilityVerdict.tone}`}
       >
         <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
           <span className={`rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>

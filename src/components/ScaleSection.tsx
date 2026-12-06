@@ -103,7 +103,7 @@ export const ScaleSection: React.FC<ScaleSectionProps> = ({
       className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-xs"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/60 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/60 px-4 py-3.5 sm:px-6 sm:py-4">
         <div>
           <div className="flex items-center gap-2">
             <Rocket className="h-5 w-5 text-indigo-600" />
@@ -135,9 +135,9 @@ export const ScaleSection: React.FC<ScaleSectionProps> = ({
         </div>
       </div>
 
-      <div className="space-y-6 p-6">
+      <div className="space-y-5 p-4 sm:space-y-6 sm:p-6">
         {/* Readiness Explanation Card */}
-        <div className={`rounded-2xl border p-5 ${tierStyle.wrap}`}>
+        <div className={`rounded-2xl border p-4 sm:p-5 ${tierStyle.wrap}`}>
           <div className="flex items-start gap-3">
             <TierIcon className={`mt-0.5 h-5 w-5 shrink-0 ${tierStyle.iconColor}`} />
             <div className="flex-1">
@@ -351,10 +351,10 @@ export const ScaleSection: React.FC<ScaleSectionProps> = ({
               </div>
             </div>
 
-            <div className="mt-3 w-full overflow-x-auto">
+            <div className="mt-3 w-full">
               <svg
                 viewBox={`0 0 ${chartW} ${chartH}`}
-                className="h-60 w-full min-w-[460px]"
+                className="h-48 w-full sm:h-60"
               >
                 {/* Horizontal gridlines */}
                 {[0, 0.25, 0.5, 0.75, 1].map((t) => {

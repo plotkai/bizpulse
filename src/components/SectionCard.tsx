@@ -89,7 +89,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-3.5 py-3 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <button
@@ -120,7 +120,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
           <div className="rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-1.5 text-right dark:border-slate-700 dark:bg-slate-800/80">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               {calculation.primaryMetricLabel}
@@ -165,7 +165,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
       {!collapsed && (
         <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 2xl:grid-cols-12 2xl:divide-x 2xl:divide-y-0">
           {/* Editable Fields Column */}
-          <div className="bg-white p-5 dark:bg-slate-900 2xl:col-span-7">
+          <div className="bg-white p-3.5 sm:p-5 dark:bg-slate-900 2xl:col-span-7">
             {section.kind === 'opex' && onChangeEmployees && (
               <EmployeeRosterPanel
                 employees={employees ?? []}
@@ -261,8 +261,8 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                           )}
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <div className="relative flex items-center">
+                      <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+                        <div className="relative flex flex-1 items-center sm:flex-initial">
                           <span className="pointer-events-none absolute left-2.5 text-xs font-semibold text-indigo-500 dark:text-indigo-400">
                             {field.unit === 'currency' ? unitBadge(field.unit) : ''}
                           </span>
@@ -278,7 +278,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                               )
                             }
                             aria-label={field.label}
-                            className={`mono-num w-32 rounded-lg border-2 border-indigo-200 bg-indigo-50/20 py-1.5 text-right text-sm font-bold text-slate-900 transition-colors hover:border-indigo-400 focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white dark:hover:border-indigo-400 dark:focus:bg-slate-950 ${
+                            className={`mono-num w-full sm:w-32 rounded-lg border-2 border-indigo-200 bg-indigo-50/20 py-1.5 text-right text-sm font-bold text-slate-900 transition-colors hover:border-indigo-400 focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white dark:hover:border-indigo-400 dark:focus:bg-slate-950 ${
                               field.unit === 'currency' ? 'pl-7 pr-2.5' : 'pl-2.5 pr-8'
                             }`}
                           />
@@ -314,7 +314,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           </div>
 
           {/* Frozen Section Calculations Column */}
-          <div className="bg-slate-100/90 p-5 select-none dark:bg-slate-950/75 2xl:col-span-5">
+          <div className="bg-slate-100/90 p-3.5 sm:p-5 select-none dark:bg-slate-950/75 2xl:col-span-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <Calculator className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
