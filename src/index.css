@@ -36,6 +36,7 @@
     background: #ffffff !important;
   }
   header,
+  aside,
   nav,
   .print\:hidden {
     display: none !important;

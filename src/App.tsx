@@ -10,8 +10,11 @@ import {
   Trash2,
   FolderPlus,
   HardDrive,
-  Sparkles,
   FileBarChart2,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
 } from 'lucide-react';
 import {
   BusinessModel,
@@ -31,7 +34,7 @@ import {
   loadStore,
   saveStore,
 } from './utils/storage';
-import { CURRENCY_OPTIONS, uid } from './utils/format';
+import { CURRENCY_OPTIONS, formatMetric, uid } from './utils/format';
 import { KpiStrip } from './components/KpiStrip';
 import { SectionCard } from './components/SectionCard';
 import { PnlWaterfallView } from './components/PnlWaterfallView';
@@ -49,6 +52,10 @@ type ActiveTab = 'sections' | 'waterfall' | 'scale' | 'report' | 'glossary';
 export function App() {
   const [store, setStore] = useState(() => loadStore());
   const [activeTab, setActiveTab] = useState<ActiveTab>('sections');
+  const [selectedSectionId, setSelectedSectionId] = useState<string>('');
+  const [sectionViewMode, setSectionViewMode] = useState<'focused' | 'all'>('focused');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   const [showNewBizModal, setShowNewBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
   const [showJsonModal, setShowJsonModal] = useState(false);
@@ -74,6 +81,13 @@ export function App() {
     () => evaluateBusinessModel(activeBusiness),
     [activeBusiness]
   );
+
+  // Keep selectedSectionId valid when switching businesses or deleting a section
+  const activeSectionId = useMemo(() => {
+    if (selectedSectionId === 'sec_scale') return 'sec_scale';
+    const exists = activeBusiness.sections.some((s) => s.id === selectedSectionId);
+    return exists ? selectedSectionId : activeBusiness.sections[0]?.id ?? '';
+  }, [activeBusiness.sections, selectedSectionId]);
 
   const updateActiveBusiness = (updater: (biz: BusinessModel) => BusinessModel) => {
     setStore((prev) => ({
@@ -149,6 +163,8 @@ export function App() {
         },
       ],
     }));
+    setSelectedSectionId(newSecId);
+    setActiveTab('sections');
     setShowNewSecModal(false);
     notify(`Added section "${title}"`);
   };
@@ -180,6 +196,7 @@ export function App() {
       activeBusinessId: created.id,
       businesses: [...prev.businesses, created],
     }));
+    setSelectedSectionId(created.sections[0]?.id ?? '');
     setShowNewBizModal(false);
     setActiveTab('sections');
     notify(`Created "${created.name}"`);
@@ -196,6 +213,7 @@ export function App() {
       activeBusinessId: remaining[0].id,
       businesses: remaining,
     }));
+    setSelectedSectionId('');
     notify(`Deleted "${activeBusiness.name}"`);
   };
 
@@ -205,6 +223,7 @@ export function App() {
       activeBusinessId: imported[0].id,
       businesses: [...prev.businesses, ...imported],
     }));
+    setSelectedSectionId(imported[0].sections[0]?.id ?? '');
     notify(`Imported ${imported.length} business model(s)`);
   };
 
@@ -218,6 +237,7 @@ export function App() {
       activeBusinessId: sample.id,
       businesses: [...prev.businesses, sample],
     }));
+    setSelectedSectionId(sample.sections[0]?.id ?? '');
     notify('Added fresh sample business');
   };
 
@@ -229,44 +249,256 @@ export function App() {
     notify(`Exported ${activeBusiness.name} JSON`);
   };
 
+  const selectSection = (id: string) => {
+    setSelectedSectionId(id);
+    setActiveTab('sections');
+    setMobileNavOpen(false);
+    if (sectionViewMode === 'all') {
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 30);
+    }
+  };
+
+  const orderedSectionIds = [
+    ...activeBusiness.sections.map((s) => s.id),
+    'sec_scale',
+  ];
+  const currentIdx = orderedSectionIds.indexOf(activeSectionId);
+  const prevSectionId = currentIdx > 0 ? orderedSectionIds[currentIdx - 1] : null;
+  const nextSectionId =
+    currentIdx >= 0 && currentIdx < orderedSectionIds.length - 1
+      ? orderedSectionIds[currentIdx + 1]
+      : null;
+
+  const focusedSection = activeBusiness.sections.find(
+    (s) => s.id === activeSectionId
+  );
+
+  const navTabs: {
+    id: ActiveTab;
+    label: string;
+    icon: typeof Calculator;
+  }[] = [
+    { id: 'sections', label: 'Model Sections', icon: Calculator },
+    { id: 'waterfall', label: 'P&L Waterfall & ROAM', icon: Layers },
+    { id: 'scale', label: 'Scale & Reinvestment', icon: Rocket },
+    { id: 'report', label: 'Prediction Report', icon: FileBarChart2 },
+    { id: 'glossary', label: 'Keywords & Formulas', icon: BookOpen },
+  ];
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col gap-5">
+      {/* Primary Views */}
+      <div>
+        <div className="mb-2 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Workspace Views
+        </div>
+        <nav className="space-y-1">
+          {navTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setMobileNavOpen(false);
+                }}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Sections Jump / Focus List */}
+      <div className="border-t border-slate-200 pt-4">
+        <div className="mb-2 flex items-center justify-between px-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Model Sections
+          </span>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setSectionViewMode('focused')}
+              className={`rounded-md px-1.5 py-0.5 cursor-pointer ${
+                sectionViewMode === 'focused'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-500'
+              }`}
+              title="Show one section at a time (no long scrolling)"
+            >
+              Focused
+            </button>
+            <button
+              type="button"
+              onClick={() => setSectionViewMode('all')}
+              className={`rounded-md px-1.5 py-0.5 cursor-pointer ${
+                sectionViewMode === 'all'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-500'
+              }`}
+              title="Show all sections stacked"
+            >
+              All
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          {activeBusiness.sections.map((sec) => {
+            const calc = evaluation.sectionResults[sec.id];
+            const isSelected =
+              activeTab === 'sections' && activeSectionId === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => selectSection(sec.id)}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950'
+                    : 'border border-transparent text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span className="truncate text-xs font-semibold">
+                  {sec.title}
+                </span>
+                {calc && (
+                  <span
+                    className={`mono-num shrink-0 text-[11px] font-bold ${
+                      calc.primaryMetricValue < 0
+                        ? 'text-rose-600'
+                        : isSelected
+                        ? 'text-indigo-700'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {formatMetric(
+                      calc.primaryMetricValue,
+                      calc.primaryMetricUnit,
+                      activeBusiness.currency,
+                      true
+                    )}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => selectSection('sec_scale')}
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
+              activeTab === 'sections' && activeSectionId === 'sec_scale'
+                ? 'border border-indigo-200 bg-indigo-50/90 text-indigo-950'
+                : 'border border-transparent text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <span className="truncate text-xs font-semibold">
+              7. Scale & Reinvestment
+            </span>
+            <span className="mono-num shrink-0 text-[11px] font-bold text-indigo-600">
+              {formatMetric(
+                evaluation.scaleEvaluation.monthlyReinvestableBudget,
+                'currency',
+                activeBusiness.currency,
+                true
+              )}
+            </span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowNewSecModal(true);
+            setMobileNavOpen(false);
+          }}
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100/70 cursor-pointer"
+        >
+          <FolderPlus className="h-3.5 w-3.5" /> Add Custom Section
+        </button>
+      </div>
+
+      {/* Offline Storage Link */}
+      <div className="mt-auto border-t border-slate-200 pt-3">
+        <button
+          type="button"
+          onClick={() => {
+            setShowJsonModal(true);
+            setMobileNavOpen(false);
+          }}
+          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <HardDrive className="h-3.5 w-3.5 text-emerald-600" />
+            Browser JSON Store
+          </span>
+          <span className="text-[10px] text-indigo-600">Inspect</span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Bar */}
+      {/* Compact Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          {/* Left: Brand + Active Business Summary */}
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 font-black text-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+              aria-label="Toggle navigation"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
               BP
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight text-slate-900">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-extrabold tracking-tight text-slate-900">
                   BizPulse
-                </h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                </span>
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                  {activeBusiness.industry}
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  100% Offline · Browser JSON
+                  Offline JSON
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Complete Business Financial Evaluator · EBITDA, Margins, ROAM & Profit Scale
-              </p>
             </div>
           </div>
 
-          {/* Business Switcher & Actions */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Right: Business Switcher, New Business, Export/Import, Report */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
               <select
                 value={activeBusiness.id}
-                onChange={(e) =>
+                onChange={(e) => {
                   setStore((prev) => ({
                     ...prev,
                     activeBusinessId: e.target.value,
-                  }))
-                }
+                  }));
+                  setSelectedSectionId('');
+                }}
                 aria-label="Select business"
-                className="max-w-[210px] bg-transparent px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                className="max-w-[200px] bg-transparent px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
               >
                 {store.businesses.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -298,35 +530,46 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setShowNewBizModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Business
-            </button>
-
-            <button
-              type="button"
               onClick={handleQuickExport}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               title="Export active business as JSON file"
             >
-              <Download className="h-3.5 w-3.5" /> Export JSON
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Export</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowJsonModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              title="Import JSON or inspect raw browser storage JSON"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              title="Import JSON or inspect browser storage"
             >
-              <Upload className="h-3.5 w-3.5" /> Import / Storage
+              <Upload className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Import</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('report')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+            >
+              <FileBarChart2 className="h-3.5 w-3.5" />
+              <span>Report</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowNewBizModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" /> New Business
             </button>
 
             {store.businesses.length > 1 && (
               <button
                 type="button"
                 onClick={handleDeleteBusiness}
-                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                 title="Delete current business"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -336,222 +579,174 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
-        {/* Active Business Context Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-slate-900">
-                {activeBusiness.name}
-              </span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                {activeBusiness.industry}
-              </span>
-              {activeBusiness.isSample && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
-                  <Sparkles className="h-3 w-3" /> Sample Model
-                </span>
-              )}
-            </div>
-            {activeBusiness.description && (
-              <p className="mt-0.5 text-xs text-slate-500">
-                {activeBusiness.description}
-              </p>
-            )}
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/40"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-50 h-full w-72 overflow-y-auto bg-white p-4 shadow-xl">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main 2-Column Workspace */}
+      <div className="mx-auto flex max-w-[1440px] gap-6 px-4 py-5 sm:px-6">
+        {/* Left Navigation Panel */}
+        <aside className="hidden w-72 shrink-0 lg:block">
+          <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            {sidebarContent}
           </div>
+        </aside>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('report')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <FileBarChart2 className="h-3.5 w-3.5" /> Generate Prediction Report
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowJsonModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              <HardDrive className="h-3.5 w-3.5 text-emerald-600" /> View Stored JSON
-            </button>
-        </div>
+        {/* Right Main Content */}
+        <main className="min-w-0 flex-1 space-y-5">
+          {/* Live Executive KPI Strip */}
+          <KpiStrip
+            evaluation={evaluation}
+            currency={activeBusiness.currency}
+            onJumpToScale={() => setActiveTab('scale')}
+          />
 
-        {/* Live Executive KPI Strip */}
-        <KpiStrip
-          evaluation={evaluation}
-          currency={activeBusiness.currency}
-          onJumpToScale={() => setActiveTab('scale')}
-        />
+          {/* Tab Views */}
+          {activeTab === 'sections' && sectionViewMode === 'focused' && (
+            <div className="space-y-4">
+              {activeSectionId === 'sec_scale' ? (
+                <ScaleSection
+                  evaluation={evaluation}
+                  scaleConfig={activeBusiness.scaleConfig}
+                  currency={activeBusiness.currency}
+                  onUpdateScaleConfig={handleUpdateScaleConfig}
+                />
+              ) : (
+                focusedSection && (
+                  <SectionCard
+                    section={focusedSection}
+                    calculation={evaluation.sectionResults[focusedSection.id]}
+                    currency={activeBusiness.currency}
+                    employees={activeBusiness.employees ?? []}
+                    totalPayrollMonthly={evaluation.totalPayrollMonthly}
+                    totalHeadcount={evaluation.totalHeadcount}
+                    onChangeEmployees={(next: EmployeeRole[]) =>
+                      updateActiveBusiness((biz) => ({ ...biz, employees: next }))
+                    }
+                    onUpdateFieldValue={handleUpdateFieldValue}
+                    onUpsertField={handleUpsertField}
+                    onDeleteField={handleDeleteField}
+                    onDeleteSection={
+                      focusedSection.kind === 'custom'
+                        ? handleDeleteSection
+                        : undefined
+                    }
+                  />
+                )
+              )}
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <nav className="flex flex-wrap gap-2">
-            {[
-              {
-                id: 'sections' as const,
-                label: 'Sections & Field Builder',
-                icon: Calculator,
-              },
-              {
-                id: 'waterfall' as const,
-                label: 'Full P&L Waterfall & ROAM',
-                icon: Layers,
-              },
-              {
-                id: 'scale' as const,
-                label: 'Scale & Reinvestment',
-                icon: Rocket,
-              },
-              {
-                id: 'report' as const,
-                label: 'Prediction Report & Graphs',
-                icon: FileBarChart2,
-              },
-              {
-                id: 'glossary' as const,
-                label: 'Keywords & Formulas',
-                icon: BookOpen,
-              },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
+              {/* Focused Stepper Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-                  }`}
+                  disabled={!prevSectionId}
+                  onClick={() => prevSectionId && selectSection(prevSectionId)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  {tab.label}
+                  <ChevronLeft className="h-4 w-4" /> Previous Section
                 </button>
-              );
-            })}
-          </nav>
 
-          {activeTab === 'sections' && (
-            <button
-              type="button"
-              onClick={() => setShowNewSecModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
-            >
-              <FolderPlus className="h-3.5 w-3.5" /> Add Custom Section
-            </button>
-          )}
-        </div>
+                <span className="text-xs font-medium text-slate-500">
+                  Section {currentIdx + 1} of {orderedSectionIds.length}
+                </span>
 
-        {/* Tab Views */}
-        {activeTab === 'sections' && (
-          <div className="space-y-6">
-            {/* Quick Section Jump Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Jump to:
-              </span>
-              {activeBusiness.sections.map((sec) => (
-                <a
-                  key={sec.id}
-                  href={`#${sec.id}`}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
-                >
-                  {sec.title}
-                </a>
-              ))}
-              <a
-                href="#sec_scale"
-                className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
-              >
-                7. Scale & Reinvestment
-              </a>
+                {nextSectionId ? (
+                  <button
+                    type="button"
+                    onClick={() => selectSection(nextSectionId)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    Next Section <ChevronRight className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('report');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                  >
+                    <FileBarChart2 className="h-4 w-4" /> Generate Prediction Report →
+                  </button>
+                )}
+              </div>
             </div>
+          )}
 
-            {activeBusiness.sections.map((section) => (
-              <SectionCard
-                key={section.id}
-                section={section}
-                calculation={evaluation.sectionResults[section.id]}
+          {activeTab === 'sections' && sectionViewMode === 'all' && (
+            <div className="space-y-6">
+              {activeBusiness.sections.map((section) => (
+                <SectionCard
+                  key={section.id}
+                  section={section}
+                  calculation={evaluation.sectionResults[section.id]}
+                  currency={activeBusiness.currency}
+                  employees={activeBusiness.employees ?? []}
+                  totalPayrollMonthly={evaluation.totalPayrollMonthly}
+                  totalHeadcount={evaluation.totalHeadcount}
+                  onChangeEmployees={(next: EmployeeRole[]) =>
+                    updateActiveBusiness((biz) => ({ ...biz, employees: next }))
+                  }
+                  onUpdateFieldValue={handleUpdateFieldValue}
+                  onUpsertField={handleUpsertField}
+                  onDeleteField={handleDeleteField}
+                  onDeleteSection={
+                    section.kind === 'custom' ? handleDeleteSection : undefined
+                  }
+                />
+              ))}
+
+              <ScaleSection
+                evaluation={evaluation}
+                scaleConfig={activeBusiness.scaleConfig}
                 currency={activeBusiness.currency}
-                employees={activeBusiness.employees ?? []}
-                totalPayrollMonthly={evaluation.totalPayrollMonthly}
-                totalHeadcount={evaluation.totalHeadcount}
-                onChangeEmployees={(next: EmployeeRole[]) =>
-                  updateActiveBusiness((biz) => ({ ...biz, employees: next }))
-                }
-                onUpdateFieldValue={handleUpdateFieldValue}
-                onUpsertField={handleUpsertField}
-                onDeleteField={handleDeleteField}
-                onDeleteSection={
-                  section.kind === 'custom' ? handleDeleteSection : undefined
-                }
+                onUpdateScaleConfig={handleUpdateScaleConfig}
               />
-            ))}
+            </div>
+          )}
 
+          {activeTab === 'waterfall' && (
+            <PnlWaterfallView
+              evaluation={evaluation}
+              currency={activeBusiness.currency}
+            />
+          )}
+
+          {activeTab === 'scale' && (
             <ScaleSection
               evaluation={evaluation}
               scaleConfig={activeBusiness.scaleConfig}
               currency={activeBusiness.currency}
               onUpdateScaleConfig={handleUpdateScaleConfig}
             />
+          )}
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  Finished entering your business inputs & employee salaries?
-                </h3>
-                <p className="text-xs text-slate-600">
-                  Generate the full 24-month Prediction Report with 3-scenario forecasts, payback curves, sensitivity charts, and health score.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('report');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 cursor-pointer"
-              >
-                <FileBarChart2 className="h-4 w-4" /> Generate Business Prediction Report →
-              </button>
-            </div>
-          </div>
-        )}
+          {activeTab === 'report' && (
+            <ReportView
+              business={activeBusiness}
+              evaluation={evaluation}
+              onJumpToSections={() => setActiveTab('sections')}
+            />
+          )}
 
-        {activeTab === 'waterfall' && (
-          <PnlWaterfallView
-            evaluation={evaluation}
-            currency={activeBusiness.currency}
-          />
-        )}
-
-        {activeTab === 'scale' && (
-          <ScaleSection
-            evaluation={evaluation}
-            scaleConfig={activeBusiness.scaleConfig}
-            currency={activeBusiness.currency}
-            onUpdateScaleConfig={handleUpdateScaleConfig}
-          />
-        )}
-
-        {activeTab === 'report' && (
-          <ReportView
-            business={activeBusiness}
-            evaluation={evaluation}
-            onJumpToSections={() => setActiveTab('sections')}
-          />
-        )}
-
-        {activeTab === 'glossary' && (
-          <GlossaryView
-            evaluation={evaluation}
-            currency={activeBusiness.currency}
-          />
-        )}
-      </main>
+          {activeTab === 'glossary' && (
+            <GlossaryView
+              evaluation={evaluation}
+              currency={activeBusiness.currency}
+            />
+          )}
+        </main>
+      </div>
 
       {/* Modals */}
       {showNewBizModal && (
