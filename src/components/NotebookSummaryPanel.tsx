@@ -1,5 +1,5 @@
 import React from 'react';
-import { NotebookPen, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ReceiptText, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { BusinessModel, FinancialEvaluation } from '../types/model';
 import { formatCurrency } from '../utils/format';
 
@@ -25,13 +25,13 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <NotebookPen className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+          <ReceiptText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-              Notebook Maths
+              Financial Summary
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Simple pen-and-paper summary
+              Plain-English business math
             </p>
           </div>
         </div>

@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Menu,
   X,
-  NotebookPen,
+  ReceiptText,
   ArrowLeftRight,
   Sun,
   Moon,
@@ -495,10 +495,10 @@ export function App() {
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 md:hidden cursor-pointer"
-              title="Open Notebook Maths Summary"
+              title="Open Financial Summary"
             >
-              <NotebookPen className="h-3.5 w-3.5" />
-              <span>Notebook</span>
+              <ReceiptText className="h-3.5 w-3.5" />
+              <span>Summary</span>
             </button>
           </div>
 
@@ -520,10 +520,10 @@ export function App() {
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
               className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 cursor-pointer"
-              title="Open Notebook Maths Summary"
+              title="Open Financial Summary"
             >
-              <NotebookPen className="h-3.5 w-3.5" />
-              <span>Notebook</span>
+              <ReceiptText className="h-3.5 w-3.5" />
+              <span>Summary</span>
             </button>
 
             <button
