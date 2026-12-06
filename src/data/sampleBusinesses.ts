@@ -14,9 +14,270 @@ export type BusinessPreset =
   | 'cloud_kitchen_india'
   | 'software_agency'
   | 'music_studio'
-  | 'wellness_studio';
+  | 'wellness_studio'
+  | 'airbnb_host';
 
 function buildStandardSections(preset: BusinessPreset): ModelSection[] {
+  if (preset === 'airbnb_host') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle: 'Furnishing CapEx, lease deposits, equipment loan, and operating linen/supply reserve.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Initial Equity Investment',
+            value: 42000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Owner capital for deposits and interior setup.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Furnishing & Setup Loan Principal',
+            value: 20000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: { description: 'Loan financing furniture, appliances, and smart locks.', categoryTag: 'Debt', keyword: 'EMI / Debt Service', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Loan Annual Interest Rate (%)',
+            value: 9.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'debt_rate_annual',
+            metadata: { description: 'Annual interest rate on furnishing loan.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Loan Tenure (Months)',
+            value: 36,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'debt_tenure_months',
+            metadata: { description: '3-year loan repayment duration.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'One-Time Furnishing, Smart Locks & Lease Deposits',
+            value: 48000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: { description: '3-unit furniture, decor, smart locks, kitchenware, and pro listing photos.', categoryTag: 'CapEx', keyword: 'ROAM', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Linen Stock & Cash Buffer (Managed Assets)',
+            value: 12000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: { description: 'Backup hotel-grade linens and maintenance reserve for ROAM.', categoryTag: 'Assets', keyword: 'ROAM', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue Engine',
+        subtitle: 'Average nightly rate (ADR), booked nights across 3 listings, cleaning fees, and discounts.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Average Nightly Rate (ADR)',
+            value: 230,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: { description: 'Average nightly booking rate across the 3 Airbnb units.', categoryTag: 'Nightly ADR', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Monthly Booked Nights (3 Units @ ~71% Occ.)',
+            value: 65,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: { description: 'Total occupied guest nights across all 3 listings per month.', categoryTag: 'Occupancy', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Guest Cleaning Fees & Late Checkout Add-Ons',
+            value: 2600,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: { description: 'Turnover cleaning fees collected and paid add-ons.', categoryTag: 'Ancillary', keyword: 'Net Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Weekly / Monthly Stay Discounts & Cancellations (%)',
+            value: 4.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: { description: 'Length-of-stay discounts and partial refund adjustments.', categoryTag: 'Contra-Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Guest Repeat / Referral Lifespan (Months)',
+            value: 3.5,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: { description: 'Average repeat or direct referral stays over lifecycle.', categoryTag: 'Retention', keyword: 'LTV', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Gross Margin)',
+        subtitle: 'Turnover cleaning, laundry, Airbnb host service fees, and property caretaker payroll.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Turnover Cleaning & Laundry per Night Equivalent',
+            value: 28,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Housekeeping turnover and commercial linen laundry per night.', categoryTag: 'Turnover', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Welcome Kit, Coffee & Toiletries per Night',
+            value: 6,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Guest bathroom amenities, coffee pods, snacks.', categoryTag: 'Consumables', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Airbnb Host Service Fee & Payment Processing (%)',
+            value: 3.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'cogs_rate',
+            metadata: { description: 'Airbnb 3% split-fee host charge plus direct booking Stripe fee.', categoryTag: 'Platform Fee', keyword: 'Gross Margin', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition (CAC)',
+        subtitle: 'Airbnb promotions, Instagram travel reels, direct booking ads, and concierge referrals.',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Airbnb Promoted Listings & Direct Booking Ads',
+            value: 950,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: { description: 'Meta/Google ads driving direct repeat bookings & Airbnb promos.', categoryTag: 'Paid Ads', keyword: 'ROAS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'New Unique Guest Bookings / Month',
+            value: 18,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'marketing_paid_customers',
+            metadata: { description: 'Average distinct guest stays booked per month (~3.6 nights/stay).', categoryTag: 'Bookings', keyword: 'CAC', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Travel / Concierge Referral Commission (%)',
+            value: 2.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'marketing_commission_rate',
+            metadata: { description: 'Partner commission on corporate or travel planner referrals.', categoryTag: 'Commission', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx) & Employee Salaries',
+        subtitle: 'Caretaker (COGS), Co-Host (OpEx), master lease rent, utilities, and STR software.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Master Lease Rent (3 Airbnb Apartments)',
+            value: 4500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Fixed monthly rent across 3 short-term rental apartments.', categoryTag: 'Lease Rent', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Gigabit Wi-Fi, Electricity, Water & Trash',
+            value: 680,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Utilities and high-speed fiber across all 3 units.', categoryTag: 'Utilities', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'PriceLabs, Hospitable PMS & Smart Lock SaaS',
+            value: 220,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Automated guest messaging, dynamic pricing, and smart lock codes.', categoryTag: 'Software', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'STR Liability Insurance, Repairs & Accounting',
+            value: 450,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Short-term rental insurance, minor handyman upkeep, CPA.', categoryTag: 'G&A', keyword: 'OpEx', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle: 'Furniture useful life, corporate tax rate, and ROAM.',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Furniture & Setup Useful Life (Years)',
+            value: 5,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: { description: 'Amortizes $48K furnishing & setup over 5 years.', categoryTag: 'Depreciation', keyword: 'EBIT', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Effective Corporate Tax Rate (%)',
+            value: 21,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: { description: 'Effective income tax rate on EBT.', categoryTag: 'Tax', keyword: 'Net Profit', isCore: true },
+          },
+        ],
+      },
+    ];
+  }
+
   if (preset === 'software_agency') {
     return [
       {
@@ -510,6 +771,28 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
     ];
   }
 
+  if (preset === 'airbnb_host') {
+    return [
+      {
+        id: uid('emp'),
+        title: 'On-Call Property Caretaker / Turnover Runner',
+        count: 1,
+        monthlySalaryPerEmployee: 1400,
+        benefitsAndTaxPct: 10,
+        department: 'cogs',
+        notes: 'Unit inspections, restocking supplies, and guest check-in support.',
+      },
+      {
+        id: uid('emp'),
+        title: 'Airbnb Co-Host & Guest Messaging Lead',
+        count: 1,
+        monthlySalaryPerEmployee: 1800,
+        benefitsAndTaxPct: 10,
+        department: 'opex',
+        notes: '24/7 guest messaging, pricing adjustments, and cleaner scheduling.',
+      },
+    ];
+  }
   if (preset === 'wellness_studio') {
     return [
       {
@@ -2075,6 +2358,28 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
       },
     ];
   }
+  if (preset === 'airbnb_host') {
+    return [
+      {
+        id: uid('emp'),
+        title: 'On-Call Property Caretaker / Turnover Runner',
+        count: 1,
+        monthlySalaryPerEmployee: 1400,
+        benefitsAndTaxPct: 10,
+        department: 'cogs',
+        notes: 'Unit inspections, restocking supplies, and guest check-in support.',
+      },
+      {
+        id: uid('emp'),
+        title: 'Airbnb Co-Host & Guest Messaging Lead',
+        count: 1,
+        monthlySalaryPerEmployee: 1800,
+        benefitsAndTaxPct: 10,
+        department: 'opex',
+        notes: '24/7 guest messaging, pricing adjustments, and cleaner scheduling.',
+      },
+    ];
+  }
   if (preset === 'wellness_studio') {
     return [
       {
@@ -2303,6 +2608,34 @@ export function createWellnessStudioBusiness(): BusinessModel {
       allocationProductOpsPct: 25,
       allocationDebtPrepayPct: 15,
       cacInflationPct: 20,
+      economiesOfScalePct: 2,
+      projectionMonths: 24,
+    },
+  };
+}
+
+export function createAirbnbHostBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_airbnb_host',
+    name: 'HavenStay Airbnb Hosting — 3 Units (Sample)',
+    industry: 'Short-Term Rental / Airbnb Hospitality',
+    description:
+      '3-unit Airbnb hosting & arbitrage portfolio covering furnishing CapEx, setup loan, nightly ADR & occupancy, turnover cleaning & Airbnb fees, co-host/caretaker payroll, lease rent, EBITDA & ROAM.',
+    currency: { code: 'USD', symbol: '$' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: buildPresetEmployees('airbnb_host'),
+    sections: buildStandardSections('airbnb_host'),
+    scaleConfig: {
+      minCashReserveMonths: 2,
+      reinvestPercentOfSurplus: 45,
+      allocationGrowthAdsPct: 50,
+      allocationProductOpsPct: 35,
+      allocationDebtPrepayPct: 15,
+      cacInflationPct: 15,
       economiesOfScalePct: 2,
       projectionMonths: 24,
     },

@@ -129,11 +129,11 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
                 { id: 'cloud_kitchen_india', title: 'Cloud Kitchen (India ₹)', desc: 'Swiggy/Zomato, food COGS, chefs' },
+                { id: 'airbnb_host', title: 'Airbnb Hosting ($)', desc: 'ADR, occupancy, cleaning & lease' },
                 { id: 'software_agency', title: 'Software Agency ($)', desc: 'Sprint retainers, dev COGS, BD' },
                 { id: 'music_studio', title: 'Music Studio (₹)', desc: 'Acoustic CapEx, tracks, engineers' },
                 { id: 'wellness_studio', title: 'Pilates / Wellness ($)', desc: 'Memberships, instructors, lease' },
                 { id: 'saas', title: 'B2B SaaS Preset', desc: 'Recurring ARPA, cloud COGS, LTV' },
-                { id: 'service', title: 'Service / Studio', desc: 'Client bookings & delivery' },
                 { id: 'sample_d2c', title: 'D2C Product Brand', desc: 'Inventory, AOV, ads & 3PL' },
               ].map((opt) => (
                 <button
