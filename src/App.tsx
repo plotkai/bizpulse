@@ -526,7 +526,7 @@ export function App() {
             </div>
           </div>
 
-          {/* Right: Summary (mobile/tablet), Manage Business (icon), Dark Toggle, New Business */}
+          {/* Right: Summary (mobile/tablet), Dark Toggle, Manage Business (icon), New Business */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
@@ -540,22 +540,22 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setShowManageBizModal(true)}
-              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Manage & Switch Businesses (Edit, Currency, Import, Export, Delete)"
-              aria-label="Manage & Switch Businesses"
-            >
-              <BriefcaseBusiness className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            </button>
-
-            <button
-              type="button"
               onClick={() => setDarkMode((d) => !d)}
               className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 cursor-pointer"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowManageBizModal(true)}
+              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              title="Manage & Switch Businesses (Edit, Currency, Import, Export, Delete)"
+              aria-label="Manage & Switch Businesses"
+            >
+              <BriefcaseBusiness className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             </button>
 
             <button
