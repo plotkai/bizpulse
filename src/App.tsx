@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
-  Download,
-  Upload,
   Layers,
   Calculator,
   Rocket,
   BookOpen,
-  Trash2,
   FolderPlus,
   FileBarChart2,
   ChevronLeft,
@@ -15,7 +12,7 @@ import {
   Menu,
   X,
   ReceiptText,
-  ArrowLeftRight,
+  BriefcaseBusiness,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -33,11 +30,10 @@ import {
   createSampleBusiness,
 } from './data/sampleBusinesses';
 import {
-  downloadJsonFile,
   loadStore,
   saveStore,
 } from './utils/storage';
-import { CURRENCY_OPTIONS, formatMetric, uid } from './utils/format';
+import { formatMetric, uid } from './utils/format';
 import { KpiStrip } from './components/KpiStrip';
 import { SectionCard } from './components/SectionCard';
 import { PnlWaterfallView } from './components/PnlWaterfallView';
@@ -46,10 +42,9 @@ import { GlossaryView } from './components/GlossaryView';
 import { ReportView } from './components/ReportView';
 import { NotebookSummaryPanel } from './components/NotebookSummaryPanel';
 import {
-  JsonStorageModal,
+  ManageBusinessesModal,
   NewBusinessModal,
   NewSectionModal,
-  SwitchBusinessModal,
 } from './components/BusinessModals';
 
 type ActiveTab = 'sections' | 'waterfall' | 'scale' | 'report' | 'glossary';
@@ -64,9 +59,8 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   const [showNewBizModal, setShowNewBizModal] = useState(false);
-  const [showSwitchBizModal, setShowSwitchBizModal] = useState(false);
+  const [showManageBizModal, setShowManageBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
-  const [showJsonModal, setShowJsonModal] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem('bizpulse_theme_v1') === 'dark';
@@ -226,19 +220,45 @@ export function App() {
     notify(`Created "${created.name}"`);
   };
 
-  const handleDeleteBusiness = () => {
+  const handleDeleteBusinessById = (businessId: string) => {
     if (store.businesses.length <= 1) {
       notify('At least one business must remain.');
       return;
     }
-    const remaining = store.businesses.filter((b) => b.id !== activeBusiness.id);
+    const target = store.businesses.find((b) => b.id === businessId);
+    const remaining = store.businesses.filter((b) => b.id !== businessId);
     setStore((prev) => ({
       ...prev,
-      activeBusinessId: remaining[0].id,
+      activeBusinessId:
+        prev.activeBusinessId === businessId
+          ? remaining[0].id
+          : prev.activeBusinessId,
       businesses: remaining,
     }));
-    setSelectedSectionId('');
-    notify(`Deleted "${activeBusiness.name}"`);
+    if (activeBusiness.id === businessId) {
+      setSelectedSectionId('');
+    }
+    if (target) notify(`Deleted "${target.name}"`);
+  };
+
+  const handleUpdateBusinessMeta = (
+    businessId: string,
+    patch: {
+      name?: string;
+      industry?: string;
+      description?: string;
+      currency?: CurrencyConfig;
+    }
+  ) => {
+    setStore((prev) => ({
+      ...prev,
+      businesses: prev.businesses.map((b) =>
+        b.id === businessId
+          ? { ...b, ...patch, updatedAt: new Date().toISOString() }
+          : b
+      ),
+    }));
+    notify('Updated business details');
   };
 
   const handleImportBusinesses = (imported: BusinessModel[]) => {
@@ -263,14 +283,6 @@ export function App() {
     }));
     setSelectedSectionId(sample.sections[0]?.id ?? '');
     notify('Added fresh sample business');
-  };
-
-  const handleQuickExport = () => {
-    downloadJsonFile(
-      `${activeBusiness.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.bizpulse.json`,
-      activeBusiness
-    );
-    notify(`Exported ${activeBusiness.name} JSON`);
   };
 
   const selectSection = (id: string) => {
@@ -514,7 +526,7 @@ export function App() {
             </div>
           </div>
 
-          {/* Right: Switch Business, Currency, Import, Export, Delete, Dark Toggle, New Business */}
+          {/* Right: Summary (mobile/tablet), Manage Business (icon), Dark Toggle, New Business */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
@@ -528,73 +540,22 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setShowSwitchBizModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Switch active business"
+              onClick={() => setShowManageBizModal(true)}
+              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              title="Manage & Switch Businesses (Edit, Currency, Import, Export, Delete)"
+              aria-label="Manage & Switch Businesses"
             >
-              <ArrowLeftRight className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span className="hidden sm:inline">Switch Business</span>
+              <BriefcaseBusiness className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             </button>
-
-            <select
-              value={activeBusiness.currency.code}
-              onChange={(e) => {
-                const found = CURRENCY_OPTIONS.find(
-                  (c) => c.code === e.target.value
-                );
-                if (found) {
-                  updateActiveBusiness((biz) => ({ ...biz, currency: found }));
-                }
-              }}
-              aria-label="Currency"
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
-            >
-              {CURRENCY_OPTIONS.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.symbol.trim()} {c.code}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setShowJsonModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Import JSON or inspect browser storage"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Import</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleQuickExport}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Export active business as JSON file"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Export</span>
-            </button>
-
-            {store.businesses.length > 1 && (
-              <button
-                type="button"
-                onClick={handleDeleteBusiness}
-                className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 cursor-pointer"
-                title="Delete current business"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
 
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
-              className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 cursor-pointer"
+              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 cursor-pointer"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             <button
@@ -887,8 +848,8 @@ export function App() {
       </div>
 
       {/* Modals */}
-      {showSwitchBizModal && (
-        <SwitchBusinessModal
+      {showManageBizModal && (
+        <ManageBusinessesModal
           businesses={store.businesses}
           activeBusinessId={activeBusiness.id}
           onSelect={(bizId) => {
@@ -898,8 +859,12 @@ export function App() {
             }));
             setSelectedSectionId('');
           }}
+          onUpdateBusiness={handleUpdateBusinessMeta}
+          onDeleteBusiness={handleDeleteBusinessById}
+          onImportBusinesses={handleImportBusinesses}
+          onRestoreSample={handleRestoreSample}
           onOpenNewBusiness={() => setShowNewBizModal(true)}
-          onClose={() => setShowSwitchBizModal(false)}
+          onClose={() => setShowManageBizModal(false)}
         />
       )}
 
@@ -914,16 +879,6 @@ export function App() {
         <NewSectionModal
           onCreate={handleAddCustomSection}
           onClose={() => setShowNewSecModal(false)}
-        />
-      )}
-
-      {showJsonModal && (
-        <JsonStorageModal
-          activeBusiness={activeBusiness}
-          allBusinesses={store.businesses}
-          onImportBusinesses={handleImportBusinesses}
-          onRestoreSample={handleRestoreSample}
-          onClose={() => setShowJsonModal(false)}
         />
       )}
 
