@@ -39,7 +39,7 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
   const [name, setName] = useState('');
   const [industry, setIndustry] = useState('');
   const [description, setDescription] = useState('');
-  const [currencyCode, setCurrencyCode] = useState('USD');
+  const [currencyCode, setCurrencyCode] = useState('INR');
   const [preset, setPreset] = useState<BusinessPreset>('blank');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -128,13 +128,13 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
-                { id: 'cloud_kitchen_india', title: 'Cloud Kitchen (India ₹)', desc: 'Swiggy/Zomato, food COGS, chefs' },
-                { id: 'airbnb_host', title: 'Airbnb Hosting ($)', desc: 'ADR, occupancy, cleaning & lease' },
-                { id: 'software_agency', title: 'Software Agency ($)', desc: 'Sprint retainers, dev COGS, BD' },
+                { id: 'cloud_kitchen_india', title: 'Cloud Kitchen (₹)', desc: 'Swiggy/Zomato, food COGS, chefs' },
+                { id: 'airbnb_host', title: 'Airbnb Hosting (₹)', desc: 'ADR, occupancy, cleaning & lease' },
+                { id: 'software_agency', title: 'Software Agency (₹)', desc: 'Sprint retainers, dev COGS, BD' },
                 { id: 'music_studio', title: 'Music Studio (₹)', desc: 'Acoustic CapEx, tracks, engineers' },
-                { id: 'wellness_studio', title: 'Pilates / Wellness ($)', desc: 'Memberships, instructors, lease' },
-                { id: 'saas', title: 'B2B SaaS Preset', desc: 'Recurring ARPA, cloud COGS, LTV' },
-                { id: 'sample_d2c', title: 'D2C Product Brand', desc: 'Inventory, AOV, ads & 3PL' },
+                { id: 'wellness_studio', title: 'Pilates / Wellness (₹)', desc: 'Memberships, instructors, lease' },
+                { id: 'saas', title: 'B2B SaaS Preset (₹)', desc: 'Recurring ARPA, cloud COGS, LTV' },
+                { id: 'sample_d2c', title: 'D2C Coffee Brand (₹)', desc: 'Inventory, AOV, ads & courier' },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -142,14 +142,7 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
                   onClick={() => {
                     const nextPreset = opt.id as BusinessPreset;
                     setPreset(nextPreset);
-                    if (
-                      nextPreset === 'cloud_kitchen_india' ||
-                      nextPreset === 'music_studio'
-                    ) {
-                      setCurrencyCode('INR');
-                    } else if (nextPreset !== 'blank') {
-                      setCurrencyCode('USD');
-                    }
+                    setCurrencyCode('INR');
                   }}
                   className={`rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                     preset === opt.id

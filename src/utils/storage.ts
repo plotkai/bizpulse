@@ -13,6 +13,7 @@ export const STORAGE_KEY = 'bizpulse_offline_store_v1';
 const INDIA_KITCHEN_SEEDED_KEY = 'bizpulse_india_kitchen_seeded_v1';
 const EXTRA_SAMPLES_SEEDED_KEY = 'bizpulse_extra_samples_seeded_v1';
 const AIRBNB_SAMPLE_SEEDED_KEY = 'bizpulse_airbnb_sample_seeded_v1';
+const INR_SAMPLES_SEEDED_KEY = 'bizpulse_inr_samples_v1';
 
 export interface AppStoragePayload {
   schemaVersion: string;
@@ -46,6 +47,7 @@ export function loadStore(): AppStoragePayload {
       localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
       localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
       localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
+      localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
       saveStore(initial);
       return initial;
     }
@@ -62,6 +64,7 @@ export function loadStore(): AppStoragePayload {
       localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
       localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
       localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
+      localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
       saveStore(fallback);
       return fallback;
     }
@@ -93,12 +96,18 @@ export function loadStore(): AppStoragePayload {
       localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
     }
 
-    if (!localStorage.getItem(AIRBNB_SAMPLE_SEEDED_KEY)) {
-      const airbnb = createAirbnbHostBusiness();
-      if (!businesses.some((b) => b.id === airbnb.id)) {
-        businesses = [...businesses, airbnb];
+    if (!localStorage.getItem(INR_SAMPLES_SEEDED_KEY)) {
+      const freshSamples = buildAllSeededSamples();
+      const freshById = new Map(freshSamples.map((s) => [s.id, s]));
+      businesses = businesses.map((b) =>
+        b.isSample && freshById.has(b.id) ? freshById.get(b.id)! : b
+      );
+      for (const s of freshSamples) {
+        if (!businesses.some((b) => b.id === s.id)) {
+          businesses = [...businesses, s];
+        }
       }
-      localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
+      localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
     }
 
     const activeExists = businesses.some((b) => b.id === activeBusinessId);
