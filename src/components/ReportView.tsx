@@ -503,7 +503,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 strokeDasharray="4 4"
               />
               <text x={w1 - padR - 4} y={zeroY - 5} textAnchor="end" fontSize="10" fill="#0f172a">
-                Break-Even ($0)
+                Break-Even ({currency.symbol.trim()}0)
               </text>
 
               <path

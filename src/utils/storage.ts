@@ -180,7 +180,7 @@ export function parseImportedBusinessesJson(rawText: string): {
         currency:
           item.currency && typeof item.currency.symbol === 'string'
             ? item.currency
-            : { code: 'USD', symbol: '$' },
+            : { code: 'INR', symbol: '₹' },
         createdAt: item.createdAt || now,
         updatedAt: now,
         isSample: false,

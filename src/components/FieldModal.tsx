@@ -359,7 +359,7 @@ export const FieldModal: React.FC<FieldModalProps> = ({
                 onChange={(e) => setUnit(e.target.value as FieldUnit)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               >
-                <option value="currency">Currency ($ / ₹ / €)</option>
+                <option value="currency">Currency (₹ / $ / €)</option>
                 <option value="percent">Percentage (%)</option>
                 <option value="count">Count / Units (#)</option>
                 <option value="months">Months</option>

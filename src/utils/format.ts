@@ -1,8 +1,8 @@
 import { CurrencyConfig, FieldUnit } from '../types/model';
 
 export const CURRENCY_OPTIONS: CurrencyConfig[] = [
-  { code: 'USD', symbol: '$' },
   { code: 'INR', symbol: '₹' },
+  { code: 'USD', symbol: '$' },
   { code: 'EUR', symbol: '€' },
   { code: 'GBP', symbol: '£' },
   { code: 'AED', symbol: 'AED ' },
@@ -74,7 +74,7 @@ export function formatMetric(
       return `${value.toFixed(2)}x`;
     case 'count':
     default:
-      return new Intl.NumberFormat('en-US', {
+      return new Intl.NumberFormat(currency.code === 'INR' ? 'en-IN' : 'en-US', {
         maximumFractionDigits: value < 10 ? 1 : 0,
       }).format(value);
   }

@@ -1231,7 +1231,7 @@ function buildSectionCalculations(
         result: ctx.roas,
         unit: 'ratio',
         highlight: ctx.roas >= 3 ? 'positive' : ctx.roas >= 1.5 ? 'neutral' : 'negative',
-        explanation: 'Top-line revenue returned per $1 spent on ads.',
+        explanation: `Top-line revenue returned per ${sym}1 spent on ads.`,
       },
       {
         id: 'mkt_ltv_cac',
