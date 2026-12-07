@@ -14,6 +14,7 @@ import {
   Code2,
   History,
   BookmarkPlus,
+  Search,
 } from 'lucide-react';
 import { BusinessModel, BusinessTaxConfig, CurrencyConfig } from '../types/model';
 import { BusinessPreset, defaultTaxConfigForPreset } from '../data/sampleBusinesses';
@@ -603,8 +604,8 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
   const [editGstItcPct, setEditGstItcPct] = useState(75);
   const [editIncomeTaxEnabled, setEditIncomeTaxEnabled] = useState(true);
 
-  const [showJsonTools, setShowJsonTools] = useState(false);
-  const [showSnapshots, setShowSnapshots] = useState(false);
+  const [modalTab, setModalTab] = useState<'list' | 'snapshots' | 'json'>('list');
+  const [searchQuery, setSearchQuery] = useState('');
   const [snapLabel, setSnapLabel] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -612,6 +613,15 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
 
   const activeBiz =
     businesses.find((b) => b.id === activeBusinessId) ?? businesses[0];
+
+  const filteredBusinesses = businesses.filter((b) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      b.name.toLowerCase().includes(q) ||
+      b.industry.toLowerCase().includes(q)
+    );
+  });
 
   const startEdit = (biz: BusinessModel) => {
     const t = resolveTaxConfig(biz);
@@ -667,7 +677,7 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
     }
     setError(null);
     setPasteText('');
-    setShowJsonTools(false);
+    setModalTab('list');
     onImportBusinesses(res.businesses);
   };
 
@@ -680,585 +690,614 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-2 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="flex h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:h-auto sm:max-h-[88dvh] sm:rounded-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex items-center gap-2.5">
-            <Building2 className="h-5 w-5 text-indigo-600" />
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Manage & Switch Businesses
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Building2 className="h-5 w-5 shrink-0 text-indigo-600" />
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-bold text-slate-900 sm:text-base">
+                Manage &amp; Switch Businesses
               </h3>
-              <p className="text-xs text-slate-500">
-                Switch active model, toggle GST & Income Tax, edit details, import, export, or delete ({businesses.length} saved · INR ₹)
+              <p className="truncate text-[11px] text-slate-500 sm:text-xs">
+                {businesses.length} saved · INR ₹ · Offline localStorage
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+            className="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 cursor-pointer"
+            aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Global Import / Export / JSON Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Mode Switcher Tabs + Quick Actions */}
+        <div className="shrink-0 border-b border-slate-200 bg-slate-50 px-3 py-2.5 sm:px-6">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <Upload className="h-3.5 w-3.5" /> Import JSON
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-
-            <button
-              type="button"
-              onClick={() =>
-                downloadJsonFile('bizpulse-all-businesses.json', {
-                  schemaVersion: '1.0.0',
-                  exportedAt: new Date().toISOString(),
-                  businesses,
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" /> Export All ({businesses.length})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowJsonTools((v) => !v);
-                setShowSnapshots(false);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                showJsonTools
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              onClick={() => setModalTab('list')}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                modalTab === 'list'
+                  ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <Code2 className="h-3.5 w-3.5" /> Paste / Inspect JSON
+              Businesses ({businesses.length})
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                setShowSnapshots((v) => !v);
-                setShowJsonTools(false);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                showSnapshots
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              onClick={() => setModalTab('snapshots')}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                modalTab === 'snapshots'
+                  ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
               }`}
             >
               <History className="h-3.5 w-3.5" /> Snapshots ({snapshots.length})
             </button>
-          </div>
 
-          <button
-            type="button"
-            onClick={onRestoreSample}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" /> Add Sample
-          </button>
+            <button
+              type="button"
+              onClick={() => setModalTab('json')}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                modalTab === 'json'
+                  ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5" /> Import / Backup JSON
+            </button>
+
+            <button
+              type="button"
+              onClick={onRestoreSample}
+              className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> + Sample
+            </button>
+          </div>
         </div>
 
-        {/* Collapsible Version Snapshots Drawer */}
-        {showSnapshots && (
-          <div className="space-y-3 border-b border-slate-200 bg-slate-50/70 px-4 py-4 sm:px-6">
-            {onSaveSnapshot && (
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={snapLabel}
-                  onChange={(e) => setSnapLabel(e.target.value)}
-                  placeholder={`Checkpoint note for "${activeBiz.name}"...`}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSaveSnapshot(snapLabel || undefined);
-                    setSnapLabel('');
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
-                >
-                  <BookmarkPlus className="h-3.5 w-3.5" /> Save Snapshot
-                </button>
-              </div>
-            )}
-
-            {snapshots.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                No local snapshots saved yet. Click &ldquo;Save Snapshot&rdquo; before changing prices, loans, or assumptions so you can roll back anytime offline.
-              </p>
-            ) : (
-              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                {snapshots.map((snap) => {
-                  const canOverwrite = businesses.some((b) => b.id === snap.businessId);
-                  return (
-                    <div
-                      key={snap.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
-                            {snap.label}
-                          </span>
-                          <span className="truncate font-bold text-slate-900">
-                            {snap.businessName}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500">
-                          {new Date(snap.savedAt).toLocaleString()} · Net Rev{' '}
-                          {formatCurrency(snap.netRevenueMonthly, FIXED_INR, true)} · Net Profit{' '}
-                          {formatCurrency(snap.netProfitMonthly, FIXED_INR, true)}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {onRestoreSnapshot && canOverwrite && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onRestoreSnapshot(snap, 'overwrite');
-                              onClose();
-                            }}
-                            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
-                          >
-                            Restore
-                          </button>
-                        )}
-                        {onRestoreSnapshot && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onRestoreSnapshot(snap, 'clone');
-                              onClose();
-                            }}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                          >
-                            Open as Clone
-                          </button>
-                        )}
-                        {onDeleteSnapshot && (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteSnapshot(snap.id)}
-                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                            title="Delete snapshot"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Collapsible Paste / Inspect JSON Drawer */}
-        {showJsonTools && (
-          <div className="space-y-3 border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-6">
-            {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-700">
-                  Paste Business JSON to Import
-                </label>
-                <button
-                  type="button"
-                  onClick={handlePasteImport}
-                  disabled={!pasteText.trim()}
-                  className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
-                >
-                  Import Pasted JSON
-                </button>
-              </div>
-              <textarea
-                rows={3}
-                value={pasteText}
-                onChange={(e) => setPasteText(e.target.value)}
-                placeholder='Paste exported BizPulse JSON here {"name": "...", "sections": [...]}'
-                className="mono-num mt-1.5 w-full rounded-lg border border-slate-300 bg-white p-2 text-xs focus:border-indigo-500 focus:outline-none"
-              />
+        {/* Scrollable Content Pane */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
+          {error && (
+            <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              {error}
             </div>
+          )}
 
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Active Business JSON ({activeBiz?.name})
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyAll}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-600" /> Copied All
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3" /> Copy Full Backup JSON
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="mono-num max-h-36 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[11px] text-emerald-300">
-                {JSON.stringify(activeBiz, null, 2)}
-              </pre>
-            </div>
-          </div>
-        )}
-
-        {error && !showJsonTools && (
-          <div className="mx-6 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-            {error}
-          </div>
-        )}
-
-        {/* Businesses List */}
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4 sm:p-5">
-          {businesses.map((biz) => {
-            const isActive = biz.id === activeBusinessId;
-            const isEditing = editingId === biz.id;
-            const tCfg = resolveTaxConfig(biz);
-
-            if (isEditing) {
-              return (
-                <div
-                  key={biz.id}
-                  className="space-y-3 rounded-xl border-2 border-indigo-400 bg-indigo-50/30 p-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                      Edit Business Details (INR ₹)
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600">
-                        Business Name
-                      </label>
-                      <input
-                        type="text"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600">
-                        Industry / Type Subtext
-                      </label>
-                      <input
-                        type="text"
-                        value={editIndustry}
-                        onChange={(e) => setEditIndustry(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* GST & Income Tax Controls */}
-                  <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-indigo-200 bg-white p-3 sm:grid-cols-4">
-                    <div className="flex items-center justify-between sm:block">
-                      <span className="block text-[10px] font-bold uppercase text-slate-500">
-                        GST Applied
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setEditGstEnabled((v) => !v)}
-                        className={`mt-1 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                          editGstEnabled
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                            : 'border-slate-200 bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {editGstEnabled ? 'GST: ON' : 'GST: OFF'}
-                      </button>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500">
-                        GST Slab %
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="28"
-                        disabled={!editGstEnabled}
-                        value={editGstRatePct}
-                        onChange={(e) =>
-                          setEditGstRatePct(Math.max(0, Math.min(28, Number(e.target.value) || 0)))
-                        }
-                        className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500">
-                        Input Credit (ITC %)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        disabled={!editGstEnabled}
-                        value={editGstItcPct}
-                        onChange={(e) =>
-                          setEditGstItcPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
-                        }
-                        className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between sm:block">
-                      <span className="block text-[10px] font-bold uppercase text-slate-500">
-                        Income Tax
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setEditIncomeTaxEnabled((v) => !v)}
-                        className={`mt-1 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                          editIncomeTaxEnabled
-                            ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-                            : 'border-slate-200 bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {editIncomeTaxEnabled ? 'Tax: ON' : 'Tax: OFF'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600">
-                      Description / Notes
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(null)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => saveEdit(biz.id)}
-                      className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
-                    >
-                      Save Changes
-                    </button>
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={biz.id}
-                className={`rounded-xl border p-4 transition-all ${
-                  isActive
-                    ? 'border-indigo-500 bg-indigo-50/60 shadow-2xs'
-                    : 'border-slate-200 bg-white hover:border-indigo-300'
-                }`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  {/* Clickable Business Summary -> Switch */}
+          {/* TAB 1: VERSION SNAPSHOTS */}
+          {modalTab === 'snapshots' && (
+            <div className="space-y-3">
+              {onSaveSnapshot && (
+                <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:flex-row sm:items-center">
+                  <input
+                    type="text"
+                    value={snapLabel}
+                    onChange={(e) => setSnapLabel(e.target.value)}
+                    placeholder={`Checkpoint note for "${activeBiz.name}"...`}
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
                   <button
                     type="button"
                     onClick={() => {
-                      onSelect(biz.id);
-                      onClose();
+                      onSaveSnapshot(snapLabel || undefined);
+                      setSnapLabel('');
                     }}
-                    className="min-w-0 flex-1 text-left cursor-pointer"
-                    title="Click to switch to this business"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-extrabold text-slate-900">
-                        {biz.name}
-                      </span>
-                      {isActive && (
-                        <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                          Active
-                        </span>
-                      )}
-                      {biz.isSample && (
-                        <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                          Sample
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 text-xs font-medium text-slate-500">
-                      {biz.industry} · {biz.sections.length} sections · {(biz.employees ?? []).length} roles
-                    </div>
-                    {biz.description && (
-                      <p className="mt-1 line-clamp-2 text-[11px] text-slate-500">
-                        {biz.description}
-                      </p>
+                    <BookmarkPlus className="h-3.5 w-3.5" /> Save Snapshot
+                  </button>
+                </div>
+              )}
+
+              {snapshots.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">
+                  No local snapshots saved yet. Save a checkpoint before changing prices, loans, or assumptions so you can restore anytime offline.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {snapshots.map((snap) => {
+                    const canOverwrite = businesses.some((b) => b.id === snap.businessId);
+                    return (
+                      <div
+                        key={snap.id}
+                        className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                              {snap.label}
+                            </span>
+                            <span className="truncate font-bold text-slate-900">
+                              {snap.businessName}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-[11px] text-slate-500">
+                            {new Date(snap.savedAt).toLocaleString()} · Rev{' '}
+                            {formatCurrency(snap.netRevenueMonthly, FIXED_INR, true)} · Profit{' '}
+                            {formatCurrency(snap.netProfitMonthly, FIXED_INR, true)}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {onRestoreSnapshot && canOverwrite && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRestoreSnapshot(snap, 'overwrite');
+                                onClose();
+                              }}
+                              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              Restore
+                            </button>
+                          )}
+                          {onRestoreSnapshot && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRestoreSnapshot(snap, 'clone');
+                                onClose();
+                              }}
+                              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            >
+                              Open as Clone
+                            </button>
+                          )}
+                          {onDeleteSnapshot && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteSnapshot(snap.id)}
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                              title="Delete snapshot"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: IMPORT / BACKUP JSON */}
+          {modalTab === 'json' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                >
+                  <Upload className="h-4 w-4" /> Import JSON File
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadJsonFile('bizpulse-all-businesses.json', {
+                      schemaVersion: '1.0.0',
+                      exportedAt: new Date().toISOString(),
+                      businesses,
+                    })
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <Download className="h-4 w-4" /> Export All ({businesses.length})
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700">
+                    Paste Business JSON to Import
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handlePasteImport}
+                    disabled={!pasteText.trim()}
+                    className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+                  >
+                    Import Pasted JSON
+                  </button>
+                </div>
+                <textarea
+                  rows={4}
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder='Paste exported BizPulse JSON here {"name": "...", "sections": [...]}'
+                  className="mono-num mt-2 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Active Business JSON ({activeBiz?.name})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyAll}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-600" /> Copied All
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> Copy Backup
+                      </>
                     )}
                   </button>
+                </div>
+                <pre className="mono-num max-h-44 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[11px] text-emerald-300">
+                  {JSON.stringify(activeBiz, null, 2)}
+                </pre>
+              </div>
+            </div>
+          )}
 
-                  {/* Per-Business Management Actions: GST & Tax Toggles, Edit, Export, Delete */}
-                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    {/* Quick GST Toggle */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateBusiness(biz.id, {
-                          taxConfig: { ...tCfg, gstEnabled: !tCfg.gstEnabled },
-                        })
-                      }
-                      title="Toggle GST on/off across all revenue, CapEx ITC, COGS, OpEx & 36M cash calculations"
-                      className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                        tCfg.gstEnabled
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                          : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
-                      }`}
+          {/* TAB 3: BUSINESSES LIST */}
+          {modalTab === 'list' && (
+            <div className="space-y-2.5">
+              {/* Quick Search */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search saved businesses by name or industry..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-medium focus:border-indigo-500 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              {filteredBusinesses.map((biz) => {
+                const isActive = biz.id === activeBusinessId;
+                const isEditing = editingId === biz.id;
+                const tCfg = resolveTaxConfig(biz);
+
+                if (isEditing) {
+                  return (
+                    <div
+                      key={biz.id}
+                      className="space-y-3 rounded-xl border-2 border-indigo-400 bg-indigo-50/30 p-3.5 sm:p-4"
                     >
-                      {tCfg.gstEnabled ? `GST ${tCfg.gstRatePct}%` : 'GST Off'}
-                    </button>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+                          Edit Business Details (INR ₹)
+                        </span>
+                      </div>
 
-                    {/* Quick GST Slab Selector when GST is ON */}
-                    {tCfg.gstEnabled && (
-                      <select
-                        value={`${tCfg.gstRatePct}:${tCfg.gstInputCreditPct}`}
-                        onChange={(e) => {
-                          const [r, itc] = e.target.value.split(':').map(Number);
-                          onUpdateBusiness(biz.id, {
-                            taxConfig: {
-                              ...tCfg,
-                              gstEnabled: true,
-                              gstRatePct: r,
-                              gstInputCreditPct: itc,
-                            },
-                          });
-                        }}
-                        aria-label={`GST slab for ${biz.name}`}
-                        className="rounded-lg border border-emerald-200 bg-white px-1.5 py-1 text-[11px] font-semibold text-emerald-800 focus:border-indigo-500 focus:outline-none cursor-pointer"
-                      >
-                        <option value="5:0">5% (No ITC)</option>
-                        <option value="12:70">12% + ITC</option>
-                        <option value="18:75">18% + ITC</option>
-                        <option value="28:80">28% + ITC</option>
-                      </select>
-                    )}
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600">
+                            Business Name
+                          </label>
+                          <input
+                            type="text"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600">
+                            Industry / Type Subtext
+                          </label>
+                          <input
+                            type="text"
+                            value={editIndustry}
+                            onChange={(e) => setEditIndustry(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                          />
+                        </div>
+                      </div>
 
-                    {/* Quick Income Tax Toggle */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateBusiness(biz.id, {
-                          taxConfig: {
-                            ...tCfg,
-                            incomeTaxEnabled: !tCfg.incomeTaxEnabled,
-                          },
-                        })
-                      }
-                      title="Toggle Corporate/Business Income Tax on/off across Section 6, P&L Waterfall, Scale & 36M Report"
-                      className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                        tCfg.incomeTaxEnabled
-                          ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
-                          : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
-                      }`}
-                    >
-                      {tCfg.incomeTaxEnabled ? 'Tax ON' : 'Tax Off'}
-                    </button>
+                      {/* GST & Income Tax Controls */}
+                      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-indigo-200 bg-white p-3 sm:grid-cols-4">
+                        <div>
+                          <span className="block text-[10px] font-bold uppercase text-slate-500">
+                            GST Applied
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setEditGstEnabled((v) => !v)}
+                            className={`mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                              editGstEnabled
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                : 'border-slate-200 bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            {editGstEnabled ? 'GST: ON' : 'GST: OFF'}
+                          </button>
+                        </div>
 
-                    <button
-                      type="button"
-                      onClick={() => startEdit(biz)}
-                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 cursor-pointer"
-                      title="Edit business name, type & tax rules"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase text-slate-500">
+                            GST Slab %
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="28"
+                            disabled={!editGstEnabled}
+                            value={editGstRatePct}
+                            onChange={(e) =>
+                              setEditGstRatePct(Math.max(0, Math.min(28, Number(e.target.value) || 0)))
+                            }
+                            className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40"
+                          />
+                        </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadJsonFile(
-                          `${biz.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.bizpulse.json`,
-                          biz
-                        )
-                      }
-                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 cursor-pointer"
-                      title="Export this business JSON"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                    </button>
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase text-slate-500">
+                            Input Credit %
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            disabled={!editGstEnabled}
+                            value={editGstItcPct}
+                            onChange={(e) =>
+                              setEditGstItcPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
+                            }
+                            className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40"
+                          />
+                        </div>
 
-                    <button
-                      type="button"
-                      disabled={businesses.length <= 1}
-                      onClick={() => onDeleteBusiness(biz.id)}
-                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
-                      title={
-                        businesses.length <= 1
-                          ? 'At least one business must remain'
-                          : 'Delete business'
-                      }
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                        <div>
+                          <span className="block text-[10px] font-bold uppercase text-slate-500">
+                            Income Tax
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setEditIncomeTaxEnabled((v) => !v)}
+                            className={`mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                              editIncomeTaxEnabled
+                                ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                                : 'border-slate-200 bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            {editIncomeTaxEnabled ? 'Tax: ON' : 'Tax: OFF'}
+                          </button>
+                        </div>
+                      </div>
 
-                    {!isActive && (
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600">
+                          Description / Notes
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editDescription}
+                          onChange={(e) => setEditDescription(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => saveEdit(biz.id)}
+                          className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                        >
+                          Save Changes
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={biz.id}
+                    className={`rounded-xl border p-3 transition-all sm:p-4 ${
+                      isActive
+                        ? 'border-indigo-500 bg-indigo-50/60 shadow-2xs'
+                        : 'border-slate-200 bg-white hover:border-indigo-300'
+                    }`}
+                  >
+                    {/* Top Row: Clickable Business Info + Instant Switch CTA */}
+                    <div className="flex items-start justify-between gap-2.5">
                       <button
                         type="button"
                         onClick={() => {
                           onSelect(biz.id);
                           onClose();
                         }}
-                        className="rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
+                        className="min-w-0 flex-1 text-left cursor-pointer"
+                        title="Tap to switch to this business"
                       >
-                        Switch
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="break-words text-sm font-extrabold text-slate-900">
+                            {biz.name}
+                          </span>
+                          {biz.isSample && (
+                            <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                              Sample
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-xs font-medium text-slate-500">
+                          {biz.industry} · {biz.sections.length} sections
+                        </div>
+                        {biz.description && (
+                          <p className="mt-1 line-clamp-2 text-[11px] text-slate-500">
+                            {biz.description}
+                          </p>
+                        )}
                       </button>
-                    )}
+
+                      {isActive ? (
+                        <span className="shrink-0 rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                          Active
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelect(biz.id);
+                            onClose();
+                          }}
+                          className="shrink-0 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 cursor-pointer"
+                        >
+                          Switch
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Bottom Action Strip: Tax Toggles (Left) + Tools (Right) */}
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateBusiness(biz.id, {
+                              taxConfig: { ...tCfg, gstEnabled: !tCfg.gstEnabled },
+                            })
+                          }
+                          title="Toggle GST on/off"
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                            tCfg.gstEnabled
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                          }`}
+                        >
+                          {tCfg.gstEnabled ? `GST ${tCfg.gstRatePct}%` : 'GST Off'}
+                        </button>
+
+                        {tCfg.gstEnabled && (
+                          <select
+                            value={`${tCfg.gstRatePct}:${tCfg.gstInputCreditPct}`}
+                            onChange={(e) => {
+                              const [r, itc] = e.target.value.split(':').map(Number);
+                              onUpdateBusiness(biz.id, {
+                                taxConfig: {
+                                  ...tCfg,
+                                  gstEnabled: true,
+                                  gstRatePct: r,
+                                  gstInputCreditPct: itc,
+                                },
+                              });
+                            }}
+                            aria-label={`GST slab for ${biz.name}`}
+                            className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 focus:border-indigo-500 focus:outline-none cursor-pointer"
+                          >
+                            <option value="5:0">5% (No ITC)</option>
+                            <option value="12:70">12% + ITC</option>
+                            <option value="18:75">18% + ITC</option>
+                            <option value="28:80">28% + ITC</option>
+                          </select>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateBusiness(biz.id, {
+                              taxConfig: {
+                                ...tCfg,
+                                incomeTaxEnabled: !tCfg.incomeTaxEnabled,
+                              },
+                            })
+                          }
+                          title="Toggle Income Tax on/off"
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                            tCfg.incomeTaxEnabled
+                              ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                          }`}
+                        >
+                          {tCfg.incomeTaxEnabled ? 'Tax ON' : 'Tax Off'}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(biz)}
+                          className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 cursor-pointer"
+                          title="Edit business name, type & tax rules"
+                          aria-label={`Edit ${biz.name}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadJsonFile(
+                              `${biz.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.bizpulse.json`,
+                              biz
+                            )
+                          }
+                          className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 cursor-pointer"
+                          title="Export this business JSON"
+                          aria-label={`Export ${biz.name}`}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={businesses.length <= 1}
+                          onClick={() => onDeleteBusiness(biz.id)}
+                          className="rounded-lg border border-slate-200 bg-white p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                          title={
+                            businesses.length <= 1
+                              ? 'At least one business must remain'
+                              : 'Delete business'
+                          }
+                          aria-label={`Delete ${biz.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+
+              {filteredBusinesses.length === 0 && (
+                <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">
+                  No saved businesses match &ldquo;{searchQuery}&rdquo;.
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3.5 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Close
           </button>
