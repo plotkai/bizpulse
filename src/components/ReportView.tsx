@@ -171,7 +171,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center print:hidden">
           <button
             type="button"
             onClick={() =>
@@ -181,7 +181,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 ev
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950 cursor-pointer"
             title="Download 5-sheet Excel CMA Workbook (Summary, Waterfall, 36M Cash & Debt, Balance Sheet Y1-Y3, Asset Growth) for your CA / Bank"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" /> Export CMA Excel (.xls)
@@ -201,7 +201,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 }
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" /> Export Report JSON
           </button>
@@ -209,7 +209,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" /> Print / Save PDF
           </button>

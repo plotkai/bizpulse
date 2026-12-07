@@ -193,10 +193,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         };
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+    <div className="space-y-2 sm:space-y-0 sm:grid sm:grid-cols-4 sm:gap-2 xl:grid-cols-7">
       {/* 1. Primary Profitability Verdict Card */}
       <div
-        className={`col-span-2 sm:col-span-1 rounded-xl border px-3 py-2 shadow-xs ${profitabilityVerdict.tone}`}
+        className={`rounded-xl border px-3 py-2 shadow-xs sm:col-span-1 ${profitabilityVerdict.tone}`}
       >
         <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
           <div className="flex items-center gap-1">
@@ -210,64 +210,73 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               align="left"
             />
           </div>
-          <VerdictIcon className={`h-4 w-4 shrink-0 ${profitabilityVerdict.iconColor}`} />
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-semibold opacity-75 sm:hidden">
+              {e.netProfitMarginPct.toFixed(1)}% net
+            </span>
+            <VerdictIcon className={`h-4 w-4 shrink-0 ${profitabilityVerdict.iconColor}`} />
+          </div>
         </div>
-        <div className="mono-num mt-1 text-lg font-extrabold tracking-tight">
-          {profitabilityVerdict.value}
-        </div>
-        <div className="mt-0.5 truncate text-[11px] opacity-80">
-          {profitabilityVerdict.sub}
+        <div className="mt-1 flex items-baseline justify-between gap-2 sm:block">
+          <div className="mono-num text-base font-extrabold tracking-tight sm:text-lg">
+            {profitabilityVerdict.value}
+          </div>
+          <div className="truncate text-[11px] opacity-80 sm:mt-0.5">
+            {profitabilityVerdict.sub}
+          </div>
         </div>
       </div>
 
-      {/* 2-6. Core Metrics */}
-      {cards.map((c) => {
-        const Icon = c.icon;
-        return (
-          <div
-            key={c.label}
-            className={`rounded-xl border px-2.5 py-2 shadow-2xs transition-colors ${toneStyles[c.tone]}`}
-          >
-            <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1 min-w-0">
-                <span className="truncate">{c.label}</span>
-                <HelpTooltip
-                  title={c.helpTitle}
-                  body={c.helpBody}
-                  tip={c.helpTip}
-                  placement="bottom"
-                />
-              </span>
-              <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
+      {/* 2-7. Swipeable strip on mobile (<sm), grid cells on tablet/desktop (sm+) */}
+      <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-0.5 sm:contents sm:mx-0 sm:px-0">
+        {cards.map((c) => {
+          const Icon = c.icon;
+          return (
+            <div
+              key={c.label}
+              className={`min-w-[148px] shrink-0 snap-start rounded-xl border px-2.5 py-2 shadow-2xs transition-colors sm:min-w-0 sm:shrink ${toneStyles[c.tone]}`}
+            >
+              <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="flex items-center gap-1 min-w-0">
+                  <span className="truncate">{c.label}</span>
+                  <HelpTooltip
+                    title={c.helpTitle}
+                    body={c.helpBody}
+                    tip={c.helpTip}
+                    placement="bottom"
+                  />
+                </span>
+                <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
+              </div>
+              <div className="mono-num mt-1 text-base font-bold tracking-tight sm:text-lg">
+                {c.value}
+              </div>
+              <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                {c.sub}
+              </div>
             </div>
-            <div className="mono-num mt-1 text-lg font-bold tracking-tight">
-              {c.value}
-            </div>
-            <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-              {c.sub}
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
 
-      {/* 7. Subtle Muted Scale Card */}
-      <button
-        type="button"
-        onClick={onJumpToScale}
-        className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
-      >
-        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          <span>Scale Check</span>
-          <Rocket className="h-3.5 w-3.5 text-slate-400" />
-        </div>
-        <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
-          <span className={`h-2 w-2 rounded-full ${scaleStatus.dot}`} />
-          <span className="truncate">{scaleStatus.title}</span>
-        </div>
-        <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-          {scaleStatus.detail} →
-        </div>
-      </button>
+        {/* 7. Subtle Muted Scale Card */}
+        <button
+          type="button"
+          onClick={onJumpToScale}
+          className="flex min-w-[148px] shrink-0 snap-start flex-col justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 sm:min-w-0 sm:shrink cursor-pointer"
+        >
+          <div className="flex w-full items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>Scale Check</span>
+            <Rocket className="h-3.5 w-3.5 text-slate-400" />
+          </div>
+          <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+            <span className={`h-2 w-2 rounded-full ${scaleStatus.dot}`} />
+            <span className="truncate">{scaleStatus.title}</span>
+          </div>
+          <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+            {scaleStatus.detail} →
+          </div>
+        </button>
+      </div>
     </div>
   );
 };

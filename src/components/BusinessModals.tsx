@@ -68,9 +68,9 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-2 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-indigo-600" />
             <h3 className="text-base font-bold text-slate-900">
@@ -86,7 +86,7 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
           <div>
             <label className="block text-xs font-semibold text-slate-700">
               Business Name *
@@ -150,7 +150,7 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700">
               Starting Template
             </label>
-            <div className="mt-1.5 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto pr-1">
+            <div className="mt-1.5 grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
                 { id: 'ai_saas', title: 'AI SaaS Product (₹)', desc: 'Starter/Pro/Ent tiers, LLM COGS, 18% GST' },
@@ -240,9 +240,9 @@ export const NewSectionModal: React.FC<NewSectionModalProps> = ({
   const [subtitle, setSubtitle] = useState('');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-2 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
           <h3 className="text-base font-bold text-slate-900">
             Add Custom Financial Section
           </h3>
@@ -261,7 +261,7 @@ export const NewSectionModal: React.FC<NewSectionModalProps> = ({
             if (!title.trim()) return;
             onCreate(title.trim(), subtitle.trim());
           }}
-          className="space-y-4 p-6"
+          className="space-y-4 p-4 sm:p-6"
         >
           <div>
             <label className="block text-xs font-semibold text-slate-700">
@@ -376,9 +376,9 @@ export const JsonStorageModal: React.FC<JsonStorageModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-2 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2">
             <Database className="h-5 w-5 text-indigo-600" />
             <div>
@@ -399,7 +399,7 @@ export const JsonStorageModal: React.FC<JsonStorageModalProps> = ({
           </button>
         </div>
 
-        <div className="space-y-5 p-6">
+        <div className="space-y-5 p-4 sm:p-6">
           {/* Export & Import Actions */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <button
@@ -666,10 +666,10 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-xs">
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-2 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2.5">
             <Building2 className="h-5 w-5 text-indigo-600" />
             <div>

@@ -458,47 +458,49 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
-      {/* Compact Top Bar */}
-      <header className="shrink-0 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="grid w-full grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
-          {/* Left: Brand */}
-          <div className="flex items-center justify-between gap-3 md:justify-start">
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((v) => !v)}
-                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
-                aria-label="Toggle navigation"
-              >
-                {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-              </button>
+      {/* Compact Top Bar (Sticky on Mobile) */}
+      <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:static">
+        <div className="flex w-full flex-col gap-2 px-3 py-2.5 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:items-center md:gap-3">
+          {/* Top Row on Mobile: Menu + Logo + Business Name */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
+              aria-label="Toggle navigation"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
 
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
-                BP
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
+              BP
+            </div>
+
+            <div className="hidden leading-tight md:block">
+              <div className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
+                BizPulse
               </div>
-              <div className="leading-tight">
-                <div className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  BizPulse
-                </div>
-                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                  By Plotkai Interactive
-                </div>
+              <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                By Plotkai Interactive
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setMobileNotebookOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 md:hidden cursor-pointer"
-              title="Open Financial Summary"
-            >
-              <ReceiptText className="h-3.5 w-3.5" />
-              <span>Summary</span>
-            </button>
+            {/* Mobile Title inline so header stays compact */}
+            <div className="min-w-0 flex-1 md:hidden">
+              <h1 className="truncate text-sm font-black tracking-tight text-slate-900 dark:text-white">
+                {activeBusiness.name}
+              </h1>
+              <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                <span className="truncate">{activeBusiness.industry}</span>
+                <span className="shrink-0 rounded bg-slate-100 px-1 py-0.2 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {evaluation.gstEnabled ? `GST ${evaluation.gstRatePct}%` : 'No GST'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* Center: Fancy Business Name & Left-Aligned Type Subtext */}
-          <div className="flex min-w-0 justify-center md:px-4">
+          {/* Center Title (Desktop / Tablet) */}
+          <div className="hidden min-w-0 justify-center md:flex md:px-4">
             <div className="min-w-0 max-w-xl text-left">
               <h1 className="truncate bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-700 bg-clip-text text-lg font-black tracking-tight text-transparent dark:from-white dark:via-indigo-200 dark:to-slate-300 sm:text-xl">
                 {activeBusiness.name}
@@ -515,45 +517,49 @@ export function App() {
             </div>
           </div>
 
-          {/* Right: Summary (mobile/tablet), Dark Toggle, Manage Business (icon), New Business */}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* Action Controls */}
+          <div className="flex items-center justify-between gap-2 md:justify-end">
             <button
               type="button"
               onClick={() => setMobileNotebookOpen(true)}
-              className="hidden md:inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 cursor-pointer"
+              className="inline-flex xl:hidden items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 cursor-pointer"
               title="Open Financial Summary"
             >
               <ReceiptText className="h-3.5 w-3.5" />
               <span>Summary</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 cursor-pointer"
-              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setDarkMode((d) => !d)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 cursor-pointer"
+                title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              >
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setShowManageBizModal(true)}
-              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Manage & Switch Businesses (Edit, GST & Tax, Import, Export, Delete)"
-              aria-label="Manage & Switch Businesses"
-            >
-              <BriefcaseBusiness className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowManageBizModal(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                title="Manage & Switch Businesses (Edit, GST & Tax, Import, Export, Delete)"
+                aria-label="Manage & Switch Businesses"
+              >
+                <BriefcaseBusiness className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setShowNewBizModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Business
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowNewBizModal(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="sm:hidden">New</span>
+                <span className="hidden sm:inline">New Business</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -562,10 +568,10 @@ export function App() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative z-50 h-full w-72 overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900">
+          <aside className="relative z-50 h-dvh w-76 max-w-[85vw] overflow-y-auto overscroll-contain bg-white p-4 pb-8 shadow-xl dark:bg-slate-900">
             {sidebarContent}
           </aside>
         </div>
@@ -575,15 +581,19 @@ export function App() {
       {mobileNotebookOpen && (
         <div className="fixed inset-0 z-40 flex justify-end xl:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setMobileNotebookOpen(false)}
           />
-          <aside className="relative z-50 h-full w-96 max-w-[92vw] overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900">
-            <div className="mb-2 flex justify-end">
+          <aside className="relative z-50 h-dvh w-96 max-w-[92vw] overflow-y-auto overscroll-contain bg-white p-4 pb-8 shadow-xl dark:bg-slate-900">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Financial Summary
+              </span>
               <button
                 type="button"
                 onClick={() => setMobileNotebookOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close Financial Summary"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -613,7 +623,7 @@ export function App() {
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
           {/* Phone & Tablet Quick Navigation Bar */}
           <div className="space-y-2 lg:hidden print:hidden">
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <div className="no-scrollbar -mx-3 flex snap-x gap-1.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
               {navTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -622,7 +632,7 @@ export function App() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    className={`inline-flex shrink-0 snap-start items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
                       active
                         ? 'bg-slate-900 text-white dark:bg-indigo-600'
                         : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -636,7 +646,7 @@ export function App() {
             </div>
 
             {activeTab === 'sections' && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="no-scrollbar -mx-3 flex snap-x gap-1.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
                 {activeBusiness.sections.map((sec, idx) => {
                   const isSelected = activeSectionId === sec.id;
                   return (

@@ -107,10 +107,12 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
     const onScroll = () => setOpen(false);
 
     document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('touchstart', onDocClick as unknown as EventListener);
     window.addEventListener('resize', onViewportChange);
     window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('touchstart', onDocClick as unknown as EventListener);
       window.removeEventListener('resize', onViewportChange);
       window.removeEventListener('scroll', onScroll, true);
     };
@@ -122,10 +124,18 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
     <span
       className="inline-flex items-center align-middle"
       onMouseEnter={() => {
+        if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) {
+          return;
+        }
         clearCloseTimer();
         setOpen(true);
       }}
-      onMouseLeave={scheduleClose}
+      onMouseLeave={() => {
+        if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) {
+          return;
+        }
+        scheduleClose();
+      }}
     >
       <button
         ref={btnRef}
@@ -136,7 +146,7 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
           setOpen((v) => !v);
         }}
         aria-label={title ? `Explain ${title}` : 'Help explanation'}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-indigo-400 cursor-pointer"
+        className="inline-flex h-5 w-5 -m-0.5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-indigo-400 cursor-pointer"
       >
         <HelpCircle className="h-3.5 w-3.5" />
       </button>

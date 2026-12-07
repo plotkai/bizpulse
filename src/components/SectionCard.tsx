@@ -156,13 +156,13 @@ export const SectionCard: React.FC<SectionCardProps> = ({
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-3.5 py-3 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-slate-50/70 px-3.5 py-3 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
-              className="rounded-md p-1 text-slate-500 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+              className="shrink-0 rounded-md p-1 text-slate-500 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               title={collapsed ? 'Expand section' : 'Collapse section'}
             >
               {collapsed ? (
@@ -171,7 +171,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                 <ChevronUp className="h-4 w-4" />
               )}
             </button>
-            <h2 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="min-w-0 truncate text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
               {section.title}
             </h2>
             <HelpTooltip
@@ -181,13 +181,13 @@ export const SectionCard: React.FC<SectionCardProps> = ({
               align="left"
             />
             {section.kind === 'custom' && (
-              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-950 dark:text-violet-300">
                 Custom Section
               </span>
             )}
           </div>
           {section.subtitle && (
-            <p className="mt-0.5 pl-7 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 break-words pl-7 text-xs text-slate-500 dark:text-slate-400">
               {section.subtitle}
             </p>
           )}
@@ -607,8 +607,8 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                     className="rounded-xl border border-slate-200/90 bg-slate-50/85 p-3 dark:border-slate-800 dark:bg-slate-900/65"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                             {step.label}
                           </span>
@@ -618,19 +618,19 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 break-words text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           {step.formula}
                         </div>
                       </div>
-                      <div className={`mono-num text-sm font-bold ${valueColor}`}>
+                      <div className={`mono-num shrink-0 text-sm font-bold ${valueColor}`}>
                         {formatMetric(step.result, step.unit, currency)}
                       </div>
                     </div>
 
-                    <div className="mono-num mt-1.5 rounded-lg border border-slate-200/60 bg-slate-200/50 px-2.5 py-1 text-[11px] text-slate-600 dark:border-slate-700/60 dark:bg-slate-800/70 dark:text-slate-300">
+                    <div className="mono-num mt-1.5 break-words overflow-x-auto rounded-lg border border-slate-200/60 bg-slate-200/50 px-2.5 py-1 text-[11px] text-slate-600 dark:border-slate-700/60 dark:bg-slate-800/70 dark:text-slate-300">
                       = {step.expression}
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    <p className="mt-1.5 break-words text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                       {step.explanation}
                     </p>
                   </div>
