@@ -716,31 +716,9 @@ export function App() {
 
         {/* Center Column: Fixed KPI Strip on Top + Independently Scrollable Sections Below */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
-          {/* Phone & Tablet Quick Navigation Bar */}
-          <div className="space-y-2 lg:hidden print:hidden">
-            <div className="no-scrollbar -mx-3 flex snap-x gap-1.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
-              {navTabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex shrink-0 snap-start items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
-                        : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {activeTab === 'sections' && (
+          {/* Phone & Tablet Section Quick Pills (Workspace Views live inside Hamburger Drawer) */}
+          {activeTab === 'sections' && (
+            <div className="lg:hidden print:hidden">
               <div className="no-scrollbar -mx-3 flex snap-x gap-1.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
                 {activeBusiness.sections.map((sec, idx) => {
                   const isSelected = activeSectionId === sec.id;
@@ -771,8 +749,8 @@ export function App() {
                   Scale Engine
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Fixed KPI Strip (aligned at same level as Left & Right panels) */}
           <div className="shrink-0">
