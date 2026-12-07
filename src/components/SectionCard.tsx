@@ -12,23 +12,32 @@ import {
 } from 'lucide-react';
 import {
   CurrencyConfig,
+  DiligenceAssumptions,
   EmployeeRole,
+  FinancialEvaluation,
   ModelField,
   ModelSection,
+  RevenueLineItem,
   SectionCalculationResult,
 } from '../types/model';
 import { formatMetric } from '../utils/format';
 import { BUCKET_OPTIONS, FieldModal } from './FieldModal';
 import { EmployeeRosterPanel } from './EmployeeRosterPanel';
+import { RevenueMixPanel } from './RevenueMixPanel';
+import { DiligenceAssumptionsPanel } from './DiligenceAssumptionsPanel';
 
 interface SectionCardProps {
   section: ModelSection;
   calculation: SectionCalculationResult;
+  evaluation?: FinancialEvaluation;
   currency: CurrencyConfig;
   employees?: EmployeeRole[];
+  revenueLines?: RevenueLineItem[];
   totalPayrollMonthly?: number;
   totalHeadcount?: number;
   onChangeEmployees?: (next: EmployeeRole[]) => void;
+  onChangeRevenueLines?: (next: RevenueLineItem[]) => void;
+  onChangeDiligence?: (patch: Partial<DiligenceAssumptions>) => void;
   onUpdateFieldValue: (sectionId: string, fieldId: string, value: number) => void;
   onUpsertField: (sectionId: string, field: ModelField) => void;
   onDeleteField: (sectionId: string, fieldId: string) => void;
@@ -47,11 +56,15 @@ const FREQ_BADGE: Record<string, string> = {
 export const SectionCard: React.FC<SectionCardProps> = ({
   section,
   calculation,
+  evaluation,
   currency,
   employees,
+  revenueLines = [],
   totalPayrollMonthly = 0,
   totalHeadcount = 0,
   onChangeEmployees,
+  onChangeRevenueLines,
+  onChangeDiligence,
   onUpdateFieldValue,
   onUpsertField,
   onDeleteField,
@@ -165,6 +178,22 @@ export const SectionCard: React.FC<SectionCardProps> = ({
         <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 2xl:grid-cols-12 2xl:divide-x 2xl:divide-y-0">
           {/* Editable Fields Column */}
           <div className="bg-white p-3.5 sm:p-5 dark:bg-slate-900 2xl:col-span-6">
+            {section.kind === 'capital' && evaluation && onChangeDiligence && (
+              <DiligenceAssumptionsPanel
+                assumptions={evaluation.diligence.assumptions}
+                cashConversionCycleDays={evaluation.diligence.cashConversionCycleDays}
+                onChange={onChangeDiligence}
+              />
+            )}
+            {section.kind === 'revenue' && onChangeRevenueLines && (
+              <RevenueMixPanel
+                revenueLines={revenueLines}
+                currency={currency}
+                multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
+                multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
+                onChangeRevenueLines={onChangeRevenueLines}
+              />
+            )}
             {section.kind === 'opex' && onChangeEmployees && (
               <EmployeeRosterPanel
                 employees={employees ?? []}

@@ -19,8 +19,10 @@ import {
 import {
   BusinessModel,
   CurrencyConfig,
+  DiligenceAssumptions,
   EmployeeRole,
   ModelField,
+  RevenueLineItem,
   ScaleConfig,
 } from './types/model';
 import { evaluateBusinessModel } from './engine/evaluator';
@@ -710,12 +712,23 @@ export function App() {
                   <SectionCard
                     section={focusedSection}
                     calculation={evaluation.sectionResults[focusedSection.id]}
+                    evaluation={evaluation}
                     currency={activeBusiness.currency}
                     employees={activeBusiness.employees ?? []}
+                    revenueLines={activeBusiness.revenueLines ?? []}
                     totalPayrollMonthly={evaluation.totalPayrollMonthly}
                     totalHeadcount={evaluation.totalHeadcount}
                     onChangeEmployees={(next: EmployeeRole[]) =>
                       updateActiveBusiness((biz) => ({ ...biz, employees: next }))
+                    }
+                    onChangeRevenueLines={(next: RevenueLineItem[]) =>
+                      updateActiveBusiness((biz) => ({ ...biz, revenueLines: next }))
+                    }
+                    onChangeDiligence={(patch: Partial<DiligenceAssumptions>) =>
+                      updateActiveBusiness((biz) => ({
+                        ...biz,
+                        diligence: { ...(biz.diligence ?? {}), ...patch },
+                      }))
                     }
                     onUpdateFieldValue={handleUpdateFieldValue}
                     onUpsertField={handleUpsertField}
@@ -775,12 +788,23 @@ export function App() {
                   key={section.id}
                   section={section}
                   calculation={evaluation.sectionResults[section.id]}
+                  evaluation={evaluation}
                   currency={activeBusiness.currency}
                   employees={activeBusiness.employees ?? []}
+                  revenueLines={activeBusiness.revenueLines ?? []}
                   totalPayrollMonthly={evaluation.totalPayrollMonthly}
                   totalHeadcount={evaluation.totalHeadcount}
                   onChangeEmployees={(next: EmployeeRole[]) =>
                     updateActiveBusiness((biz) => ({ ...biz, employees: next }))
+                  }
+                  onChangeRevenueLines={(next: RevenueLineItem[]) =>
+                    updateActiveBusiness((biz) => ({ ...biz, revenueLines: next }))
+                  }
+                  onChangeDiligence={(patch: Partial<DiligenceAssumptions>) =>
+                    updateActiveBusiness((biz) => ({
+                      ...biz,
+                      diligence: { ...(biz.diligence ?? {}), ...patch },
+                    }))
                   }
                   onUpdateFieldValue={handleUpdateFieldValue}
                   onUpsertField={handleUpsertField}

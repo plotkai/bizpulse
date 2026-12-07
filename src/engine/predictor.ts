@@ -1,4 +1,4 @@
-import { BusinessModel, FinancialEvaluation } from '../types/model';
+import { BusinessArchetype, BusinessModel, FinancialEvaluation } from '../types/model';
 import { evaluateBusinessModel } from './evaluator';
 
 export interface CompletenessCheck {
@@ -18,6 +18,7 @@ export interface ScenarioMonth {
   optimisticRevenue: number;
   optimisticNetProfit: number;
   cumulativeEquityRecovery: number;
+  rampedCashBalance: number;
 }
 
 export interface ScenarioSummary {
@@ -45,13 +46,18 @@ export interface BusinessPredictionReport {
   isFullyFilled: boolean;
   checks: CompletenessCheck[];
   healthScore: number;
-  healthRating: 'Strong & Scalable' | 'Healthy & Viable' | 'Needs Optimization' | 'High Risk / Loss-Making';
+  healthRating:
+    | 'Strong & Scalable'
+    | 'Healthy & Viable'
+    | 'Needs Optimization'
+    | 'High Risk / Loss-Making';
   subScores: {
     profitability: number;
     unitEconomics: number;
     capitalEfficiency: number;
     liquiditySafety: number;
   };
+  archetypeLabel: string;
   strengths: string[];
   risks: string[];
   recommendations: string[];
@@ -60,6 +66,27 @@ export interface BusinessPredictionReport {
   sensitivity: SensitivityItem[];
   equityBreakEvenMonth: number | null;
 }
+
+const ARCHETYPE_LABELS: Record<BusinessArchetype, string> = {
+  saas: 'SaaS / Subscription Software',
+  services: 'Agency / Studio / Professional Services',
+  hospitality: 'Hospitality / Rentals / Fitness Studio',
+  retail_fb: 'D2C / Retail / Food & Cloud Kitchen',
+  marketplace: 'Marketplace / Platform',
+  general: 'General Operating Business',
+};
+
+const GROSS_MARGIN_BENCHMARKS: Record<
+  BusinessArchetype,
+  { high: number; mid: number; min: number }
+> = {
+  saas: { high: 70, mid: 55, min: 35 },
+  marketplace: { high: 65, mid: 45, min: 25 },
+  services: { high: 52, mid: 36, min: 22 },
+  hospitality: { high: 55, mid: 38, min: 24 },
+  retail_fb: { high: 36, mid: 25, min: 15 },
+  general: { high: 45, mid: 30, min: 18 },
+};
 
 function cloneWithAdjustedBucket(
   model: BusinessModel,
@@ -78,6 +105,12 @@ function cloneWithAdjustedBucket(
       ...emp,
       monthlySalaryPerEmployee:
         emp.monthlySalaryPerEmployee * (adjust.employeeMult ?? 1),
+    })),
+    revenueLines: (model.revenueLines ?? []).map((line) => ({
+      ...line,
+      unitPrice: line.unitPrice * (adjust.priceMult ?? 1),
+      monthlyUnits: line.monthlyUnits * (adjust.volumeMult ?? 1),
+      directCogsPerUnit: line.directCogsPerUnit * (adjust.cogsMult ?? 1),
     })),
     sections: model.sections.map((sec) => ({
       ...sec,
@@ -114,6 +147,8 @@ export function generatePredictionReport(
   ev: FinancialEvaluation
 ): BusinessPredictionReport {
   const sym = model.currency.symbol;
+  const archetype = ev.diligence.archetype;
+  const gmBench = GROSS_MARGIN_BENCHMARKS[archetype];
 
   // 1. DATA COMPLETENESS
   const checks: CompletenessCheck[] = [
@@ -123,7 +158,11 @@ export function generatePredictionReport(
       filled: ev.totalFunding > 0 || ev.oneTimeSetupCost > 0,
       detail:
         ev.totalFunding > 0
-          ? `${sym}${ev.totalFunding.toFixed(0)} funding configured`
+          ? `${sym}${ev.totalFunding.toFixed(0)} funding · ${
+              ev.diligence.fundingGap > 0
+                ? `${sym}${ev.diligence.fundingGap.toFixed(0)} ramp gap`
+                : 'Ramp funded'
+            }`
           : 'Enter equity investment, loan, or setup costs',
     },
     {
@@ -132,7 +171,7 @@ export function generatePredictionReport(
       filled: ev.ticketPrice > 0 && ev.monthlyUnits > 0,
       detail:
         ev.ticketPrice > 0 && ev.monthlyUnits > 0
-          ? `${sym}${ev.ticketPrice.toFixed(0)} × ${ev.monthlyUnits} units/mo`
+          ? `${sym}${ev.ticketPrice.toFixed(0)} avg × ${ev.monthlyUnits} units/mo`
           : 'Enter ticket price and monthly unit volume',
     },
     {
@@ -141,7 +180,7 @@ export function generatePredictionReport(
       filled: ev.totalCogsMonthly > 0,
       detail:
         ev.totalCogsMonthly > 0
-          ? `${sym}${ev.totalCogsMonthly.toFixed(0)}/mo (${ev.grossMarginPct.toFixed(1)}% GM)`
+          ? `${sym}${ev.totalCogsMonthly.toFixed(0)}/mo (${ev.grossMarginPct.toFixed(1)}% GM · ${ev.contributionMarginPct.toFixed(1)}% CM)`
           : 'No direct COGS entered yet',
     },
     {
@@ -164,78 +203,89 @@ export function generatePredictionReport(
     },
     {
       id: 'chk_tax',
-      label: 'Taxes & Depreciation',
+      label: 'Taxes, Depreciation & Working Capital',
       filled: ev.taxRatePct > 0 || ev.depreciationMonthly > 0,
-      detail:
-        ev.taxRatePct > 0 || ev.depreciationMonthly > 0
-          ? `${ev.taxRatePct.toFixed(1)}% tax · ${sym}${ev.depreciationMonthly.toFixed(0)}/mo D&A`
-          : 'Configure tax rate or asset depreciation life',
+      detail: `${ev.taxRatePct.toFixed(1)}% tax · CCC ${ev.diligence.cashConversionCycleDays}d`,
     },
   ];
 
   const filledCount = checks.filter((c) => c.filled).length;
   const completenessPct = Math.round((filledCount / checks.length) * 100);
-  const isFullyFilled =
-    checks[0].filled && checks[1].filled && checks[4].filled;
+  const isFullyFilled = checks[0].filled && checks[1].filled && checks[4].filled;
 
-  // 2. HEALTH SCORE (0 - 100)
+  // 2. INDUSTRY-CALIBRATED HEALTH SCORE (0 - 100)
   let profitability = 0;
   if (ev.netRevenueMonthly > 0) {
-    if (ev.grossMarginPct >= 60) profitability += 10;
-    else if (ev.grossMarginPct >= 40) profitability += 7;
-    else if (ev.grossMarginPct >= 20) profitability += 4;
+    if (ev.grossMarginPct >= gmBench.high) profitability += 9;
+    else if (ev.grossMarginPct >= gmBench.mid) profitability += 6;
+    else if (ev.grossMarginPct >= gmBench.min) profitability += 3;
 
     if (ev.ebitdaMarginPct >= 20) profitability += 8;
     else if (ev.ebitdaMarginPct >= 10) profitability += 5;
     else if (ev.ebitdaMarginPct > 0) profitability += 2;
 
-    if (ev.netProfitMarginPct >= 15) profitability += 7;
-    else if (ev.netProfitMarginPct >= 5) profitability += 4;
+    if (ev.netProfitMarginPct >= 14) profitability += 8;
+    else if (ev.netProfitMarginPct >= 6) profitability += 5;
     else if (ev.netProfitMarginPct > 0) profitability += 2;
   }
 
   let unitEconomics = 0;
   if (ev.contributionMarginPct >= 50) unitEconomics += 10;
-  else if (ev.contributionMarginPct >= 30) unitEconomics += 6;
-  else if (ev.contributionMarginPct > 0) unitEconomics += 3;
+  else if (ev.contributionMarginPct >= 30) unitEconomics += 7;
+  else if (ev.contributionMarginPct > 15) unitEconomics += 4;
+  else if (ev.contributionMarginPct > 0) unitEconomics += 2;
 
-  if (ev.blendedCac === 0 && ev.netRevenueMonthly > 0) {
-    unitEconomics += 15;
-  } else if (ev.ltvToCacRatio >= 4) {
-    unitEconomics += 15;
-  } else if (ev.ltvToCacRatio >= 3) {
-    unitEconomics += 12;
-  } else if (ev.ltvToCacRatio >= 2) {
-    unitEconomics += 7;
-  } else if (ev.ltvToCacRatio >= 1) {
-    unitEconomics += 3;
+  if (ev.blendedCac > 0) {
+    if (ev.ltvToCacRatio >= 4) unitEconomics += 15;
+    else if (ev.ltvToCacRatio >= 3) unitEconomics += 12;
+    else if (ev.ltvToCacRatio >= 2) unitEconomics += 7;
+    else if (ev.ltvToCacRatio >= 1.2) unitEconomics += 3;
+  } else if (ev.netRevenueMonthly > 0 && ev.contributionMarginPct > 0) {
+    // Organic model: credit capped at 10/15 unless strong contribution & payback exist (no free 15/15 loophole!)
+    unitEconomics += ev.contributionMarginPct >= 40 ? 10 : 6;
   }
 
   let capitalEfficiency = 0;
-  if (ev.roamPct >= 30) capitalEfficiency += 13;
-  else if (ev.roamPct >= 15) capitalEfficiency += 10;
-  else if (ev.roamPct > 0) capitalEfficiency += 5;
+  if (ev.roamPct >= 25) capitalEfficiency += 9;
+  else if (ev.roamPct >= 15) capitalEfficiency += 6;
+  else if (ev.roamPct > 0) capitalEfficiency += 3;
 
-  if (ev.paybackPeriodOnInvestmentMonths !== null) {
-    if (ev.paybackPeriodOnInvestmentMonths <= 12) capitalEfficiency += 12;
-    else if (ev.paybackPeriodOnInvestmentMonths <= 24) capitalEfficiency += 9;
-    else if (ev.paybackPeriodOnInvestmentMonths <= 36) capitalEfficiency += 5;
-    else capitalEfficiency += 2;
+  const paybackM = ev.diligence.equityPaybackMonth36 ?? ev.paybackPeriodOnInvestmentMonths;
+  if (paybackM !== null && paybackM > 0) {
+    if (paybackM <= 15) capitalEfficiency += 8;
+    else if (paybackM <= 24) capitalEfficiency += 6;
+    else if (paybackM <= 36) capitalEfficiency += 3;
+    else capitalEfficiency += 1;
+  } else if (ev.equityCapital <= 0 && ev.netProfitMonthly > 0) {
+    capitalEfficiency += 6;
+  }
+
+  if (ev.diligence.npv36m > 0) {
+    capitalEfficiency +=
+      ev.diligence.irrAnnualPct !== null && ev.diligence.irrAnnualPct >= 25 ? 8 : 5;
   }
 
   let liquiditySafety = 0;
-  if (ev.initialCashSurplus > 0) liquiditySafety += 8;
-  if (ev.freeCashFlowAfterDebtMonthly > 0) liquiditySafety += 9;
-  if (
-    ev.breakEvenUnitsMonthly !== null &&
-    ev.monthlyUnits >= ev.breakEvenUnitsMonthly * 1.25
-  ) {
+  // Ramp & Valley-of-Death Funded (8 pts)
+  if (ev.initialCashSurplus >= 0 && ev.diligence.fundingGap === 0) {
     liquiditySafety += 8;
-  } else if (
-    ev.breakEvenUnitsMonthly !== null &&
-    ev.monthlyUnits >= ev.breakEvenUnitsMonthly
-  ) {
-    liquiditySafety += 4;
+  } else if (ev.initialCashSurplus > 0) {
+    liquiditySafety += 3;
+  }
+  // DSCR / Debt Safety (9 pts)
+  if (ev.loanPrincipal <= 0) {
+    if (ev.freeCashFlowAfterDebtMonthly > 0) liquiditySafety += 9;
+  } else if (ev.diligence.dscr !== null) {
+    if (ev.diligence.dscr >= 1.75) liquiditySafety += 9;
+    else if (ev.diligence.dscr >= 1.4) liquiditySafety += 7;
+    else if (ev.diligence.dscr >= 1.15) liquiditySafety += 4;
+    else if (ev.diligence.dscr >= 1.0) liquiditySafety += 1;
+  }
+  // Margin of Safety above Break-Even (8 pts)
+  if (ev.marginOfSafetyPct !== null) {
+    if (ev.marginOfSafetyPct >= 30) liquiditySafety += 8;
+    else if (ev.marginOfSafetyPct >= 15) liquiditySafety += 5;
+    else if (ev.marginOfSafetyPct >= 0) liquiditySafety += 2;
   }
 
   const healthScore = Math.min(
@@ -251,81 +301,121 @@ export function generatePredictionReport(
       ? 'Needs Optimization'
       : 'High Risk / Loss-Making';
 
-  // 3. DIAGNOSIS
+  // 3. BANKABLE & DILIGENCE DIAGNOSIS
   const strengths: string[] = [];
   const risks: string[] = [];
   const recommendations: string[] = [];
 
-  if (ev.grossMarginPct >= 50) {
+  if (ev.grossMarginPct >= gmBench.mid) {
     strengths.push(
-      `Strong Gross Margin (${ev.grossMarginPct.toFixed(1)}%) creates healthy room for customer acquisition and team payroll.`
+      `Healthy Gross Margin (${ev.grossMarginPct.toFixed(1)}%) and Variable Contribution Margin (${ev.contributionMarginPct.toFixed(1)}%) for ${ARCHETYPE_LABELS[archetype]}.`
     );
   } else if (ev.netRevenueMonthly > 0) {
     risks.push(
-      `Gross Margin (${ev.grossMarginPct.toFixed(1)}%) is lean — direct costs absorb most of each sale.`
+      `Gross Margin (${ev.grossMarginPct.toFixed(1)}%) is below the ${gmBench.mid}% target for ${ARCHETYPE_LABELS[archetype]}.`
     );
     recommendations.push(
-      'Increase ticket price via bundling/upsells or negotiate lower unit COGS/fulfillment rates.'
+      'Increase average ticket via bundles/tiered SKUs or trim direct material and platform commission rates.'
+    );
+  }
+
+  if (ev.diligence.dscr !== null) {
+    if (ev.diligence.dscr >= 1.5) {
+      strengths.push(
+        `Bankable Debt Coverage: DSCR is ${ev.diligence.dscr.toFixed(2)}x (≥ 1.50x MSME bank benchmark) with ${ev.diligence.interestCoverage?.toFixed(1) ?? '—'}x interest cover.`
+      );
+    } else {
+      risks.push(
+        `Tight Debt Coverage: DSCR is ${ev.diligence.dscr.toFixed(2)}x (banks typically require ≥ 1.25x–1.50x for term/Mudra loans).`
+      );
+      recommendations.push(
+        'Extend loan tenure, reduce debt principal with more owner equity, or boost EBITDA before applying for bank credit.'
+      );
+    }
+  }
+
+  if (ev.diligence.fundingGap > 0) {
+    risks.push(
+      `Valley-of-Death Cash Shortfall: During the ${ev.diligence.assumptions.rampUpMonths}-month startup ramp and ${ev.diligence.cashConversionCycleDays}-day cash cycle, peak cash need hits Month ${ev.diligence.valleyOfDeathMonth ?? 1} leaving a ${sym}${ev.diligence.fundingGap.toFixed(0)} funding gap.`
+    );
+    recommendations.push(
+      `Raise ${sym}${ev.diligence.fundingGap.toFixed(0)} extra buffer before launch or negotiate stricter supplier AP / advance customer billing.`
+    );
+  } else if (ev.freeCashFlowAfterDebtMonthly > 0) {
+    strengths.push(
+      `Ramp Fully Funded: Zero capital shortfall across the 36-month startup ramp; generates ${sym}${ev.freeCashFlowAfterDebtMonthly.toFixed(0)}/mo steady-state FCF.`
     );
   }
 
   if (ev.blendedCac > 0 && ev.ltvToCacRatio >= 3) {
     strengths.push(
-      `LTV:CAC ratio is ${ev.ltvToCacRatio.toFixed(2)}x with ${ev.cacPaybackMonths.toFixed(1)}-month CAC payback.`
+      `LTV:CAC ratio is ${ev.ltvToCacRatio.toFixed(2)}x with ${ev.cacPaybackMonths.toFixed(1)}-month payback (${ev.ordersPerCustomerPerMonth} orders/cust/mo).`
     );
   } else if (ev.blendedCac > 0) {
     risks.push(
       `LTV:CAC is ${ev.ltvToCacRatio.toFixed(2)}x (below 3.0x benchmark), limiting safe paid ad scaling.`
     );
     recommendations.push(
-      'Improve retention/repeat purchases or optimize ad creatives to bring Blended CAC down.'
+      'Increase repeat purchase frequency/retention or optimize ad funnels before scaling acquisition spend.'
     );
   }
 
-  if (ev.ebitdaMonthly > 0 && ev.freeCashFlowAfterDebtMonthly > 0) {
-    strengths.push(
-      `Positive Free Cash Flow (${sym}${ev.freeCashFlowAfterDebtMonthly.toFixed(0)}/mo after debt) supports self-funded reinvestment.`
-    );
-  } else {
+  if (ev.marginOfSafetyPct !== null && ev.marginOfSafetyPct < 15) {
     risks.push(
-      `Post-debt Free Cash Flow is ${sym}${ev.freeCashFlowAfterDebtMonthly.toFixed(0)}/mo — business currently consumes cash or barely breaks even.`
+      `Slim Margin of Safety (${ev.marginOfSafetyPct.toFixed(1)}%): A small dip in monthly demand pushes the business below operating break-even.`
+    );
+  } else if (ev.marginOfSafetyPct !== null && ev.marginOfSafetyPct >= 30) {
+    strengths.push(
+      `Resilient Margin of Safety: Volume sits ${ev.marginOfSafetyPct.toFixed(1)}% above operating break-even.`
+    );
+  }
+
+  if (ev.diligence.cashConversionCycleDays > 30) {
+    risks.push(
+      `Long Cash Conversion Cycle (${ev.diligence.cashConversionCycleDays} days): ${sym}${ev.diligence.steadyStateWorkingCapitalTieUp.toFixed(0)} stays locked in receivables/stock.`
     );
     recommendations.push(
-      'Reduce fixed OpEx/headcount ramp or reach break-even volume before taking on additional debt or ad spend.'
+      'Shorten AR collection terms (upfront retainers / milestone billing) to free trapped working capital.'
     );
   }
 
-  if (ev.roamPct >= 20) {
-    strengths.push(
-      `High ROAM (${ev.roamPct.toFixed(1)}%) and ${ev.assetTurnoverAnnual.toFixed(2)}x asset turnover show productive use of capital.`
-    );
-  }
-
-  if (ev.breakEvenUnitsMonthly !== null && ev.monthlyUnits < ev.breakEvenUnitsMonthly) {
+  if (ev.capacityUtilizationPct !== null && ev.capacityUtilizationPct >= 90) {
     risks.push(
-      `Current sales (${ev.monthlyUnits} units/mo) sit below the ${Math.ceil(ev.breakEvenUnitsMonthly)}-unit break-even threshold.`
+      `Near/Above Physical Capacity (${ev.capacityUtilizationPct.toFixed(0)}% of ${ev.diligence.assumptions.maxMonthlyCapacityUnits} max monthly units) — revenue upside requires adding units/staff.`
     );
   }
 
-  if (ev.totalHeadcount > 0 && ev.payrollPctOfRevenue > 40) {
+  if (ev.diligence.npv36m > 0 && ev.diligence.irrAnnualPct !== null) {
+    strengths.push(
+      `36-Month Equity NPV is +${sym}${ev.diligence.npv36m.toFixed(0)} (${ev.diligence.irrAnnualPct.toFixed(1)}% annualized IRR vs ${ev.diligence.assumptions.discountRateAnnualPct}% hurdle rate).`
+    );
+  } else if (ev.equityCapital > 0) {
+    risks.push(
+      `36-Month Equity NPV is ${sym}${ev.diligence.npv36m.toFixed(0)} at a ${ev.diligence.assumptions.discountRateAnnualPct}% hurdle rate — equity recovery takes longer than 36 months.`
+    );
+  }
+
+  if (ev.totalHeadcount > 0 && ev.payrollPctOfRevenue > 45 && archetype !== 'services') {
     risks.push(
       `Payroll consumes ${ev.payrollPctOfRevenue.toFixed(1)}% of net revenue (${ev.totalHeadcount} staff).`
-    );
-    recommendations.push(
-      'Delay new hires until revenue per employee rises or automate repetitive fulfillment tasks.'
     );
   }
 
   if (recommendations.length === 0) {
     recommendations.push(
-      'Maintain cash reserve discipline and reinvest 40–60% of post-debt surplus into your highest-ROAS acquisition channels.'
+      'Preserve cash buffer above your Valley-of-Death peak need and reinvest 40–60% of post-debt surplus within your capacity ceiling.'
     );
   }
 
-  // 4. 24-MONTH MULTI-SCENARIO FORECAST
+  // 4. 24-MONTH MULTI-SCENARIO FORECAST (Incorporating startup ramp & ramped cash balance!)
   const conservativeModel = cloneWithAdjustedBucket(
     {
       ...model,
+      diligence: {
+        ...ev.diligence.assumptions,
+        rampUpMonths: Math.min(12, ev.diligence.assumptions.rampUpMonths + 2),
+        startingVolumePct: Math.max(25, ev.diligence.assumptions.startingVolumePct - 10),
+      },
       scaleConfig: {
         ...model.scaleConfig,
         projectionMonths: 24,
@@ -347,6 +437,11 @@ export function generatePredictionReport(
   const optimisticModel = cloneWithAdjustedBucket(
     {
       ...model,
+      diligence: {
+        ...ev.diligence.assumptions,
+        rampUpMonths: Math.max(1, ev.diligence.assumptions.rampUpMonths - 1),
+        startingVolumePct: Math.min(90, ev.diligence.assumptions.startingVolumePct + 10),
+      },
       scaleConfig: {
         ...model.scaleConfig,
         projectionMonths: 24,
@@ -368,6 +463,7 @@ export function generatePredictionReport(
   const consTimeline = evalCons.scaleEvaluation.timeline;
   const baseTimeline = evalBase.scaleEvaluation.timeline;
   const optTimeline = evalOpt.scaleEvaluation.timeline;
+  const dilSchedule = ev.diligence.diligenceSchedule36m;
 
   let cumulativeCash = -ev.equityCapital;
   let equityBreakEvenMonth: number | null = ev.equityCapital <= 0 ? 0 : null;
@@ -375,9 +471,18 @@ export function generatePredictionReport(
   const timeline24m: ScenarioMonth[] = baseTimeline.map((bPt, idx) => {
     const cPt = consTimeline[idx] ?? bPt;
     const oPt = optTimeline[idx] ?? bPt;
+    const dRow = dilSchedule[idx];
 
-    const monthlyFcf =
-      bPt.scaledNetProfit + ev.depreciationMonthly - ev.monthlyLoanPrincipalAvg;
+    // Blend startup ramp discount in early ramp months with scale curve so Year 1 isn't artificially inflated
+    const rampFactor = dRow ? dRow.rampPct / 100 : 1;
+    const baseRevRamped = bPt.scaledRevenue * rampFactor;
+    const consRevRamped = cPt.scaledRevenue * (evalCons.diligence.diligenceSchedule36m[idx]?.rampPct ?? 100) / 100;
+    const optRevRamped = oPt.scaledRevenue * (evalOpt.diligence.diligenceSchedule36m[idx]?.rampPct ?? 100) / 100;
+
+    const monthlyFcf = dRow
+      ? dRow.freeCashFlowAfterDebt + Math.max(0, bPt.scaledNetProfit - ev.netProfitMonthly)
+      : bPt.scaledNetProfit + ev.depreciationMonthly - ev.monthlyLoanPrincipalAvg;
+
     cumulativeCash += monthlyFcf;
     if (equityBreakEvenMonth === null && cumulativeCash >= 0) {
       equityBreakEvenMonth = bPt.month;
@@ -385,41 +490,63 @@ export function generatePredictionReport(
 
     return {
       month: bPt.month,
-      conservativeRevenue: cPt.scaledRevenue,
-      conservativeNetProfit: cPt.scaledNetProfit,
-      baseRevenue: bPt.scaledRevenue,
-      baseEbitda: bPt.scaledEbitda,
-      baseNetProfit: bPt.scaledNetProfit,
-      optimisticRevenue: oPt.scaledRevenue,
+      conservativeRevenue: consRevRamped,
+      conservativeNetProfit: cPt.scaledNetProfit * (evalCons.diligence.diligenceSchedule36m[idx]?.rampPct ?? 100) / 100,
+      baseRevenue: baseRevRamped,
+      baseEbitda: dRow ? dRow.ebitda + Math.max(0, bPt.scaledEbitda - ev.ebitdaMonthly) : bPt.scaledEbitda,
+      baseNetProfit: dRow ? dRow.netProfit + Math.max(0, bPt.scaledNetProfit - ev.netProfitMonthly) : bPt.scaledNetProfit,
+      optimisticRevenue: optRevRamped,
       optimisticNetProfit: oPt.scaledNetProfit,
       cumulativeEquityRecovery: cumulativeCash,
+      rampedCashBalance: dRow ? dRow.endingCashBalance : ev.initialCashSurplus,
     };
   });
 
-  const summarize = (
+  const summarizeScenario = (
     name: ScenarioSummary['name'],
-    pts: typeof baseTimeline
+    evalObj: FinancialEvaluation
   ): ScenarioSummary => {
-    const y1 = pts.slice(0, 12);
-    const y2 = pts.slice(12, 24);
-    const last = pts[pts.length - 1];
+    const sc = evalObj.scaleEvaluation.timeline;
+    const dl = evalObj.diligence.diligenceSchedule36m;
+    const revAt = (i: number) => ((dl[i]?.rampPct ?? 100) / 100) * (sc[i]?.scaledRevenue ?? 0);
+    const ebitdaAt = (i: number) =>
+      (dl[i]?.ebitda ?? 0) + Math.max(0, (sc[i]?.scaledEbitda ?? 0) - evalObj.ebitdaMonthly);
+    const netAt = (i: number) =>
+      (dl[i]?.netProfit ?? 0) + Math.max(0, (sc[i]?.scaledNetProfit ?? 0) - evalObj.netProfitMonthly);
+
+    let y1Rev = 0,
+      y1Eb = 0,
+      y1Net = 0;
+    let y2Rev = 0,
+      y2Eb = 0,
+      y2Net = 0;
+    for (let i = 0; i < 12; i++) {
+      y1Rev += revAt(i);
+      y1Eb += ebitdaAt(i);
+      y1Net += netAt(i);
+    }
+    for (let i = 12; i < 24; i++) {
+      y2Rev += revAt(i);
+      y2Eb += ebitdaAt(i);
+      y2Net += netAt(i);
+    }
     return {
       name,
-      year1Revenue: y1.reduce((a, p) => a + p.scaledRevenue, 0),
-      year1Ebitda: y1.reduce((a, p) => a + p.scaledEbitda, 0),
-      year1NetProfit: y1.reduce((a, p) => a + p.scaledNetProfit, 0),
-      year2Revenue: y2.reduce((a, p) => a + p.scaledRevenue, 0),
-      year2Ebitda: y2.reduce((a, p) => a + p.scaledEbitda, 0),
-      year2NetProfit: y2.reduce((a, p) => a + p.scaledNetProfit, 0),
-      month24MonthlyRevenue: last ? last.scaledRevenue : 0,
-      month24MonthlyNetProfit: last ? last.scaledNetProfit : 0,
+      year1Revenue: y1Rev,
+      year1Ebitda: y1Eb,
+      year1NetProfit: y1Net,
+      year2Revenue: y2Rev,
+      year2Ebitda: y2Eb,
+      year2NetProfit: y2Net,
+      month24MonthlyRevenue: revAt(23),
+      month24MonthlyNetProfit: netAt(23),
     };
   };
 
   const scenarios: ScenarioSummary[] = [
-    summarize('Conservative', consTimeline),
-    summarize('Base Expected', baseTimeline),
-    summarize('Optimistic', optTimeline),
+    summarizeScenario('Conservative', evalCons),
+    summarizeScenario('Base Expected', evalBase),
+    summarizeScenario('Optimistic', evalOpt),
   ];
 
   // 5. SENSITIVITY ANALYSIS
@@ -466,6 +593,7 @@ export function generatePredictionReport(
       capitalEfficiency,
       liquiditySafety,
     },
+    archetypeLabel: ARCHETYPE_LABELS[archetype],
     strengths,
     risks,
     recommendations,

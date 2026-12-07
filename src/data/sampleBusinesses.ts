@@ -1,6 +1,8 @@
 import {
+  BusinessArchetype,
   BusinessModel,
   CurrencyConfig,
+  DiligenceAssumptions,
   EmployeeRole,
   ModelSection,
 } from '../types/model';
@@ -2089,6 +2091,17 @@ export function createSampleBusiness(): BusinessModel {
     isSample: true,
     employees: buildPresetEmployees('sample_d2c'),
     sections: buildStandardSections('sample_d2c'),
+    diligence: {
+      archetype: 'retail_fb',
+      rampUpMonths: 4,
+      startingVolumePct: 45,
+      arDays: 7,
+      inventoryDays: 25,
+      apDays: 15,
+      maxMonthlyCapacityUnits: 2500,
+      ordersPerCustomerPerMonth: 1.3,
+      discountRateAnnualPct: 14,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 50,
@@ -2117,6 +2130,17 @@ export function createAirbnbHostBusiness(): BusinessModel {
     isSample: true,
     employees: buildPresetEmployees('airbnb_host'),
     sections: buildStandardSections('airbnb_host'),
+    diligence: {
+      archetype: 'hospitality',
+      rampUpMonths: 3,
+      startingVolumePct: 55,
+      arDays: 5,
+      inventoryDays: 3,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 90,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2145,6 +2169,17 @@ export function createSoftwareAgencyBusiness(): BusinessModel {
     isSample: true,
     employees: buildPresetEmployees('software_agency'),
     sections: buildStandardSections('software_agency'),
+    diligence: {
+      archetype: 'services',
+      rampUpMonths: 4,
+      startingVolumePct: 50,
+      arDays: 35,
+      inventoryDays: 0,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 12,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 15,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2173,6 +2208,17 @@ export function createMusicStudioBusiness(): BusinessModel {
     isSample: true,
     employees: buildPresetEmployees('music_studio'),
     sections: buildStandardSections('music_studio'),
+    diligence: {
+      archetype: 'services',
+      rampUpMonths: 4,
+      startingVolumePct: 45,
+      arDays: 10,
+      inventoryDays: 0,
+      apDays: 7,
+      maxMonthlyCapacityUnits: 32,
+      ordersPerCustomerPerMonth: 1.2,
+      discountRateAnnualPct: 14,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2201,6 +2247,17 @@ export function createWellnessStudioBusiness(): BusinessModel {
     isSample: true,
     employees: buildPresetEmployees('wellness_studio'),
     sections: buildStandardSections('wellness_studio'),
+    diligence: {
+      archetype: 'hospitality',
+      rampUpMonths: 5,
+      startingVolumePct: 40,
+      arDays: 2,
+      inventoryDays: 5,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 180,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2229,6 +2286,17 @@ export function createCloudKitchenIndiaBusiness(): BusinessModel {
     isSample: true,
     employees: buildPresetEmployees('cloud_kitchen_india'),
     sections: buildStandardSections('cloud_kitchen_india'),
+    diligence: {
+      archetype: 'retail_fb',
+      rampUpMonths: 3,
+      startingVolumePct: 55,
+      arDays: 7,
+      inventoryDays: 6,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 2400,
+      ordersPerCustomerPerMonth: 2.2,
+      discountRateAnnualPct: 14,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 50,
@@ -2240,6 +2308,121 @@ export function createCloudKitchenIndiaBusiness(): BusinessModel {
       projectionMonths: 24,
     },
   };
+}
+
+export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssumptions {
+  const map: Record<BusinessPreset, DiligenceAssumptions> = {
+    saas: {
+      archetype: 'saas',
+      rampUpMonths: 5,
+      startingVolumePct: 35,
+      arDays: 7,
+      inventoryDays: 0,
+      apDays: 15,
+      maxMonthlyCapacityUnits: 0,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 15,
+    },
+    service: {
+      archetype: 'services',
+      rampUpMonths: 3,
+      startingVolumePct: 50,
+      arDays: 25,
+      inventoryDays: 0,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 0,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
+    sample_d2c: {
+      archetype: 'retail_fb',
+      rampUpMonths: 4,
+      startingVolumePct: 45,
+      arDays: 7,
+      inventoryDays: 25,
+      apDays: 15,
+      maxMonthlyCapacityUnits: 2500,
+      ordersPerCustomerPerMonth: 1.3,
+      discountRateAnnualPct: 14,
+    },
+    cloud_kitchen_india: {
+      archetype: 'retail_fb',
+      rampUpMonths: 3,
+      startingVolumePct: 55,
+      arDays: 7,
+      inventoryDays: 6,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 2400,
+      ordersPerCustomerPerMonth: 2.2,
+      discountRateAnnualPct: 14,
+    },
+    airbnb_host: {
+      archetype: 'hospitality',
+      rampUpMonths: 3,
+      startingVolumePct: 55,
+      arDays: 5,
+      inventoryDays: 3,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 90,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
+    software_agency: {
+      archetype: 'services',
+      rampUpMonths: 4,
+      startingVolumePct: 50,
+      arDays: 35,
+      inventoryDays: 0,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 12,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 15,
+    },
+    music_studio: {
+      archetype: 'services',
+      rampUpMonths: 4,
+      startingVolumePct: 45,
+      arDays: 10,
+      inventoryDays: 0,
+      apDays: 7,
+      maxMonthlyCapacityUnits: 32,
+      ordersPerCustomerPerMonth: 1.2,
+      discountRateAnnualPct: 14,
+    },
+    wellness_studio: {
+      archetype: 'hospitality',
+      rampUpMonths: 5,
+      startingVolumePct: 40,
+      arDays: 2,
+      inventoryDays: 5,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 180,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
+    blank: {
+      archetype: 'general',
+      rampUpMonths: 3,
+      startingVolumePct: 50,
+      arDays: 10,
+      inventoryDays: 5,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 0,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
+  };
+  return map[preset] ?? map.blank;
+}
+
+export function inferArchetypeFromIndustry(industry: string): BusinessArchetype {
+  const s = (industry || '').toLowerCase();
+  if (/saas|software\s*product|subscription|app/.test(s)) return 'saas';
+  if (/agency|studio|consult|legal|design|service/.test(s)) return 'services';
+  if (/airbnb|rental|hotel|pilates|gym|salon|clinic|hospitality|wellness/.test(s)) return 'hospitality';
+  if (/marketplace|platform|aggregator/.test(s)) return 'marketplace';
+  if (/kitchen|food|coffee|d2c|retail|ecommerce|e-commerce|bakery|store/.test(s)) return 'retail_fb';
+  return 'general';
 }
 
 export function createBusinessFromTemplate(params: {
@@ -2262,6 +2445,7 @@ export function createBusinessFromTemplate(params: {
     isSample: false,
     employees: buildPresetEmployees(params.preset),
     sections: buildStandardSections(params.preset),
+    diligence: defaultDiligenceForPreset(params.preset),
     scaleConfig: {
       minCashReserveMonths: 3,
       reinvestPercentOfSurplus: 45,

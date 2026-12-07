@@ -1,6 +1,10 @@
 import {
+  BusinessArchetype,
   BusinessModel,
   CalculationStep,
+  DiligenceAssumptions,
+  DiligenceMonthRow,
+  DiligenceSummary,
   FieldBucket,
   FinancialEvaluation,
   ModelField,
@@ -21,11 +25,7 @@ function sumRawBucket(fields: ModelField[], bucket: FieldBucket): number {
 }
 
 function toOneTime(field: ModelField): number {
-  const v = Number.isFinite(field.value) ? field.value : 0;
-  if (field.frequency === 'one_time') return v;
-  if (field.frequency === 'annual') return v;
-  if (field.frequency === 'monthly') return v;
-  return v;
+  return Number.isFinite(field.value) ? field.value : 0;
 }
 
 function toMonthly(
@@ -52,7 +52,11 @@ function toMonthly(
   }
 }
 
-function computeLoanEmi(principal: number, annualRatePct: number, tenureMonths: number): number {
+function computeLoanEmi(
+  principal: number,
+  annualRatePct: number,
+  tenureMonths: number
+): number {
   if (principal <= 0 || tenureMonths <= 0) return 0;
   const r = annualRatePct / 100 / 12;
   if (r <= 0) {
@@ -62,10 +66,80 @@ function computeLoanEmi(principal: number, annualRatePct: number, tenureMonths: 
   return (principal * r * factor) / (factor - 1);
 }
 
+function inferArchetype(industry: string): BusinessArchetype {
+  const s = (industry || '').toLowerCase();
+  if (/saas|software\s*product|subscription|app/.test(s)) return 'saas';
+  if (/agency|studio|consult|legal|design|service/.test(s)) return 'services';
+  if (/airbnb|rental|hotel|pilates|gym|salon|clinic|hospitality|wellness/.test(s))
+    return 'hospitality';
+  if (/marketplace|platform|aggregator/.test(s)) return 'marketplace';
+  if (/kitchen|food|coffee|d2c|retail|ecommerce|e-commerce|bakery|store/.test(s))
+    return 'retail_fb';
+  return 'general';
+}
+
+export function resolveDiligenceAssumptions(model: BusinessModel): DiligenceAssumptions {
+  const archetype = model.diligence?.archetype ?? inferArchetype(model.industry);
+  const d = model.diligence ?? {};
+  return {
+    archetype,
+    rampUpMonths: Math.max(0, Math.min(24, d.rampUpMonths ?? 3)),
+    startingVolumePct: Math.max(10, Math.min(100, d.startingVolumePct ?? 50)),
+    arDays: Math.max(0, Math.min(180, d.arDays ?? (archetype === 'services' ? 30 : 7))),
+    inventoryDays: Math.max(
+      0,
+      Math.min(180, d.inventoryDays ?? (archetype === 'retail_fb' ? 12 : 0))
+    ),
+    apDays: Math.max(0, Math.min(180, d.apDays ?? 10)),
+    maxMonthlyCapacityUnits: Math.max(0, d.maxMonthlyCapacityUnits ?? 0),
+    ordersPerCustomerPerMonth: Math.max(
+      0.1,
+      Math.min(30, d.ordersPerCustomerPerMonth ?? 1)
+    ),
+    discountRateAnnualPct: Math.max(
+      1,
+      Math.min(40, d.discountRateAnnualPct ?? 14)
+    ),
+  };
+}
+
+function solveMonthlyIrrPctAnnualized(cashFlows: number[]): number | null {
+  if (cashFlows.length < 2 || cashFlows[0] >= 0) return null;
+  const sum = cashFlows.reduce((a, b) => a + b, 0);
+  if (sum <= 0) {
+    // Still try negative range down to -8% monthly (~ -63% annual)
+  }
+
+  const npvAt = (r: number) =>
+    cashFlows.reduce((acc, cf, t) => acc + cf / Math.pow(1 + r, t), 0);
+
+  let lo = -0.15;
+  let hi = 0.5;
+  const fLo = npvAt(lo);
+  const fHi = npvAt(hi);
+  if (fLo * fHi > 0) return null;
+
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    const fMid = npvAt(mid);
+    if (Math.abs(fMid) < 1e-4) {
+      return (Math.pow(1 + mid, 12) - 1) * 100;
+    }
+    if (fLo * fMid <= 0) {
+      hi = mid;
+    } else {
+      lo = mid;
+    }
+  }
+  const rMid = (lo + hi) / 2;
+  return (Math.pow(1 + rMid, 12) - 1) * 100;
+}
+
 export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation {
   const allFields = collectFields(model.sections);
+  const assumptions = resolveDiligenceAssumptions(model);
 
-  // 1. CAPITAL, SETUP & DEBT
+  // 1. CAPITAL, SETUP & DEBT (Zero double-counting of Working Capital Reserve)
   const equityCapital = allFields
     .filter((f) => f.bucket === 'equity_capital')
     .reduce((acc, f) => acc + toOneTime(f), 0);
@@ -81,39 +155,115 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     .filter((f) => f.bucket === 'one_time_capex')
     .reduce((acc, f) => acc + toOneTime(f), 0);
 
-  const workingCapitalAndManagedExtra = allFields
+  const workingCapitalReserve = allFields
     .filter((f) => f.bucket === 'managed_asset')
     .reduce((acc, f) => acc + toOneTime(f), 0);
 
   const totalFunding = equityCapital + loanPrincipal;
+  // Day-1 liquid cash remaining after CapEx (earmarked working capital stays inside this pool, not added on top!)
   const initialCashSurplus = totalFunding - oneTimeSetupCost;
-  const workingCapitalReserve = workingCapitalAndManagedExtra;
-  const totalManagedAssets = Math.max(
+  const unallocatedCashBuffer = initialCashSurplus - workingCapitalReserve;
+  const workingCapitalShortfall = Math.max(
     0,
-    oneTimeSetupCost + workingCapitalReserve
+    workingCapitalReserve - Math.max(0, initialCashSurplus)
   );
+  const totalManagedAssets = Math.max(0, oneTimeSetupCost + workingCapitalReserve);
 
-  const monthlyLoanEmi = computeLoanEmi(loanPrincipal, annualInterestRatePct, loanTenureMonths);
-  const totalLoanPayments = loanTenureMonths > 0 ? monthlyLoanEmi * loanTenureMonths : 0;
+  const monthlyLoanEmi = computeLoanEmi(
+    loanPrincipal,
+    annualInterestRatePct,
+    loanTenureMonths
+  );
+  const totalLoanPayments =
+    loanTenureMonths > 0 ? monthlyLoanEmi * loanTenureMonths : 0;
   const totalLoanInterest = Math.max(0, totalLoanPayments - loanPrincipal);
   const monthlyLoanInterestAvg =
     loanTenureMonths > 0 ? totalLoanInterest / loanTenureMonths : 0;
   const monthlyLoanPrincipalAvg =
     loanTenureMonths > 0 ? loanPrincipal / loanTenureMonths : 0;
 
-  // 2. REVENUE & UNIT VOLUME
-  const ticketPrice = Math.max(0, sumRawBucket(allFields, 'revenue_price'));
-  const monthlyUnits = Math.max(0, sumRawBucket(allFields, 'revenue_volume'));
+  // Month 1 exact reducing-balance split
+  const monthlyRate = annualInterestRatePct / 100 / 12;
+  const month1LoanInterest =
+    loanPrincipal > 0 && loanTenureMonths > 0 ? loanPrincipal * monthlyRate : 0;
+  const month1LoanPrincipal =
+    loanPrincipal > 0 && loanTenureMonths > 0
+      ? Math.min(loanPrincipal, Math.max(0, monthlyLoanEmi - month1LoanInterest))
+      : 0;
+
+  // 2. REVENUE & MULTI-SKU UNIT VOLUME (Fixes (P1+P2)*(Q1+Q2) bug!)
+  const priceFields = allFields.filter((f) => f.bucket === 'revenue_price');
+  const volumeFields = allFields.filter((f) => f.bucket === 'revenue_volume');
+  const multipleRevenuePriceWarning =
+    priceFields.length > 1 || volumeFields.length > 1;
+
+  let coreMonthlyUnits = 0;
+  let coreProductRevenueMonthly = 0;
+  let ticketPrice = 0;
+
+  if (priceFields.length > 1 && priceFields.length === volumeFields.length) {
+    // Pair fields index-by-index instead of cross-multiplying sums
+    for (let i = 0; i < priceFields.length; i++) {
+      const p = Math.max(0, Number.isFinite(priceFields[i].value) ? priceFields[i].value : 0);
+      const q = Math.max(0, Number.isFinite(volumeFields[i].value) ? volumeFields[i].value : 0);
+      coreProductRevenueMonthly += p * q;
+      coreMonthlyUnits += q;
+    }
+    ticketPrice = safeDiv(coreProductRevenueMonthly, coreMonthlyUnits, 0);
+  } else {
+    ticketPrice = Math.max(
+      0,
+      priceFields.length > 1
+        ? priceFields.reduce((a, f) => a + (Number.isFinite(f.value) ? f.value : 0), 0) /
+            priceFields.length
+        : sumRawBucket(allFields, 'revenue_price')
+    );
+    coreMonthlyUnits = Math.max(0, sumRawBucket(allFields, 'revenue_volume'));
+    coreProductRevenueMonthly = ticketPrice * coreMonthlyUnits;
+  }
+
+  // Dedicated Multi-SKU additional revenue lines
+  const revenueLines = model.revenueLines ?? [];
+  const multiSkuUnitsMonthly = revenueLines.reduce(
+    (acc, line) => acc + Math.max(0, Number.isFinite(line.monthlyUnits) ? line.monthlyUnits : 0),
+    0
+  );
+  const multiSkuRevenueMonthly = revenueLines.reduce(
+    (acc, line) =>
+      acc +
+      Math.max(0, Number.isFinite(line.unitPrice) ? line.unitPrice : 0) *
+        Math.max(0, Number.isFinite(line.monthlyUnits) ? line.monthlyUnits : 0),
+    0
+  );
+  const multiSkuCogsMonthly = revenueLines.reduce(
+    (acc, line) =>
+      acc +
+      Math.max(0, Number.isFinite(line.directCogsPerUnit) ? line.directCogsPerUnit : 0) *
+        Math.max(0, Number.isFinite(line.monthlyUnits) ? line.monthlyUnits : 0),
+    0
+  );
+
+  const monthlyUnits = coreMonthlyUnits + multiSkuUnitsMonthly;
+  ticketPrice =
+    monthlyUnits > 0
+      ? safeDiv(coreProductRevenueMonthly + multiSkuRevenueMonthly, monthlyUnits, ticketPrice)
+      : ticketPrice;
+
+  const grossProductRevenueMonthly =
+    coreProductRevenueMonthly + multiSkuRevenueMonthly;
+
   const customerLifespanMonths = Math.max(
     1,
     sumRawBucket(allFields, 'retention_months') || 1
   );
 
-  const grossProductRevenueMonthly = ticketPrice * monthlyUnits;
-
   const additionalRecurringRevenueMonthly = allFields
     .filter((f) => f.bucket === 'revenue_recurring')
-    .reduce((acc, f) => acc + toMonthly(f, monthlyUnits, monthlyUnits, grossProductRevenueMonthly), 0);
+    .reduce(
+      (acc, f) =>
+        acc + toMonthly(f, monthlyUnits, monthlyUnits, grossProductRevenueMonthly),
+      0
+    );
 
   const totalGrossRevenueMonthly =
     grossProductRevenueMonthly + additionalRecurringRevenueMonthly;
@@ -129,7 +279,23 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     totalGrossRevenueMonthly - discountRefundAmountMonthly
   );
   const netRevenueAnnual = netRevenueMonthly * 12;
+
+  const netProductRevenueMonthly =
+    grossProductRevenueMonthly * (1 - discountRefundRatePct / 100);
+  const netRecurringRevenueMonthly =
+    additionalRecurringRevenueMonthly * (1 - discountRefundRatePct / 100);
+
   const effectiveAov = safeDiv(netRevenueMonthly, monthlyUnits, ticketPrice);
+  const netProductPricePerUnit = safeDiv(
+    netProductRevenueMonthly,
+    monthlyUnits,
+    ticketPrice * (1 - discountRefundRatePct / 100)
+  );
+
+  const capacityUtilizationPct =
+    assumptions.maxMonthlyCapacityUnits > 0
+      ? (monthlyUnits / assumptions.maxMonthlyCapacityUnits) * 100
+      : null;
 
   // 3. EMPLOYEE PAYROLL ROSTER (split by department: COGS, Marketing, OpEx)
   const employees = model.employees ?? [];
@@ -159,27 +325,38 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const revenuePerEmployeeMonthly =
     totalHeadcount > 0 ? safeDiv(netRevenueMonthly, totalHeadcount, 0) : 0;
 
-  // 4. COGS & GROSS MARGIN
-  const directCogsMonthly = allFields
+  // 4. COGS, VARIABLE CONTRIBUTION & GROSS MARGIN
+  const directCogsFieldsMonthly = allFields
     .filter((f) => f.bucket === 'cogs_direct')
-    .reduce((acc, f) => acc + toMonthly(f, monthlyUnits, monthlyUnits, netRevenueMonthly), 0);
+    .reduce(
+      (acc, f) =>
+        acc + toMonthly(f, monthlyUnits, monthlyUnits, netRevenueMonthly),
+      0
+    );
+  const directCogsMonthly = directCogsFieldsMonthly + multiSkuCogsMonthly;
 
   const cogsRatePct = Math.max(0, sumRawBucket(allFields, 'cogs_rate'));
   const variableFeeCogsMonthly = netRevenueMonthly * (cogsRatePct / 100);
 
-  const totalCogsMonthly =
-    directCogsMonthly + variableFeeCogsMonthly + payrollCogsMonthly;
+  // Separate truly variable COGS from semi-fixed delivery payroll
+  const variableCogsMonthly = directCogsMonthly + variableFeeCogsMonthly;
+  const totalCogsMonthly = variableCogsMonthly + payrollCogsMonthly;
   const totalCogsAnnual = totalCogsMonthly * 12;
+  const variableCostPerUnit = safeDiv(variableCogsMonthly, monthlyUnits, 0);
   const cogsPerUnit = safeDiv(totalCogsMonthly, monthlyUnits, 0);
 
   const grossProfitMonthly = netRevenueMonthly - totalCogsMonthly;
   const grossProfitAnnual = grossProfitMonthly * 12;
   const grossMarginPct = safeDiv(grossProfitMonthly, netRevenueMonthly, 0) * 100;
 
-  // 4. MARKETING, ADS & CAC
+  // 5. MARKETING, ADS, CUSTOMERS & FIXED LTV
   const adSpendMonthlyRaw = allFields
     .filter((f) => f.bucket === 'marketing_ad_spend')
-    .reduce((acc, f) => acc + toMonthly(f, monthlyUnits, monthlyUnits, netRevenueMonthly), 0);
+    .reduce(
+      (acc, f) =>
+        acc + toMonthly(f, monthlyUnits, monthlyUnits, netRevenueMonthly),
+      0
+    );
 
   const paidCustomersRaw = Math.max(
     0,
@@ -190,7 +367,6 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     sumRawBucket(allFields, 'marketing_cac_direct')
   );
 
-  // Resolve Ad Spend vs Paid Customers vs Direct CAC cleanly
   let adSpendMonthly = adSpendMonthlyRaw;
   let paidCustomersAcquiredMonthly = paidCustomersRaw;
 
@@ -199,7 +375,8 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   } else if (adSpendMonthly === 0 && directCacInput > 0 && paidCustomersAcquiredMonthly > 0) {
     adSpendMonthly = directCacInput * paidCustomersAcquiredMonthly;
   } else if (adSpendMonthly === 0 && directCacInput > 0 && paidCustomersAcquiredMonthly === 0) {
-    paidCustomersAcquiredMonthly = monthlyUnits;
+    paidCustomersAcquiredMonthly =
+      monthlyUnits / assumptions.ordersPerCustomerPerMonth;
     adSpendMonthly = directCacInput * paidCustomersAcquiredMonthly;
   }
 
@@ -210,12 +387,19 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const salesCommissionMonthly =
     netRevenueMonthly * (salesCommissionRatePct / 100);
 
-  const otherMarketingMonthly = 0; // folded into marketing_ad_spend buckets for simplicity
+  const otherMarketingMonthly = 0;
   const totalMarketingMonthly =
     adSpendMonthly + salesCommissionMonthly + payrollMarketingMonthly;
 
+  const uniqueActiveCustomersMonthly =
+    monthlyUnits > 0
+      ? monthlyUnits / assumptions.ordersPerCustomerPerMonth
+      : paidCustomersAcquiredMonthly;
+
   const customerBaseForBlended =
-    paidCustomersAcquiredMonthly > 0 ? paidCustomersAcquiredMonthly : monthlyUnits;
+    paidCustomersAcquiredMonthly > 0
+      ? paidCustomersAcquiredMonthly
+      : uniqueActiveCustomersMonthly;
 
   const paidCac =
     paidCustomersAcquiredMonthly > 0
@@ -229,20 +413,37 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
 
   const roas = adSpendMonthly > 0 ? safeDiv(netRevenueMonthly, adSpendMonthly, 0) : 0;
 
+  // Textbook variable contribution margin per unit (excluding fixed delivery payroll!)
+  const variableProductFeeAndCommPct = (cogsRatePct + salesCommissionRatePct) / 100;
+  const directVariableUnitCost = safeDiv(directCogsMonthly, monthlyUnits, 0);
   const contributionMarginPerUnit =
-    effectiveAov - cogsPerUnit - safeDiv(salesCommissionMonthly, monthlyUnits, 0);
+    monthlyUnits > 0
+      ? netProductPricePerUnit * (1 - variableProductFeeAndCommPct) -
+        directVariableUnitCost
+      : 0;
   const contributionMarginPct =
-    effectiveAov > 0 ? safeDiv(contributionMarginPerUnit, effectiveAov, 0) * 100 : 0;
-
-  const monthlyGrossProfitPerUnit = safeDiv(grossProfitMonthly, monthlyUnits, 0);
-  const ltv = Math.max(0, monthlyGrossProfitPerUnit * customerLifespanMonths);
-  const ltvToCacRatio = blendedCac > 0 ? safeDiv(ltv, blendedCac, 0) : 0;
-  const cacPaybackMonths =
-    monthlyGrossProfitPerUnit > 0 && blendedCac > 0
-      ? blendedCac / monthlyGrossProfitPerUnit
+    netProductPricePerUnit > 0
+      ? safeDiv(contributionMarginPerUnit, netProductPricePerUnit, 0) * 100
       : 0;
 
-  // 5. OPERATING EXPENSES (OPEX)
+  // Customer LTV properly uses net contribution after COGS & sales commissions × orders/customer/mo × lifespan
+  const netContributionAfterDeliveryAndCommMonthly =
+    grossProfitMonthly - salesCommissionMonthly;
+  const monthlyGrossProfitPerActiveCustomer =
+    uniqueActiveCustomersMonthly > 0
+      ? netContributionAfterDeliveryAndCommMonthly / uniqueActiveCustomersMonthly
+      : 0;
+  const ltv = Math.max(
+    0,
+    monthlyGrossProfitPerActiveCustomer * customerLifespanMonths
+  );
+  const ltvToCacRatio = blendedCac > 0 ? safeDiv(ltv, blendedCac, 0) : 0;
+  const cacPaybackMonths =
+    monthlyGrossProfitPerActiveCustomer > 0 && blendedCac > 0
+      ? blendedCac / monthlyGrossProfitPerActiveCustomer
+      : 0;
+
+  // 6. OPERATING EXPENSES (OPEX)
   const opexFieldsMonthly = allFields
     .filter((f) => f.bucket === 'opex')
     .reduce(
@@ -254,8 +455,9 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const totalOpexAnnual = totalOpexMonthly * 12;
   const opexPctOfRevenue = safeDiv(totalOpexMonthly, netRevenueMonthly, 0) * 100;
 
-  // 6. EBITDA, DEPRECIATION, EBIT, INTEREST, TAX, NET PROFIT & ROAM
-  const ebitdaMonthly = grossProfitMonthly - totalMarketingMonthly - totalOpexMonthly;
+  // 7. EBITDA, DEPRECIATION, EBIT, INTEREST, TAX, NET PROFIT & ROAM
+  const ebitdaMonthly =
+    grossProfitMonthly - totalMarketingMonthly - totalOpexMonthly;
   const ebitdaAnnual = ebitdaMonthly * 12;
   const ebitdaMarginPct = safeDiv(ebitdaMonthly, netRevenueMonthly, 0) * 100;
 
@@ -285,26 +487,66 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const netProfitAnnual = netProfitMonthly * 12;
   const netProfitMarginPct = safeDiv(netProfitMonthly, netRevenueMonthly, 0) * 100;
 
-  // CASH FLOW, BREAK-EVEN & CAPITAL EFFICIENCY
+  // 8. CASH FLOW, OPERATING BREAK-EVEN vs CASH BREAK-EVEN & MARGIN OF SAFETY
   const operatingCashFlowMonthly = netProfitMonthly + depreciationMonthly;
   const freeCashFlowAfterDebtMonthly =
     operatingCashFlowMonthly - monthlyLoanPrincipalAvg;
 
   const burnRateMonthly =
     freeCashFlowAfterDebtMonthly < 0 ? Math.abs(freeCashFlowAfterDebtMonthly) : 0;
+  // Use initialCashSurplus without adding workingCapitalReserve on top
   const runwayMonths =
     burnRateMonthly > 0
-      ? Math.max(0, (initialCashSurplus + workingCapitalReserve) / burnRateMonthly)
+      ? Math.max(0, initialCashSurplus / burnRateMonthly)
       : null;
 
-  // Fixed monthly burden before units = OpEx + AdSpend + LoanEMI (or Interest+Principal)
-  const fixedMonthlyBurden = totalOpexMonthly + adSpendMonthly + monthlyLoanEmi;
+  // Recurring net contribution reduces fixed overhead before counting unit sales needed
+  const recurringNetContribution =
+    netRecurringRevenueMonthly * (1 - variableProductFeeAndCommPct);
+
+  // Accounting Operating Break-Even (EBIT = 0, excludes principal repayment, includes D&A + interest)
+  const operatingFixedBurden = Math.max(
+    0,
+    totalOpexMonthly +
+      adSpendMonthly +
+      payrollMarketingMonthly +
+      payrollCogsMonthly +
+      depreciationMonthly +
+      monthlyLoanInterestAvg -
+      recurringNetContribution
+  );
   const breakEvenUnitsMonthly =
     contributionMarginPerUnit > 0
-      ? fixedMonthlyBurden / contributionMarginPerUnit
+      ? operatingFixedBurden / contributionMarginPerUnit
       : null;
   const breakEvenRevenueMonthly =
-    breakEvenUnitsMonthly !== null ? breakEvenUnitsMonthly * effectiveAov : null;
+    breakEvenUnitsMonthly !== null
+      ? breakEvenUnitsMonthly * netProductPricePerUnit + netRecurringRevenueMonthly
+      : null;
+
+  // Cash Break-Even (Operating Cash Flow = Loan EMI -> FCF = 0)
+  const cashFixedBurden = Math.max(
+    0,
+    totalOpexMonthly +
+      adSpendMonthly +
+      payrollMarketingMonthly +
+      payrollCogsMonthly +
+      monthlyLoanEmi -
+      recurringNetContribution
+  );
+  const cashBreakEvenUnitsMonthly =
+    contributionMarginPerUnit > 0
+      ? cashFixedBurden / contributionMarginPerUnit
+      : null;
+  const cashBreakEvenRevenueMonthly =
+    cashBreakEvenUnitsMonthly !== null
+      ? cashBreakEvenUnitsMonthly * netProductPricePerUnit + netRecurringRevenueMonthly
+      : null;
+
+  const marginOfSafetyPct =
+    breakEvenUnitsMonthly !== null && monthlyUnits > 0
+      ? ((monthlyUnits - breakEvenUnitsMonthly) / monthlyUnits) * 100
+      : null;
 
   const paybackPeriodOnInvestmentMonths =
     equityCapital > 0 && freeCashFlowAfterDebtMonthly > 0
@@ -318,7 +560,6 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     effectiveManagedAssets > 0
       ? safeDiv(netRevenueAnnual, effectiveManagedAssets, 0)
       : 0;
-  // ROAM = Net Profit Margin * Asset Turnover = Annual Net Profit / Total Managed Assets
   const roamPct =
     effectiveManagedAssets > 0
       ? (netProfitAnnual / effectiveManagedAssets) * 100
@@ -331,9 +572,40 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       ? ((ebitAnnual * (1 - taxRatePct / 100)) / totalFunding) * 100
       : 0;
 
+  // 9. BANK-LOAN & INVESTOR DILIGENCE (36M Ramp + Working Capital CCC + Loss Carry-Forward + Reducing-Balance EMI)
+  const diligence = evaluateDiligence36m({
+    assumptions,
+    equityCapital,
+    loanPrincipal,
+    totalFunding,
+    oneTimeSetupCost,
+    initialCashSurplus,
+    annualInterestRatePct,
+    loanTenureMonths,
+    monthlyLoanEmi,
+    month1LoanInterest,
+    month1LoanPrincipal,
+    monthlyUnits,
+    netProductPricePerUnit,
+    netRecurringRevenueMonthly,
+    directCogsMonthly,
+    cogsRatePct,
+    salesCommissionRatePct,
+    payrollCogsMonthly,
+    adSpendMonthly,
+    payrollMarketingMonthly,
+    totalOpexMonthly,
+    payrollOpexMonthly,
+    depreciationMonthly,
+    taxRatePct,
+    ebitdaMonthly,
+    ebitMonthly,
+    netProfitMonthly,
+    monthlyLoanInterestAvg,
+  });
+
   // BUILD PER-SECTION CALCULATIONS
   const sectionResults: Record<string, SectionCalculationResult> = {};
-
   for (const section of model.sections) {
     sectionResults[section.id] = buildSectionCalculations(section, {
       equityCapital,
@@ -341,6 +613,8 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       totalFunding,
       oneTimeSetupCost,
       workingCapitalReserve,
+      unallocatedCashBuffer,
+      workingCapitalShortfall,
       totalManagedAssets: effectiveManagedAssets,
       initialCashSurplus,
       annualInterestRatePct,
@@ -348,9 +622,13 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       monthlyLoanEmi,
       monthlyLoanInterestAvg,
       monthlyLoanPrincipalAvg,
+      month1LoanInterest,
+      month1LoanPrincipal,
       totalLoanInterest,
       ticketPrice,
       monthlyUnits,
+      multiSkuRevenueMonthly,
+      multiSkuUnitsMonthly,
       grossProductRevenueMonthly,
       additionalRecurringRevenueMonthly,
       totalGrossRevenueMonthly,
@@ -360,10 +638,17 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       netRevenueAnnual,
       effectiveAov,
       customerLifespanMonths,
+      ordersPerCustomerPerMonth: assumptions.ordersPerCustomerPerMonth,
+      uniqueActiveCustomersMonthly,
+      maxMonthlyCapacityUnits: assumptions.maxMonthlyCapacityUnits,
+      capacityUtilizationPct,
+      multipleRevenuePriceWarning,
       directCogsMonthly,
       variableFeeCogsMonthly,
+      variableCogsMonthly,
       totalCogsMonthly,
       cogsPerUnit,
+      variableCostPerUnit,
       grossProfitMonthly,
       grossMarginPct,
       contributionMarginPerUnit,
@@ -389,6 +674,9 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       revenuePerEmployeeMonthly,
       breakEvenUnitsMonthly,
       breakEvenRevenueMonthly,
+      cashBreakEvenUnitsMonthly,
+      cashBreakEvenRevenueMonthly,
+      marginOfSafetyPct,
       ebitdaMonthly,
       ebitdaMarginPct,
       depreciationMonthly,
@@ -407,18 +695,22 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       roiAnnualPct,
       roicAnnualPct,
       paybackPeriodOnInvestmentMonths,
+      dscr: diligence.dscr,
+      fundingGap: diligence.fundingGap,
+      cashConversionCycleDays: diligence.cashConversionCycleDays,
       currencySymbol: model.currency.symbol,
     });
   }
 
   // FULL P&L WATERFALL STEPS
+  const sym = model.currency.symbol;
   const pnlWaterfall: CalculationStep[] = [
     {
       id: 'wf_gross_rev',
       label: 'Gross Revenue (Monthly)',
       keyword: 'Gross Revenue',
-      formula: 'Ticket Price × Monthly Units + Recurring Revenue',
-      expression: `${model.currency.symbol}${ticketPrice.toFixed(0)} × ${monthlyUnits} + ${model.currency.symbol}${additionalRecurringRevenueMonthly.toFixed(0)}`,
+      formula: 'Product/Offer Sales + Recurring Revenue',
+      expression: `${sym}${grossProductRevenueMonthly.toFixed(0)} + ${sym}${additionalRecurringRevenueMonthly.toFixed(0)}`,
       result: totalGrossRevenueMonthly,
       unit: 'currency',
       highlight: 'neutral',
@@ -429,7 +721,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'Less: Discounts & Refunds',
       keyword: 'Net Revenue',
       formula: 'Gross Revenue × Refund/Discount Rate %',
-      expression: `${model.currency.symbol}${totalGrossRevenueMonthly.toFixed(0)} × ${discountRefundRatePct.toFixed(1)}%`,
+      expression: `${sym}${totalGrossRevenueMonthly.toFixed(0)} × ${discountRefundRatePct.toFixed(1)}%`,
       result: -discountRefundAmountMonthly,
       unit: 'currency',
       highlight: discountRefundAmountMonthly > 0 ? 'negative' : 'neutral',
@@ -440,40 +732,51 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'Net Revenue (Monthly)',
       keyword: 'Net Revenue',
       formula: 'Gross Revenue − Discounts & Refunds',
-      expression: `${model.currency.symbol}${totalGrossRevenueMonthly.toFixed(0)} − ${model.currency.symbol}${discountRefundAmountMonthly.toFixed(0)}`,
+      expression: `${sym}${totalGrossRevenueMonthly.toFixed(0)} − ${sym}${discountRefundAmountMonthly.toFixed(0)}`,
       result: netRevenueMonthly,
       unit: 'currency',
       highlight: 'accent',
       explanation: 'Actual top-line revenue retained by the business.',
     },
     {
-      id: 'wf_cogs',
-      label: 'Less: Cost of Goods Sold (COGS)',
+      id: 'wf_var_cogs',
+      label: 'Less: Variable Direct COGS & Fees',
       keyword: 'COGS',
-      formula: 'Direct Unit/Material Costs + Payment Fees + Direct Delivery Payroll',
-      expression: `${model.currency.symbol}${directCogsMonthly.toFixed(0)} + ${model.currency.symbol}${variableFeeCogsMonthly.toFixed(0)} + ${model.currency.symbol}${payrollCogsMonthly.toFixed(0)}`,
-      result: -totalCogsMonthly,
+      formula: 'Direct Materials/Fulfillment + Payment/Platform Fees',
+      expression: `${sym}${directCogsMonthly.toFixed(0)} + ${sym}${variableFeeCogsMonthly.toFixed(0)}`,
+      result: -variableCogsMonthly,
       unit: 'currency',
       highlight: 'negative',
-      explanation: 'Direct variable costs and fulfillment payroll required to deliver orders.',
+      explanation: 'Strictly variable fulfillment costs that scale directly with orders.',
+    },
+    {
+      id: 'wf_deliv_payroll',
+      label: 'Less: Direct Delivery Payroll (COGS Dept)',
+      keyword: 'COGS',
+      formula: 'Kitchen / Engineering / Caretaker / Delivery Staff Payroll',
+      expression: `${sym}${payrollCogsMonthly.toFixed(0)}/mo fixed delivery team`,
+      result: -payrollCogsMonthly,
+      unit: 'currency',
+      highlight: payrollCogsMonthly > 0 ? 'negative' : 'neutral',
+      explanation: 'Full-time delivery/service team inside COGS (fixed during slow ramp months).',
     },
     {
       id: 'wf_gross_profit',
       label: 'Gross Profit',
       keyword: 'Gross Margin',
-      formula: 'Net Revenue − Total COGS',
-      expression: `${model.currency.symbol}${netRevenueMonthly.toFixed(0)} − ${model.currency.symbol}${totalCogsMonthly.toFixed(0)} (${grossMarginPct.toFixed(1)}%)`,
+      formula: 'Net Revenue − Variable COGS − Delivery Payroll',
+      expression: `${sym}${netRevenueMonthly.toFixed(0)} − ${sym}${totalCogsMonthly.toFixed(0)} (${grossMarginPct.toFixed(1)}%)`,
       result: grossProfitMonthly,
       unit: 'currency',
       highlight: grossProfitMonthly >= 0 ? 'positive' : 'negative',
-      explanation: `Gross Margin is ${grossMarginPct.toFixed(1)}%. Funds marketing, overheads, debt, and profit.`,
+      explanation: `Gross Margin is ${grossMarginPct.toFixed(1)}% (Variable Contribution Margin is ${contributionMarginPct.toFixed(1)}%).`,
     },
     {
       id: 'wf_marketing',
       label: 'Less: Marketing, Ads, Sales Commission & Growth Team',
       keyword: 'CAC',
       formula: 'Ad Spend + Sales Commissions + Sales/Marketing Payroll',
-      expression: `${model.currency.symbol}${adSpendMonthly.toFixed(0)} + ${model.currency.symbol}${salesCommissionMonthly.toFixed(0)} + ${model.currency.symbol}${payrollMarketingMonthly.toFixed(0)}`,
+      expression: `${sym}${adSpendMonthly.toFixed(0)} + ${sym}${salesCommissionMonthly.toFixed(0)} + ${sym}${payrollMarketingMonthly.toFixed(0)}`,
       result: -totalMarketingMonthly,
       unit: 'currency',
       highlight: 'negative',
@@ -484,18 +787,18 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'Less: Operating Expenses (OpEx)',
       keyword: 'OpEx',
       formula: 'OpEx Employee Payroll + Rent, SaaS, Admin & Custom Overheads',
-      expression: `${model.currency.symbol}${payrollOpexMonthly.toFixed(0)} payroll + ${model.currency.symbol}${opexFieldsMonthly.toFixed(0)} overhead`,
+      expression: `${sym}${payrollOpexMonthly.toFixed(0)} payroll + ${sym}${opexFieldsMonthly.toFixed(0)} overhead`,
       result: -totalOpexMonthly,
       unit: 'currency',
       highlight: 'negative',
-      explanation: 'Ongoing payroll and overhead needed to keep the business running.',
+      explanation: 'Ongoing payroll and fixed overhead needed to keep the business running.',
     },
     {
       id: 'wf_ebitda',
       label: 'EBITDA (Operating Cash Earnings)',
       keyword: 'EBITDA',
       formula: 'Gross Profit − Marketing & Ads − OpEx',
-      expression: `${model.currency.symbol}${grossProfitMonthly.toFixed(0)} − ${model.currency.symbol}${totalMarketingMonthly.toFixed(0)} − ${model.currency.symbol}${totalOpexMonthly.toFixed(0)}`,
+      expression: `${sym}${grossProfitMonthly.toFixed(0)} − ${sym}${totalMarketingMonthly.toFixed(0)} − ${sym}${totalOpexMonthly.toFixed(0)}`,
       result: ebitdaMonthly,
       unit: 'currency',
       highlight: ebitdaMonthly >= 0 ? 'positive' : 'negative',
@@ -506,7 +809,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'Less: Depreciation & Amortization (D&A)',
       keyword: 'EBIT',
       formula: 'One-Time CapEx ÷ Useful Life Months + Manual D&A',
-      expression: `${model.currency.symbol}${autoDepMonthly.toFixed(0)} + ${model.currency.symbol}${depManualMonthly.toFixed(0)}`,
+      expression: `${sym}${autoDepMonthly.toFixed(0)} + ${sym}${depManualMonthly.toFixed(0)}`,
       result: -depreciationMonthly,
       unit: 'currency',
       highlight: 'neutral',
@@ -517,7 +820,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'EBIT (Operating Profit)',
       keyword: 'EBIT',
       formula: 'EBITDA − Depreciation & Amortization',
-      expression: `${model.currency.symbol}${ebitdaMonthly.toFixed(0)} − ${model.currency.symbol}${depreciationMonthly.toFixed(0)}`,
+      expression: `${sym}${ebitdaMonthly.toFixed(0)} − ${sym}${depreciationMonthly.toFixed(0)}`,
       result: ebitMonthly,
       unit: 'currency',
       highlight: ebitMonthly >= 0 ? 'positive' : 'negative',
@@ -525,21 +828,24 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     },
     {
       id: 'wf_interest',
-      label: 'Less: Loan Interest Expense',
+      label: 'Less: Loan Interest Expense (Avg / Mo)',
       keyword: 'EMI / Debt Service',
       formula: 'Total Loan Interest ÷ Tenure Months',
-      expression: `${model.currency.symbol}${totalLoanInterest.toFixed(0)} ÷ ${loanTenureMonths || 1} mo`,
+      expression:
+        loanPrincipal > 0
+          ? `${sym}${totalLoanInterest.toFixed(0)} ÷ ${loanTenureMonths || 1} mo (M1 exact: ${sym}${month1LoanInterest.toFixed(0)})`
+          : `${sym}0`,
       result: -monthlyLoanInterestAvg,
       unit: 'currency',
       highlight: monthlyLoanInterestAvg > 0 ? 'negative' : 'neutral',
-      explanation: 'Financing cost of debt capital.',
+      explanation: 'Financing cost of debt capital (reducing-balance Month 1 interest shown for tax accuracy).',
     },
     {
       id: 'wf_tax',
       label: 'Less: Corporate Income Tax',
       keyword: 'Net Profit',
       formula: 'Max(0, EBT) × Tax Rate %',
-      expression: `${model.currency.symbol}${Math.max(0, ebtMonthly).toFixed(0)} × ${taxRatePct.toFixed(1)}%`,
+      expression: `${sym}${Math.max(0, ebtMonthly).toFixed(0)} × ${taxRatePct.toFixed(1)}%`,
       result: -taxMonthly,
       unit: 'currency',
       highlight: taxMonthly > 0 ? 'negative' : 'neutral',
@@ -550,7 +856,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'Net Profit (Bottom Line)',
       keyword: 'Net Profit',
       formula: 'EBIT − Interest − Taxes',
-      expression: `${model.currency.symbol}${ebitMonthly.toFixed(0)} − ${model.currency.symbol}${monthlyLoanInterestAvg.toFixed(0)} − ${model.currency.symbol}${taxMonthly.toFixed(0)}`,
+      expression: `${sym}${ebitMonthly.toFixed(0)} − ${sym}${monthlyLoanInterestAvg.toFixed(0)} − ${sym}${taxMonthly.toFixed(0)}`,
       result: netProfitMonthly,
       unit: 'currency',
       highlight: netProfitMonthly >= 0 ? 'positive' : 'negative',
@@ -561,33 +867,50 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       label: 'Free Cash Flow (After Debt Principal)',
       keyword: 'Free Cash Flow',
       formula: 'Net Profit + D&A (non-cash) − Monthly Loan Principal',
-      expression: `${model.currency.symbol}${netProfitMonthly.toFixed(0)} + ${model.currency.symbol}${depreciationMonthly.toFixed(0)} − ${model.currency.symbol}${monthlyLoanPrincipalAvg.toFixed(0)}`,
+      expression: `${sym}${netProfitMonthly.toFixed(0)} + ${sym}${depreciationMonthly.toFixed(0)} − ${sym}${monthlyLoanPrincipalAvg.toFixed(0)}`,
       result: freeCashFlowAfterDebtMonthly,
       unit: 'currency',
       highlight: freeCashFlowAfterDebtMonthly >= 0 ? 'positive' : 'negative',
-      explanation: 'True monthly spendable cash surplus available for reserve building, owner payout, or reinvestment.',
+      explanation:
+        diligence.dscr !== null
+          ? `True monthly cash surplus after loan principal. DSCR = ${diligence.dscr.toFixed(2)}x.`
+          : 'True monthly spendable cash surplus available for reserve building, owner payout, or reinvestment.',
     },
   ];
 
-  // SCALE & REINVESTMENT EVALUATION
+  // 10. SCALE & REINVESTMENT EVALUATION (No double-counted commissions, after-tax shield, capacity cap)
   const scaleEvaluation = evaluateScalePotential(model, {
     netRevenueMonthly,
+    netRevenueAnnual,
+    netProductPricePerUnit,
+    netRecurringRevenueMonthly,
+    directCogsMonthly,
+    variableCogsMonthly,
+    payrollCogsMonthly,
     totalCogsMonthly,
+    adSpendMonthly,
+    payrollMarketingMonthly,
+    salesCommissionMonthly,
     totalMarketingMonthly,
     totalOpexMonthly,
     monthlyLoanEmi,
     monthlyLoanPrincipalAvg,
     monthlyLoanInterestAvg,
+    annualInterestRatePct,
+    loanTenureMonths,
     depreciationMonthly,
     freeCashFlowAfterDebtMonthly,
     initialCashSurplus,
-    workingCapitalReserve,
     grossMarginPct,
     effectiveAov,
+    variableCostPerUnit,
     cogsPerUnit,
+    cogsRatePct,
     salesCommissionRatePct,
     taxRatePct,
     monthlyUnits,
+    ordersPerCustomerPerMonth: assumptions.ordersPerCustomerPerMonth,
+    maxMonthlyCapacityUnits: assumptions.maxMonthlyCapacityUnits,
     paidCac,
     blendedCac,
     ltvToCacRatio,
@@ -605,6 +928,8 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     workingCapitalReserve,
     totalManagedAssets: effectiveManagedAssets,
     initialCashSurplus,
+    unallocatedCashBuffer,
+    workingCapitalShortfall,
     annualInterestRatePct,
     loanTenureMonths,
     monthlyLoanEmi,
@@ -613,6 +938,11 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     totalLoanInterest,
     ticketPrice,
     monthlyUnits,
+    multiSkuRevenueMonthly,
+    multiSkuUnitsMonthly,
+    multiSkuCogsMonthly,
+    ordersPerCustomerPerMonth: assumptions.ordersPerCustomerPerMonth,
+    uniqueActiveCustomersMonthly,
     grossProductRevenueMonthly,
     additionalRecurringRevenueMonthly,
     totalGrossRevenueMonthly,
@@ -627,11 +957,13 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     totalCogsMonthly,
     totalCogsAnnual,
     cogsPerUnit,
+    variableCostPerUnit,
     grossProfitMonthly,
     grossProfitAnnual,
     grossMarginPct,
     contributionMarginPerUnit,
     contributionMarginPct,
+    multipleRevenuePriceWarning,
     adSpendMonthly,
     otherMarketingMonthly,
     salesCommissionMonthly,
@@ -675,6 +1007,10 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     runwayMonths,
     breakEvenUnitsMonthly,
     breakEvenRevenueMonthly,
+    cashBreakEvenUnitsMonthly,
+    cashBreakEvenRevenueMonthly,
+    marginOfSafetyPct,
+    capacityUtilizationPct,
     paybackPeriodOnInvestmentMonths,
     assetTurnoverAnnual,
     roamPct,
@@ -683,6 +1019,254 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     sectionResults,
     pnlWaterfall,
     scaleEvaluation,
+    diligence,
+  };
+}
+
+function evaluateDiligence36m(p: {
+  assumptions: DiligenceAssumptions;
+  equityCapital: number;
+  loanPrincipal: number;
+  totalFunding: number;
+  oneTimeSetupCost: number;
+  initialCashSurplus: number;
+  annualInterestRatePct: number;
+  loanTenureMonths: number;
+  monthlyLoanEmi: number;
+  month1LoanInterest: number;
+  month1LoanPrincipal: number;
+  monthlyUnits: number;
+  netProductPricePerUnit: number;
+  netRecurringRevenueMonthly: number;
+  directCogsMonthly: number;
+  cogsRatePct: number;
+  salesCommissionRatePct: number;
+  payrollCogsMonthly: number;
+  adSpendMonthly: number;
+  payrollMarketingMonthly: number;
+  totalOpexMonthly: number;
+  payrollOpexMonthly: number;
+  depreciationMonthly: number;
+  taxRatePct: number;
+  ebitdaMonthly: number;
+  ebitMonthly: number;
+  netProfitMonthly: number;
+  monthlyLoanInterestAvg: number;
+}): DiligenceSummary {
+  const { assumptions } = p;
+  const rMonthDebt = p.annualInterestRatePct / 100 / 12;
+
+  const cashConversionCycleDays =
+    assumptions.arDays + assumptions.inventoryDays - assumptions.apDays;
+
+  const steadyVariableCogsAndOpex =
+    p.directCogsMonthly +
+    (p.netProductPricePerUnit * p.monthlyUnits + p.netRecurringRevenueMonthly) *
+      (p.cogsRatePct / 100);
+  const steadyNetRev =
+    p.netProductPricePerUnit * p.monthlyUnits + p.netRecurringRevenueMonthly;
+  const steadyAr = steadyNetRev * (assumptions.arDays / 30);
+  const steadyInv = steadyVariableCogsAndOpex * (assumptions.inventoryDays / 30);
+  const steadyAp =
+    (steadyVariableCogsAndOpex + Math.max(0, p.totalOpexMonthly - p.payrollOpexMonthly)) *
+    (assumptions.apDays / 30);
+  const steadyStateWorkingCapitalTieUp = steadyAr + steadyInv - steadyAp;
+
+  // Simulate 36 months with startup ramp, reducing-balance EMI, working capital deltas, and tax loss carry-forward
+  const schedule: DiligenceMonthRow[] = [];
+  let remainingDebt = p.loanPrincipal;
+  let lossCarryForward = 0;
+  let prevWc = 0;
+  let cashFromZeroFunding = -p.oneTimeSetupCost;
+  let endingCash = p.initialCashSurplus;
+  let minZeroFundedCash = cashFromZeroFunding;
+  let valleyOfDeathMonth: number | null = p.initialCashSurplus < 0 ? 0 : null;
+  let cashFlowPositiveMonth: number | null = null;
+  let equityPaybackMonth36: number | null = p.equityCapital <= 0 ? 0 : null;
+  let cumulativeEquityCash = -p.equityCapital;
+  const equityCashFlows: number[] = [-p.equityCapital];
+
+  for (let m = 1; m <= 36; m++) {
+    let rampPct = 1;
+    if (assumptions.rampUpMonths > 0 && m <= assumptions.rampUpMonths) {
+      const start = assumptions.startingVolumePct / 100;
+      if (assumptions.rampUpMonths === 1) {
+        rampPct = start;
+      } else {
+        rampPct = start + (1 - start) * ((m - 1) / assumptions.rampUpMonths);
+      }
+    }
+
+    const rawUnits = p.monthlyUnits * rampPct;
+    const unitsSold =
+      assumptions.maxMonthlyCapacityUnits > 0
+        ? Math.min(rawUnits, assumptions.maxMonthlyCapacityUnits)
+        : rawUnits;
+    const unitRatio = p.monthlyUnits > 0 ? unitsSold / p.monthlyUnits : rampPct;
+
+    const netRevenue =
+      unitsSold * p.netProductPricePerUnit + p.netRecurringRevenueMonthly * unitRatio;
+
+    const varCogs =
+      p.directCogsMonthly * unitRatio + netRevenue * (p.cogsRatePct / 100);
+    const cogs = varCogs + p.payrollCogsMonthly;
+
+    const commission = netRevenue * (p.salesCommissionRatePct / 100);
+    const marketing = p.adSpendMonthly + p.payrollMarketingMonthly + commission;
+    const opex = p.totalOpexMonthly;
+
+    const ebitda = netRevenue - cogs - marketing - opex;
+    const ebit = ebitda - p.depreciationMonthly;
+
+    // Exact reducing-balance debt schedule
+    let loanInterest = 0;
+    let loanPrincipal = 0;
+    if (remainingDebt > 0.01 && p.loanTenureMonths > 0 && m <= p.loanTenureMonths) {
+      loanInterest = remainingDebt * rMonthDebt;
+      loanPrincipal = Math.min(
+        remainingDebt,
+        Math.max(0, p.monthlyLoanEmi - loanInterest)
+      );
+      remainingDebt = Math.max(0, remainingDebt - loanPrincipal);
+    }
+
+    const ebt = ebit - loanInterest;
+    let taxPaid = 0;
+    if (ebt < 0) {
+      lossCarryForward += Math.abs(ebt);
+    } else {
+      const taxable = Math.max(0, ebt - lossCarryForward);
+      lossCarryForward = Math.max(0, lossCarryForward - ebt);
+      taxPaid = taxable * (p.taxRatePct / 100);
+    }
+
+    const netProfit = ebt - taxPaid;
+
+    // Working capital cash cycle delta
+    const ar = netRevenue * (assumptions.arDays / 30);
+    const inv = varCogs * (assumptions.inventoryDays / 30);
+    const ap =
+      (varCogs + Math.max(0, opex - p.payrollOpexMonthly)) *
+      (assumptions.apDays / 30);
+    const netWc = ar + inv - ap;
+    const workingCapitalChange = netWc - prevWc;
+    prevWc = netWc;
+
+    const operatingCashFlow =
+      netProfit + p.depreciationMonthly - workingCapitalChange;
+    const freeCashFlowAfterDebt = operatingCashFlow - loanPrincipal;
+
+    endingCash += freeCashFlowAfterDebt;
+    cashFromZeroFunding += freeCashFlowAfterDebt;
+
+    if (cashFromZeroFunding < minZeroFundedCash) {
+      minZeroFundedCash = cashFromZeroFunding;
+      valleyOfDeathMonth = m;
+    }
+    if (cashFlowPositiveMonth === null && freeCashFlowAfterDebt > 0) {
+      cashFlowPositiveMonth = m;
+    }
+
+    cumulativeEquityCash += freeCashFlowAfterDebt;
+    if (equityPaybackMonth36 === null && cumulativeEquityCash >= 0) {
+      equityPaybackMonth36 = m;
+    }
+    equityCashFlows.push(freeCashFlowAfterDebt);
+
+    const emiActual = loanInterest + loanPrincipal;
+    const dscrMonthly =
+      emiActual > 0
+        ? Math.max(0, (ebitda - taxPaid - workingCapitalChange) / emiActual)
+        : null;
+
+    schedule.push({
+      month: m,
+      rampPct: rampPct * 100,
+      unitsSold,
+      netRevenue,
+      cogs,
+      marketing,
+      opex,
+      ebitda,
+      depreciation: p.depreciationMonthly,
+      ebit,
+      loanInterest,
+      loanPrincipal,
+      lossCarryForwardRemaining: lossCarryForward,
+      taxPaid,
+      netProfit,
+      workingCapitalChange,
+      operatingCashFlow,
+      freeCashFlowAfterDebt,
+      endingCashBalance: endingCash,
+      endingLoanBalance: remainingDebt,
+      dscrMonthly,
+    });
+  }
+
+  const peakTotalCapitalRequired = Math.max(0, -minZeroFundedCash);
+  const fundingGap = Math.max(0, peakTotalCapitalRequired - p.totalFunding);
+  const minActualEndingCash = Math.min(
+    p.initialCashSurplus,
+    ...schedule.map((r) => r.endingCashBalance)
+  );
+  const peakCashDeficit = minActualEndingCash < 0 ? Math.abs(minActualEndingCash) : 0;
+
+  // Steady-state DSCR & Interest Coverage
+  const dscr =
+    p.monthlyLoanEmi > 0
+      ? Math.max(
+          0,
+          (p.netProfitMonthly + p.depreciationMonthly + p.monthlyLoanInterestAvg) /
+            p.monthlyLoanEmi
+        )
+      : null;
+
+  const interestCoverage =
+    p.month1LoanInterest > 0
+      ? p.ebitMonthly / p.month1LoanInterest
+      : p.monthlyLoanInterestAvg > 0
+      ? p.ebitMonthly / p.monthlyLoanInterestAvg
+      : null;
+
+  let bankabilityVerdict: DiligenceSummary['bankabilityVerdict'] = 'Debt-Free';
+  if (p.loanPrincipal > 0 && dscr !== null) {
+    if (dscr >= 1.5 && fundingGap <= 0) {
+      bankabilityVerdict = 'Bankable';
+    } else if (dscr >= 1.15) {
+      bankabilityVerdict = 'Borderline';
+    } else {
+      bankabilityVerdict = 'Unbankable';
+    }
+  }
+
+  const rMonthlyDiscount =
+    Math.pow(1 + assumptions.discountRateAnnualPct / 100, 1 / 12) - 1;
+  const npv36m = equityCashFlows.reduce(
+    (acc, cf, t) => acc + cf / Math.pow(1 + rMonthlyDiscount, t),
+    0
+  );
+  const irrAnnualPct = solveMonthlyIrrPctAnnualized(equityCashFlows);
+
+  return {
+    archetype: assumptions.archetype,
+    assumptions,
+    dscr,
+    interestCoverage,
+    month1LoanInterest: p.month1LoanInterest,
+    month1LoanPrincipal: p.month1LoanPrincipal,
+    cashConversionCycleDays,
+    steadyStateWorkingCapitalTieUp,
+    peakCashDeficit,
+    peakTotalCapitalRequired,
+    fundingGap,
+    valleyOfDeathMonth: peakTotalCapitalRequired > 0 ? valleyOfDeathMonth : null,
+    cashFlowPositiveMonth,
+    equityPaybackMonth36,
+    npv36m,
+    irrAnnualPct,
+    bankabilityVerdict,
+    diligenceSchedule36m: schedule,
   };
 }
 
@@ -690,22 +1274,36 @@ function evaluateScalePotential(
   model: BusinessModel,
   m: {
     netRevenueMonthly: number;
+    netRevenueAnnual: number;
+    netProductPricePerUnit: number;
+    netRecurringRevenueMonthly: number;
+    directCogsMonthly: number;
+    variableCogsMonthly: number;
+    payrollCogsMonthly: number;
     totalCogsMonthly: number;
+    adSpendMonthly: number;
+    payrollMarketingMonthly: number;
+    salesCommissionMonthly: number;
     totalMarketingMonthly: number;
     totalOpexMonthly: number;
     monthlyLoanEmi: number;
     monthlyLoanPrincipalAvg: number;
     monthlyLoanInterestAvg: number;
+    annualInterestRatePct: number;
+    loanTenureMonths: number;
     depreciationMonthly: number;
     freeCashFlowAfterDebtMonthly: number;
     initialCashSurplus: number;
-    workingCapitalReserve: number;
     grossMarginPct: number;
     effectiveAov: number;
+    variableCostPerUnit: number;
     cogsPerUnit: number;
+    cogsRatePct: number;
     salesCommissionRatePct: number;
     taxRatePct: number;
     monthlyUnits: number;
+    ordersPerCustomerPerMonth: number;
+    maxMonthlyCapacityUnits: number;
     paidCac: number;
     blendedCac: number;
     ltvToCacRatio: number;
@@ -720,7 +1318,8 @@ function evaluateScalePotential(
   const monthlyOperatingOutflow =
     m.totalCogsMonthly + m.totalMarketingMonthly + m.totalOpexMonthly + m.monthlyLoanEmi;
   const requiredSafetyReserve = cfg.minCashReserveMonths * monthlyOperatingOutflow;
-  const currentInitialReserve = Math.max(0, m.initialCashSurplus + m.workingCapitalReserve);
+  // Use liquid post-CapEx cash reserve without double counting workingCapitalReserve
+  const currentInitialReserve = Math.max(0, m.initialCashSurplus);
   const reserveGap = Math.max(0, requiredSafetyReserve - currentInitialReserve);
 
   const monthsToBuildSafetyReserve =
@@ -748,7 +1347,7 @@ function evaluateScalePotential(
         0
       )}/month. Reinvesting right now is not self-funded — it would increase cash burn.`
     );
-    if (m.grossMarginPct < 40) {
+    if (m.grossMarginPct < 35) {
       readinessExplanation.push(
         `Gross Margin is ${m.grossMarginPct.toFixed(
           1
@@ -782,26 +1381,24 @@ function evaluateScalePotential(
     );
     if (reserveGap === 0) {
       readinessExplanation.push(
-        `Your cash buffer (${sym}${currentInitialReserve.toFixed(
+        `Your Day-1 post-setup cash (${sym}${currentInitialReserve.toFixed(
           0
-        )}) already exceeds your ${cfg.minCashReserveMonths}-month safety threshold (${sym}${requiredSafetyReserve.toFixed(
+        )}) exceeds your ${cfg.minCashReserveMonths}-month safety threshold (${sym}${requiredSafetyReserve.toFixed(
           0
-        )}), so reinvestment can begin immediately.`
+        )}), so compounding can begin immediately.`
       );
     } else {
       readinessExplanation.push(
-        `You only need ~${monthsToBuildSafetyReserve.toFixed(
+        `You need ~${monthsToBuildSafetyReserve.toFixed(
           1
-        )} months of surplus to reach your ${cfg.minCashReserveMonths}-month safety reserve (${sym}${requiredSafetyReserve.toFixed(
+        )} months of surplus to fund your ${cfg.minCashReserveMonths}-month safety reserve (${sym}${requiredSafetyReserve.toFixed(
           0
-        )}), after which compounding starts.`
+        )}) before scaling.`
       );
     }
-    if (effectiveAcquisitionCac > 0) {
+    if (m.maxMonthlyCapacityUnits > 0) {
       readinessExplanation.push(
-        `With LTV:CAC at ${m.ltvToCacRatio.toFixed(2)}x and Gross Margin at ${m.grossMarginPct.toFixed(
-          1
-        )}%, every ${sym}1 reinvested in acquisition generates high-margin compounding returns.`
+        `Growth is capped at ${m.maxMonthlyCapacityUnits} monthly units (physical/team capacity ceiling) until you expand assets or staff.`
       );
     }
   } else {
@@ -846,7 +1443,7 @@ function evaluateScalePotential(
   const incrementalCustomersPerMonth =
     effectiveAcquisitionCac > 0 ? growthAdsBudget / effectiveAcquisitionCac : 0;
   const incrementalMonthlyRevenuePerCycle =
-    incrementalCustomersPerMonth * m.effectiveAov;
+    incrementalCustomersPerMonth * m.ordersPerCustomerPerMonth * m.netProductPricePerUnit;
 
   // Simulate N months (baseline vs profit-reinvested compounding)
   const months = Math.min(36, Math.max(6, cfg.projectionMonths || 24));
@@ -855,64 +1452,103 @@ function evaluateScalePotential(
   let cumulativeCashReserve = currentInitialReserve;
   let remainingDebt = m.loanPrincipal;
   let totalProductInvested = 0;
-  const activeCohorts: { remainingMonths: number; units: number }[] = [];
+  let lossCarryForward = 0;
+  const monthlyDebtRate = m.annualInterestRatePct / 100 / 12;
+
+  // Baseline marketing EXCLUDES commissions so commissions are never double-counted
+  const baselineFixedMarketing = m.adSpendMonthly + m.payrollMarketingMonthly;
+  const baselineDirectUnitCost = safeDiv(m.directCogsMonthly, m.monthlyUnits, 0);
+
+  // Active incremental customer cohorts decay smoothly by geometric retention
+  const retentionRatePerMonth =
+    m.customerLifespanMonths > 1 ? 1 - 1 / m.customerLifespanMonths : 0;
+  let activeIncrementalCustomers = 0;
   let projectedCumulativeProfitGain = 0;
+  let pendingGrowthSpendNextMonth = 0;
 
   for (let month = 1; month <= months; month++) {
-    // Active incremental units from prior reinvested cohorts
-    let activeIncrementalUnits = 0;
-    for (let i = activeCohorts.length - 1; i >= 0; i--) {
-      if (activeCohorts[i].remainingMonths > 0) {
-        activeIncrementalUnits += activeCohorts[i].units;
-        activeCohorts[i].remainingMonths -= 1;
-      } else {
-        activeCohorts.splice(i, 1);
-      }
-    }
+    // Carry forward retained customers from prior cohorts (smooth decay instead of cliff)
+    activeIncrementalCustomers = activeIncrementalCustomers * retentionRatePerMonth;
+    const incrementalUnits = activeIncrementalCustomers * m.ordersPerCustomerPerMonth;
 
-    const totalUnitsThisMonth = m.monthlyUnits + activeIncrementalUnits;
+    const uncappedUnits = m.monthlyUnits + incrementalUnits;
+    const totalUnitsThisMonth =
+      m.maxMonthlyCapacityUnits > 0
+        ? Math.min(uncappedUnits, m.maxMonthlyCapacityUnits)
+        : uncappedUnits;
+
     const scaleFactor =
       m.monthlyUnits > 0 ? totalUnitsThisMonth / m.monthlyUnits : 1;
 
-    // Economies of scale reduce unit COGS slightly as scaleFactor grows
+    // Smooth economies of scale + continuous product/ops efficiency curve (capped at 18%)
+    const productEfficiencyGain =
+      m.netRevenueAnnual > 0
+        ? Math.min(0.05, (totalProductInvested / m.netRevenueAnnual) * 0.12)
+        : 0;
     const cogsImprovement = Math.min(
-      0.2,
-      Math.max(0, (scaleFactor - 1) * (cfg.economiesOfScalePct / 100) + (totalProductInvested > 0 ? 0.01 : 0))
+      0.18,
+      Math.max(0, (scaleFactor - 1) * (cfg.economiesOfScalePct / 100) + productEfficiencyGain)
     );
-    const effectiveUnitCogs = m.cogsPerUnit * (1 - cogsImprovement);
+    const effectiveDirectUnitCost = baselineDirectUnitCost * (1 - cogsImprovement);
 
-    // Semi-stepped OpEx: OpEx grows gently (20% elasticity) with scale so operating leverage is realistic
-    const scaledOpex = m.totalOpexMonthly * (1 + Math.max(0, scaleFactor - 1) * 0.2);
+    // Step-up delivery labor as volume scales (65% elasticity above baseline so growth isn't free!)
+    const scaledDeliveryPayroll =
+      m.payrollCogsMonthly * (1 + Math.max(0, scaleFactor - 1) * 0.65);
+    // Semi-stepped OpEx: OpEx grows gently (25% elasticity)
+    const scaledOpex =
+      m.totalOpexMonthly * (1 + Math.max(0, scaleFactor - 1) * 0.25);
 
-    const scaledRevenue = totalUnitsThisMonth * m.effectiveAov;
-    const scaledCogs =
-      totalUnitsThisMonth * effectiveUnitCogs +
-      scaledRevenue * (m.salesCommissionRatePct / 100);
+    const scaledRevenue =
+      totalUnitsThisMonth * m.netProductPricePerUnit + m.netRecurringRevenueMonthly;
+
+    const scaledVarCogs =
+      totalUnitsThisMonth * effectiveDirectUnitCost +
+      scaledRevenue * (m.cogsRatePct / 100);
+    const scaledCogs = scaledVarCogs + scaledDeliveryPayroll;
+
     const scaledGrossProfit = scaledRevenue - scaledCogs;
-    const scaledEbitda =
-      scaledGrossProfit - m.totalMarketingMonthly - scaledOpex;
+    const scaledCommissions = scaledRevenue * (m.salesCommissionRatePct / 100);
+    // Deduct reinvested growth ads as pre-tax marketing spend (fixes after-tax shield bug!)
+    const thisMonthMarketing =
+      baselineFixedMarketing + scaledCommissions + pendingGrowthSpendNextMonth;
+
+    const scaledEbitda = scaledGrossProfit - thisMonthMarketing - scaledOpex;
     const scaledEbit = scaledEbitda - m.depreciationMonthly;
 
-    const currentInterest =
-      remainingDebt > 0 ? m.monthlyLoanInterestAvg * Math.min(1, remainingDebt / Math.max(1, m.loanPrincipal)) : 0;
+    let currentInterest = 0;
+    let principalDue = 0;
+    if (remainingDebt > 0.01 && m.loanTenureMonths > 0 && month <= m.loanTenureMonths) {
+      currentInterest = remainingDebt * monthlyDebtRate;
+      principalDue = Math.min(
+        remainingDebt,
+        Math.max(0, m.monthlyLoanEmi - currentInterest)
+      );
+      remainingDebt = Math.max(0, remainingDebt - principalDue);
+    }
+
     const scaledEbt = scaledEbit - currentInterest;
-    const scaledTax = scaledEbt > 0 ? scaledEbt * (m.taxRatePct / 100) : 0;
+    let scaledTax = 0;
+    if (scaledEbt < 0) {
+      lossCarryForward += Math.abs(scaledEbt);
+    } else {
+      const taxable = Math.max(0, scaledEbt - lossCarryForward);
+      lossCarryForward = Math.max(0, lossCarryForward - scaledEbt);
+      scaledTax = taxable * (m.taxRatePct / 100);
+    }
     const scaledNetProfit = scaledEbt - scaledTax;
 
-    const principalDue =
-      remainingDebt > 0 ? Math.min(remainingDebt, m.monthlyLoanPrincipalAvg) : 0;
-    const monthCashFlow =
-      scaledNetProfit + m.depreciationMonthly - principalDue;
-    remainingDebt = Math.max(0, remainingDebt - principalDue);
+    const monthCashFlow = scaledNetProfit + m.depreciationMonthly - principalDue;
 
-    // Decide how much of this month's surplus gets reinvested vs held in cash reserve
     let reinvestedCapital = 0;
     let newPaidCustomersFromReinvest = 0;
+    pendingGrowthSpendNextMonth = 0;
 
-    // Effective CAC grows modestly with scale (diminishing ad returns)
     const effectiveCacThisMonth =
       effectiveAcquisitionCac *
       (1 + Math.max(0, scaleFactor - 1) * (cfg.cacInflationPct / 100));
+
+    const atCapacityCeiling =
+      m.maxMonthlyCapacityUnits > 0 && totalUnitsThisMonth >= m.maxMonthlyCapacityUnits;
 
     if (monthCashFlow > 0) {
       if (cumulativeCashReserve < requiredSafetyReserve) {
@@ -920,12 +1556,12 @@ function evaluateScalePotential(
         const toReserve = Math.min(needed, monthCashFlow);
         cumulativeCashReserve += toReserve;
         const excessAfterReserve = monthCashFlow - toReserve;
-        if (excessAfterReserve > 0 && hasMarginalUnitEconomics) {
+        if (excessAfterReserve > 0 && hasMarginalUnitEconomics && !atCapacityCeiling) {
           reinvestedCapital =
             excessAfterReserve * (cfg.reinvestPercentOfSurplus / 100);
           cumulativeCashReserve += excessAfterReserve - reinvestedCapital;
         }
-      } else if (hasMarginalUnitEconomics) {
+      } else if (hasMarginalUnitEconomics && !atCapacityCeiling) {
         reinvestedCapital = monthCashFlow * (cfg.reinvestPercentOfSurplus / 100);
         cumulativeCashReserve += monthCashFlow - reinvestedCapital;
       } else {
@@ -949,10 +1585,8 @@ function evaluateScalePotential(
 
       if (effectiveCacThisMonth > 0 && monthGrowthBudget > 0) {
         newPaidCustomersFromReinvest = monthGrowthBudget / effectiveCacThisMonth;
-        activeCohorts.push({
-          remainingMonths: Math.max(1, Math.round(m.customerLifespanMonths)),
-          units: newPaidCustomersFromReinvest,
-        });
+        activeIncrementalCustomers += newPaidCustomersFromReinvest;
+        pendingGrowthSpendNextMonth = monthGrowthBudget;
       }
     }
 
@@ -1022,26 +1656,33 @@ function buildSectionCalculations(
       },
       {
         id: 'cap_surplus',
-        label: 'Day-1 Cash Buffer After One-Time Setup',
+        label: 'Day-1 Cash Remaining After Setup CapEx',
         formula: 'Total Capital − One-Time Setup / CapEx',
         expression: `${sym}${ctx.totalFunding.toFixed(0)} − ${sym}${ctx.oneTimeSetupCost.toFixed(0)}`,
         result: ctx.initialCashSurplus,
         unit: 'currency',
         highlight: ctx.initialCashSurplus >= 0 ? 'positive' : 'negative',
-        explanation: 'Remaining cash available on Day 1 after paying one-time setup expenses.',
+        explanation:
+          ctx.workingCapitalReserve > 0
+            ? `Includes ${sym}${ctx.workingCapitalReserve.toFixed(0)} earmarked for stock/deposits (${sym}${ctx.unallocatedCashBuffer.toFixed(0)} unallocated float).`
+            : 'Remaining liquid cash on Day 1 after paying one-time setup expenses.',
       },
       {
         id: 'cap_emi',
-        label: 'Monthly Loan Payment (EMI)',
-        keyword: 'EMI / Debt Service',
+        label: 'Monthly Loan Payment (EMI) & DSCR',
+        keyword: 'DSCR',
         formula: 'Amortized Monthly Principal + Interest over Tenure',
-        expression: `${sym}${ctx.loanPrincipal.toFixed(0)} @ ${ctx.annualInterestRatePct}% for ${ctx.loanTenureMonths} mo`,
+        expression:
+          ctx.loanPrincipal > 0
+            ? `${sym}${ctx.loanPrincipal.toFixed(0)} @ ${ctx.annualInterestRatePct}% · M1 Int: ${sym}${ctx.month1LoanInterest.toFixed(0)}`
+            : 'Debt-free model',
         result: ctx.monthlyLoanEmi,
         unit: 'currency',
-        highlight: ctx.monthlyLoanEmi > 0 ? 'neutral' : 'neutral',
-        explanation: `Includes ~${sym}${ctx.monthlyLoanInterestAvg.toFixed(
-          0
-        )}/mo interest and ~${sym}${ctx.monthlyLoanPrincipalAvg.toFixed(0)}/mo principal.`,
+        highlight: 'neutral',
+        explanation:
+          ctx.dscr !== null
+            ? `DSCR = ${ctx.dscr.toFixed(2)}x (Banks want ≥ 1.50x) | M1 Interest: ${sym}${ctx.month1LoanInterest.toFixed(0)}, Principal: ${sym}${ctx.month1LoanPrincipal.toFixed(0)}.`
+            : 'No debt servicing burden — 100% equity funded.',
       },
       {
         id: 'cap_assets',
@@ -1052,15 +1693,27 @@ function buildSectionCalculations(
         result: ctx.totalManagedAssets,
         unit: 'currency',
         highlight: 'neutral',
-        explanation: 'Asset base used in the Return on Assets Managed (ROAM) efficiency ratio.',
+        explanation: `Cash Conversion Cycle: ${ctx.cashConversionCycleDays} days | Asset base for ROAM.`,
       }
     );
 
     if (ctx.initialCashSurplus < 0) {
       warnings.push(
-        `Funding shortfall of ${sym}${Math.abs(ctx.initialCashSurplus).toFixed(
-          0
-        )}: One-time setup exceeds Equity + Loan.`
+        `Day-1 Funding Shortfall of ${sym}${Math.abs(ctx.initialCashSurplus).toFixed(0)}: Setup CapEx exceeds Equity + Loan.`
+      );
+    } else if (ctx.workingCapitalShortfall > 0) {
+      warnings.push(
+        `Working capital reserve (${sym}${ctx.workingCapitalReserve.toFixed(0)}) exceeds Day-1 remaining cash (${sym}${ctx.initialCashSurplus.toFixed(0)}) by ${sym}${ctx.workingCapitalShortfall.toFixed(0)}.`
+      );
+    }
+    if (ctx.fundingGap > 0) {
+      warnings.push(
+        `36-Month Ramp Deficit: You need ${sym}${ctx.fundingGap.toFixed(0)} more funding to survive early ramp-up & working capital lockup without running dry.`
+      );
+    }
+    if (ctx.dscr !== null && ctx.dscr < 1.25) {
+      warnings.push(
+        `DSCR is ${ctx.dscr.toFixed(2)}x (below 1.25x banking comfort threshold) — loan repayment is tight relative to operating cash flow.`
       );
     }
 
@@ -1079,10 +1732,10 @@ function buildSectionCalculations(
     steps.push(
       {
         id: 'rev_gross',
-        label: 'Gross Monthly Revenue',
+        label: 'Gross Monthly Revenue (All Offers)',
         keyword: 'Gross Revenue',
-        formula: '(Ticket Price × Monthly Units) + Secondary Recurring Revenue',
-        expression: `(${sym}${ctx.ticketPrice.toFixed(2)} × ${ctx.monthlyUnits}) + ${sym}${ctx.additionalRecurringRevenueMonthly.toFixed(0)}`,
+        formula: 'Core Offer + Additional SKU Lines + Recurring Revenue',
+        expression: `${sym}${ctx.grossProductRevenueMonthly.toFixed(0)} (${ctx.monthlyUnits} units) + ${sym}${ctx.additionalRecurringRevenueMonthly.toFixed(0)}`,
         result: ctx.totalGrossRevenueMonthly,
         unit: 'currency',
         highlight: 'neutral',
@@ -1107,22 +1760,35 @@ function buildSectionCalculations(
         result: ctx.netRevenueAnnual,
         unit: 'currency',
         highlight: 'positive',
-        explanation: 'Projected 12-month revenue at current run-rate.',
+        explanation: 'Projected 12-month revenue at current steady-state run-rate.',
       },
       {
         id: 'rev_aov',
-        label: 'Effective Realized Ticket / Unit Value',
-        formula: 'Net Monthly Revenue ÷ Monthly Units',
-        expression: `${sym}${ctx.netRevenueMonthly.toFixed(0)} ÷ ${ctx.monthlyUnits || 1}`,
+        label: 'Blended Realized Ticket & Active Customers',
+        formula: 'Net Revenue ÷ Total Monthly Units',
+        expression: `${sym}${ctx.netRevenueMonthly.toFixed(0)} ÷ ${ctx.monthlyUnits || 1} (${ctx.ordersPerCustomerPerMonth}x/cust)`,
         result: ctx.effectiveAov,
         unit: 'currency',
         highlight: 'neutral',
-        explanation: 'Net revenue earned per unit/order after refunds and add-ons.',
+        explanation:
+          ctx.capacityUtilizationPct !== null
+            ? `Serving ~${ctx.uniqueActiveCustomersMonthly.toFixed(0)} unique customers/mo · ${ctx.capacityUtilizationPct.toFixed(0)}% of ${ctx.maxMonthlyCapacityUnits}-unit capacity.`
+            : `Serving ~${ctx.uniqueActiveCustomersMonthly.toFixed(0)} unique customers/mo at ${ctx.ordersPerCustomerPerMonth} orders/customer.`,
       }
     );
 
     if (ctx.monthlyUnits <= 0) {
       warnings.push('Monthly unit volume is 0 — enter expected monthly orders/customers.');
+    }
+    if (ctx.multipleRevenuePriceWarning) {
+      warnings.push(
+        'Multiple Ticket Price/Volume fields detected: use the Multi-SKU Offerings table below for exact per-product pricing instead of stacking multiple prices.'
+      );
+    }
+    if (ctx.capacityUtilizationPct !== null && ctx.capacityUtilizationPct > 100) {
+      warnings.push(
+        `Capacity Exceeded: ${ctx.monthlyUnits} units exceeds your ${ctx.maxMonthlyCapacityUnits}-unit monthly capacity ceiling (${ctx.capacityUtilizationPct.toFixed(0)}%).`
+      );
     }
 
     return {
@@ -1140,14 +1806,14 @@ function buildSectionCalculations(
     steps.push(
       {
         id: 'cogs_total',
-        label: 'Total Monthly COGS',
+        label: 'Total Monthly COGS (Variable + Delivery Payroll)',
         keyword: 'COGS',
-        formula: 'Direct Fulfillment/Product COGS + Payment Processing Fees',
-        expression: `${sym}${ctx.directCogsMonthly.toFixed(0)} + ${sym}${ctx.variableFeeCogsMonthly.toFixed(0)}`,
+        formula: 'Direct COGS + Platform/Payment Fees + COGS Payroll',
+        expression: `${sym}${ctx.directCogsMonthly.toFixed(0)} + ${sym}${ctx.variableFeeCogsMonthly.toFixed(0)} + ${sym}${ctx.payrollCogsMonthly.toFixed(0)}`,
         result: ctx.totalCogsMonthly,
         unit: 'currency',
         highlight: 'negative',
-        explanation: `Per-unit COGS averages ${sym}${ctx.cogsPerUnit.toFixed(2)}.`,
+        explanation: `True variable cost/unit is ${sym}${ctx.variableCostPerUnit.toFixed(2)}; blended with delivery payroll it is ${sym}${ctx.cogsPerUnit.toFixed(2)}/unit.`,
       },
       {
         id: 'cogs_gp',
@@ -1158,7 +1824,7 @@ function buildSectionCalculations(
         result: ctx.grossProfitMonthly,
         unit: 'currency',
         highlight: ctx.grossProfitMonthly >= 0 ? 'positive' : 'negative',
-        explanation: 'Profit generated directly by sales before marketing & overheads.',
+        explanation: 'Profit generated directly by sales before marketing & OpEx.',
       },
       {
         id: 'cogs_gm',
@@ -1168,19 +1834,24 @@ function buildSectionCalculations(
         expression: `(${sym}${ctx.grossProfitMonthly.toFixed(0)} ÷ ${sym}${ctx.netRevenueMonthly.toFixed(0)}) × 100`,
         result: ctx.grossMarginPct,
         unit: 'percent',
-        highlight: ctx.grossMarginPct >= 50 ? 'positive' : ctx.grossMarginPct >= 30 ? 'neutral' : 'negative',
+        highlight:
+          ctx.grossMarginPct >= 50
+            ? 'positive'
+            : ctx.grossMarginPct >= 30
+            ? 'neutral'
+            : 'negative',
         explanation: 'Higher gross margin gives stronger room for ads, salaries, and reinvestment.',
       },
       {
         id: 'cogs_cm',
-        label: 'Contribution Margin per Unit',
+        label: 'True Variable Contribution Margin / Unit',
         keyword: 'Contribution Margin',
-        formula: 'Effective Ticket − COGS/Unit − Commission/Unit',
-        expression: `${sym}${ctx.effectiveAov.toFixed(2)} − ${sym}${ctx.cogsPerUnit.toFixed(2)} − ${sym}${safeDiv(ctx.salesCommissionMonthly, ctx.monthlyUnits, 0).toFixed(2)}`,
+        formula: 'Net Unit Price − Variable Direct COGS − Variable % Fees & Commission',
+        expression: `${ctx.contributionMarginPct.toFixed(1)}% of net unit ticket`,
         result: ctx.contributionMarginPerUnit,
         unit: 'currency',
         highlight: ctx.contributionMarginPerUnit > 0 ? 'positive' : 'negative',
-        explanation: `Contribution Margin % is ${ctx.contributionMarginPct.toFixed(1)}%.`,
+        explanation: 'Excludes fixed delivery salaries so Break-Even math stays exact.',
       }
     );
 
@@ -1204,8 +1875,8 @@ function buildSectionCalculations(
       {
         id: 'mkt_total',
         label: 'Total Monthly Marketing & Acquisition Spend',
-        formula: 'Paid Ads Spend + Sales Commissions',
-        expression: `${sym}${ctx.adSpendMonthly.toFixed(0)} + ${sym}${ctx.salesCommissionMonthly.toFixed(0)}`,
+        formula: 'Paid Ads Spend + Sales Commissions + Marketing Payroll',
+        expression: `${sym}${ctx.adSpendMonthly.toFixed(0)} + ${sym}${ctx.salesCommissionMonthly.toFixed(0)} + ${sym}${ctx.payrollMarketingMonthly.toFixed(0)}`,
         result: ctx.totalMarketingMonthly,
         unit: 'currency',
         highlight: 'neutral',
@@ -1216,7 +1887,7 @@ function buildSectionCalculations(
         label: 'Customer Acquisition Cost (Blended CAC)',
         keyword: 'CAC',
         formula: 'Total Marketing Spend ÷ New Customers Acquired',
-        expression: `${sym}${ctx.totalMarketingMonthly.toFixed(0)} ÷ ${(ctx.paidCustomersAcquiredMonthly || ctx.monthlyUnits).toFixed(0)}`,
+        expression: `${sym}${ctx.totalMarketingMonthly.toFixed(0)} ÷ ${(ctx.paidCustomersAcquiredMonthly || ctx.uniqueActiveCustomersMonthly).toFixed(1)}`,
         result: ctx.blendedCac,
         unit: 'currency',
         highlight: 'accent',
@@ -1237,12 +1908,17 @@ function buildSectionCalculations(
         id: 'mkt_ltv_cac',
         label: 'LTV : CAC Ratio & CAC Payback',
         keyword: 'LTV:CAC',
-        formula: '(Gross Profit/Unit × Lifespan) ÷ Blended CAC',
+        formula: '(Net Profit/Cust/Mo × Lifespan) ÷ Blended CAC',
         expression: `${sym}${ctx.ltv.toFixed(0)} LTV ÷ ${sym}${ctx.blendedCac.toFixed(0)} CAC`,
         result: ctx.ltvToCacRatio,
         unit: 'ratio',
-        highlight: ctx.ltvToCacRatio >= 3 ? 'positive' : ctx.ltvToCacRatio >= 1.5 ? 'neutral' : 'negative',
-        explanation: `CAC Payback Period is ${ctx.cacPaybackMonths.toFixed(1)} months.`,
+        highlight:
+          ctx.ltvToCacRatio >= 3
+            ? 'positive'
+            : ctx.ltvToCacRatio >= 1.5
+            ? 'neutral'
+            : 'negative',
+        explanation: `CAC Payback Period is ${ctx.cacPaybackMonths.toFixed(1)} months (using ${ctx.ordersPerCustomerPerMonth} orders/customer/mo).`,
       }
     );
 
@@ -1281,22 +1957,12 @@ function buildSectionCalculations(
         id: 'opex_monthly',
         label: 'Total Monthly Operating Expenses (OpEx)',
         keyword: 'OpEx',
-        formula: 'OpEx Payroll + Rent + Software + Admin + Custom OpEx',
+        formula: 'OpEx Payroll + Rent, Software, Admin & Custom OpEx',
         expression: `${sym}${ctx.payrollOpexMonthly.toFixed(0)} payroll + ${section.fields.length} overhead items`,
         result: ctx.totalOpexMonthly,
         unit: 'currency',
         highlight: 'negative',
         explanation: `Annualized OpEx is ${sym}${ctx.totalOpexAnnual.toFixed(0)}.`,
-      },
-      {
-        id: 'opex_ratio',
-        label: 'OpEx % of Net Revenue',
-        formula: '(Monthly OpEx ÷ Net Monthly Revenue) × 100',
-        expression: `(${sym}${ctx.totalOpexMonthly.toFixed(0)} ÷ ${sym}${ctx.netRevenueMonthly.toFixed(0)}) × 100`,
-        result: ctx.opexPctOfRevenue,
-        unit: 'percent',
-        highlight: ctx.opexPctOfRevenue <= 35 ? 'positive' : 'neutral',
-        explanation: 'Shows overhead weight relative to revenue.',
       },
       {
         id: 'opex_ebitda',
@@ -1307,27 +1973,30 @@ function buildSectionCalculations(
         result: ctx.ebitdaMonthly,
         unit: 'currency',
         highlight: ctx.ebitdaMonthly >= 0 ? 'positive' : 'negative',
-        explanation: `EBITDA Margin is ${ctx.ebitdaMarginPct.toFixed(1)}%.`,
+        explanation: `EBITDA Margin is ${ctx.ebitdaMarginPct.toFixed(1)}% | OpEx % of Sales: ${ctx.opexPctOfRevenue.toFixed(1)}%.`,
       },
       {
         id: 'opex_breakeven',
-        label: 'Monthly Break-Even Units',
+        label: 'Operating vs Cash Break-Even Units',
         keyword: 'Break-Even',
-        formula: '(OpEx + Ad Spend + Loan EMI) ÷ Contribution Margin/Unit',
-        expression: `${sym}${(ctx.totalOpexMonthly + ctx.adSpendMonthly + ctx.monthlyLoanEmi).toFixed(0)} ÷ ${sym}${ctx.contributionMarginPerUnit.toFixed(2)}`,
+        formula: 'Fixed Operating Burden (after Recurring Margin) ÷ Variable CM/Unit',
+        expression:
+          ctx.cashBreakEvenUnitsMonthly !== null
+            ? `Cash BE: ${Math.ceil(ctx.cashBreakEvenUnitsMonthly)} units | Op BE: ${Math.ceil(ctx.breakEvenUnitsMonthly ?? 0)} units`
+            : 'Negative contribution margin',
         result: ctx.breakEvenUnitsMonthly ?? 0,
         unit: 'count',
         highlight: 'accent',
         explanation:
-          ctx.breakEvenRevenueMonthly !== null
-            ? `Break-even monthly revenue is ${sym}${ctx.breakEvenRevenueMonthly.toFixed(0)}.`
-            : 'Contribution margin must be positive to compute break-even.',
+          ctx.marginOfSafetyPct !== null
+            ? `Margin of Safety: ${ctx.marginOfSafetyPct.toFixed(1)}% above operating break-even (${sym}${(ctx.breakEvenRevenueMonthly ?? 0).toFixed(0)}/mo).`
+            : 'Positive variable contribution margin required.',
       }
     );
 
     if (ctx.breakEvenUnitsMonthly !== null && ctx.monthlyUnits < ctx.breakEvenUnitsMonthly) {
       warnings.push(
-        `Current volume (${ctx.monthlyUnits}) is below break-even (${Math.ceil(
+        `Current volume (${ctx.monthlyUnits}) is below operating break-even (${Math.ceil(
           ctx.breakEvenUnitsMonthly
         )} units/mo).`
       );
@@ -1376,7 +2045,8 @@ function buildSectionCalculations(
         expression: `${ctx.netProfitMarginPct.toFixed(1)}% × ${ctx.assetTurnoverAnnual.toFixed(2)}x`,
         result: ctx.roamPct,
         unit: 'percent',
-        highlight: ctx.roamPct >= 15 ? 'positive' : ctx.roamPct > 0 ? 'neutral' : 'negative',
+        highlight:
+          ctx.roamPct >= 15 ? 'positive' : ctx.roamPct > 0 ? 'neutral' : 'negative',
         explanation: `Asset Turnover is ${ctx.assetTurnoverAnnual.toFixed(2)}x on ${sym}${ctx.totalManagedAssets.toFixed(0)} managed assets.`,
       },
       {
@@ -1387,10 +2057,11 @@ function buildSectionCalculations(
         expression: `${sym}${ctx.netProfitAnnual.toFixed(0)} ÷ ${sym}${ctx.equityCapital.toFixed(0)}`,
         result: ctx.roiAnnualPct,
         unit: 'percent',
-        highlight: ctx.roiAnnualPct >= 20 ? 'positive' : ctx.roiAnnualPct > 0 ? 'neutral' : 'negative',
+        highlight:
+          ctx.roiAnnualPct >= 20 ? 'positive' : ctx.roiAnnualPct > 0 ? 'neutral' : 'negative',
         explanation:
-          ctx.paybackPeriodOnInvestmentMonths !== null
-            ? `Initial equity payback period: ${ctx.paybackPeriodOnInvestmentMonths.toFixed(1)} months.`
+          ctx.paybackPeriodOnInvestmentMonths != null
+            ? `Steady-state equity payback: ${ctx.paybackPeriodOnInvestmentMonths.toFixed(1)} months (see Report tab for ramped 36M IRR/NPV).`
             : 'Positive free cash flow needed to calculate equity payback.',
       }
     );
@@ -1406,11 +2077,21 @@ function buildSectionCalculations(
     };
   }
 
-  // Custom user-added section: summarize the fields inside this section dynamically
+  // Custom user-added section: summarize all P&L and capital impacts cleanly
   const monthlyImpact = section.fields.reduce((acc, f) => {
-    const amt = toMonthly(f, ctx.monthlyUnits, ctx.paidCustomersAcquiredMonthly || ctx.monthlyUnits, ctx.netRevenueMonthly);
+    const amt = toMonthly(
+      f,
+      ctx.monthlyUnits,
+      ctx.paidCustomersAcquiredMonthly || ctx.uniqueActiveCustomersMonthly,
+      ctx.netRevenueMonthly
+    );
     if (f.bucket === 'revenue_recurring' || f.bucket === 'revenue_price') return acc + amt;
-    if (f.bucket === 'cogs_direct' || f.bucket === 'marketing_ad_spend' || f.bucket === 'opex' || f.bucket === 'depreciation_manual') {
+    if (
+      f.bucket === 'cogs_direct' ||
+      f.bucket === 'marketing_ad_spend' ||
+      f.bucket === 'opex' ||
+      f.bucket === 'depreciation_manual'
+    ) {
       return acc - amt;
     }
     return acc;
@@ -1429,7 +2110,8 @@ function buildSectionCalculations(
       result: monthlyImpact,
       unit: 'currency',
       highlight: monthlyImpact >= 0 ? 'positive' : 'negative',
-      explanation: 'All fields in this custom section automatically flow into the global P&L based on their metadata bucket.',
+      explanation:
+        'All fields in this custom section automatically flow into the global P&L based on their metadata bucket.',
     },
     {
       id: `${section.id}_onetime`,

@@ -82,28 +82,43 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     {
       label: 'Monthly Net Sales',
       value: formatCurrency(e.netRevenueMonthly, currency, true),
-      sub: `${formatCurrency(e.netRevenueAnnual, currency, true)} / yr`,
-      tone: 'neutral',
+      sub: `${formatCurrency(e.netRevenueAnnual, currency, true)}/yr${
+        e.diligence.fundingGap > 0
+          ? ` · Gap ${formatCurrency(e.diligence.fundingGap, currency, true)}`
+          : ''
+      }`,
+      tone: e.diligence.fundingGap > 0 ? 'warn' : 'neutral',
       icon: DollarSign,
     },
     {
       label: 'Gross Margin',
       value: `${e.grossMarginPct.toFixed(1)}%`,
-      sub: `${formatCurrency(e.grossProfitMonthly, currency, true)} / mo left`,
+      sub: `CM ${e.contributionMarginPct.toFixed(0)}% · ${formatCurrency(e.grossProfitMonthly, currency, true)}/mo`,
       tone: e.grossMarginPct >= 40 ? 'positive' : e.grossMarginPct >= 25 ? 'warn' : 'negative',
       icon: Percent,
     },
     {
       label: 'EBITDA (Operating)',
       value: formatCurrency(e.ebitdaMonthly, currency, true),
-      sub: `${e.ebitdaMarginPct.toFixed(1)}% EBITDA margin`,
-      tone: e.ebitdaMonthly > 0 ? 'positive' : 'negative',
+      sub:
+        e.diligence.dscr !== null
+          ? `${e.ebitdaMarginPct.toFixed(1)}% · DSCR ${e.diligence.dscr.toFixed(2)}x`
+          : `${e.ebitdaMarginPct.toFixed(1)}% EBITDA margin`,
+      tone:
+        e.ebitdaMonthly <= 0
+          ? 'negative'
+          : e.diligence.dscr !== null && e.diligence.dscr < 1.25
+          ? 'warn'
+          : 'positive',
       icon: e.ebitdaMonthly >= 0 ? TrendingUp : TrendingDown,
     },
     {
       label: 'ROAM (Asset Return)',
       value: `${e.roamPct.toFixed(1)}%`,
-      sub: `Turn ${e.assetTurnoverAnnual.toFixed(2)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
+      sub:
+        e.diligence.irrAnnualPct !== null
+          ? `IRR ${e.diligence.irrAnnualPct.toFixed(0)}% · Turn ${e.assetTurnoverAnnual.toFixed(1)}x`
+          : `Turn ${e.assetTurnoverAnnual.toFixed(2)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
       tone: e.roamPct >= 15 ? 'positive' : e.roamPct > 0 ? 'warn' : 'negative',
       icon: Activity,
     },

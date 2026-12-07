@@ -97,6 +97,80 @@ export interface CurrencyConfig {
   symbol: string;
 }
 
+export type BusinessArchetype =
+  | 'general'
+  | 'saas'
+  | 'services'
+  | 'retail_fb'
+  | 'hospitality'
+  | 'marketplace';
+
+export interface RevenueLineItem {
+  id: string;
+  name: string;
+  unitPrice: number;
+  monthlyUnits: number;
+  directCogsPerUnit: number;
+  isRecurring?: boolean;
+}
+
+export interface DiligenceAssumptions {
+  archetype: BusinessArchetype;
+  rampUpMonths: number;
+  startingVolumePct: number;
+  arDays: number;
+  inventoryDays: number;
+  apDays: number;
+  maxMonthlyCapacityUnits: number;
+  ordersPerCustomerPerMonth: number;
+  discountRateAnnualPct: number;
+}
+
+export interface DiligenceMonthRow {
+  month: number;
+  rampPct: number;
+  unitsSold: number;
+  netRevenue: number;
+  cogs: number;
+  marketing: number;
+  opex: number;
+  ebitda: number;
+  depreciation: number;
+  ebit: number;
+  loanInterest: number;
+  loanPrincipal: number;
+  lossCarryForwardRemaining: number;
+  taxPaid: number;
+  netProfit: number;
+  workingCapitalChange: number;
+  operatingCashFlow: number;
+  freeCashFlowAfterDebt: number;
+  endingCashBalance: number;
+  endingLoanBalance: number;
+  dscrMonthly: number | null;
+}
+
+export interface DiligenceSummary {
+  archetype: BusinessArchetype;
+  assumptions: DiligenceAssumptions;
+  dscr: number | null;
+  interestCoverage: number | null;
+  month1LoanInterest: number;
+  month1LoanPrincipal: number;
+  cashConversionCycleDays: number;
+  steadyStateWorkingCapitalTieUp: number;
+  peakCashDeficit: number;
+  peakTotalCapitalRequired: number;
+  fundingGap: number;
+  valleyOfDeathMonth: number | null;
+  cashFlowPositiveMonth: number | null;
+  equityPaybackMonth36: number | null;
+  npv36m: number;
+  irrAnnualPct: number | null;
+  bankabilityVerdict: 'Bankable' | 'Borderline' | 'Unbankable' | 'Debt-Free';
+  diligenceSchedule36m: DiligenceMonthRow[];
+}
+
 export interface BusinessModel {
   schemaVersion: string;
   id: string;
@@ -108,6 +182,8 @@ export interface BusinessModel {
   updatedAt: string;
   isSample?: boolean;
   employees?: EmployeeRole[];
+  revenueLines?: RevenueLineItem[];
+  diligence?: Partial<DiligenceAssumptions>;
   sections: ModelSection[];
   scaleConfig: ScaleConfig;
 }
@@ -180,6 +256,8 @@ export interface FinancialEvaluation {
   workingCapitalReserve: number;
   totalManagedAssets: number;
   initialCashSurplus: number;
+  unallocatedCashBuffer: number;
+  workingCapitalShortfall: number;
   annualInterestRatePct: number;
   loanTenureMonths: number;
   monthlyLoanEmi: number;
@@ -190,6 +268,11 @@ export interface FinancialEvaluation {
   // Revenue & Unit Drivers
   ticketPrice: number;
   monthlyUnits: number;
+  multiSkuRevenueMonthly: number;
+  multiSkuUnitsMonthly: number;
+  multiSkuCogsMonthly: number;
+  ordersPerCustomerPerMonth: number;
+  uniqueActiveCustomersMonthly: number;
   grossProductRevenueMonthly: number;
   additionalRecurringRevenueMonthly: number;
   totalGrossRevenueMonthly: number;
@@ -206,11 +289,13 @@ export interface FinancialEvaluation {
   totalCogsMonthly: number;
   totalCogsAnnual: number;
   cogsPerUnit: number;
+  variableCostPerUnit: number;
   grossProfitMonthly: number;
   grossProfitAnnual: number;
   grossMarginPct: number;
   contributionMarginPerUnit: number;
   contributionMarginPct: number;
+  multipleRevenuePriceWarning: boolean;
 
   // Marketing, Ads & CAC
   adSpendMonthly: number;
@@ -262,14 +347,19 @@ export interface FinancialEvaluation {
   runwayMonths: number | null; // null means profitable / infinite runway
   breakEvenUnitsMonthly: number | null;
   breakEvenRevenueMonthly: number | null;
+  cashBreakEvenUnitsMonthly: number | null;
+  cashBreakEvenRevenueMonthly: number | null;
+  marginOfSafetyPct: number | null;
+  capacityUtilizationPct: number | null;
   paybackPeriodOnInvestmentMonths: number | null;
   assetTurnoverAnnual: number;
   roamPct: number; // Return on Assets Managed = Net Profit Margin * Asset Turnover (or Annual Net Profit / Managed Assets)
   roiAnnualPct: number; // Annual Net Profit / Equity Capital
   roicAnnualPct: number; // Annual EBIT*(1-t) / (Equity + Debt)
 
-  // Per-section breakdown & full waterfall
+  // Per-section breakdown, diligence & full waterfall
   sectionResults: Record<string, SectionCalculationResult>;
   pnlWaterfall: CalculationStep[];
   scaleEvaluation: ScaleEvaluation;
+  diligence: DiligenceSummary;
 }

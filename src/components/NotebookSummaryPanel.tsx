@@ -286,22 +286,63 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
         )}
 
-        {/* Quick Layman Benchmarks */}
+        {/* Quick Layman Benchmarks & Bankability */}
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
           <div className="flex justify-between">
-            <span>Break-Even Needed</span>
+            <span>Break-Even (Operating / Cash)</span>
             <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.breakEvenUnitsMonthly !== null
-                ? `${Math.ceil(e.breakEvenUnitsMonthly)} orders/mo`
+                ? `${Math.ceil(e.breakEvenUnitsMonthly)} / ${Math.ceil(e.cashBreakEvenUnitsMonthly ?? e.breakEvenUnitsMonthly)}`
                 : 'N/A'}
             </span>
           </div>
           <div className="mt-1 flex justify-between">
-            <span>Recover Initial Money</span>
+            <span>Bank DSCR / Debt Cover</span>
+            <span
+              className={`mono-num font-bold ${
+                e.diligence.dscr === null
+                  ? 'text-slate-700 dark:text-slate-200'
+                  : e.diligence.dscr >= 1.5
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : e.diligence.dscr >= 1.15
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {e.diligence.dscr !== null
+                ? `${e.diligence.dscr.toFixed(2)}x (${e.diligence.bankabilityVerdict})`
+                : 'Debt-Free'}
+            </span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>Ramp Funding Gap (36M)</span>
+            <span
+              className={`mono-num font-bold ${
+                e.diligence.fundingGap > 0
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              {e.diligence.fundingGap > 0
+                ? `Short ${formatCurrency(e.diligence.fundingGap, c)}`
+                : 'Fully Funded'}
+            </span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>Cash Conversion Cycle</span>
             <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
-              {e.paybackPeriodOnInvestmentMonths !== null
-                ? `${e.paybackPeriodOnInvestmentMonths.toFixed(1)} months`
-                : 'Not yet'}
+              {e.diligence.cashConversionCycleDays} days
+            </span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>36M Equity Payback / IRR</span>
+            <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
+              {e.diligence.equityPaybackMonth36 !== null
+                ? `${e.diligence.equityPaybackMonth36} mo`
+                : '>36 mo'}
+              {e.diligence.irrAnnualPct !== null
+                ? ` · ${e.diligence.irrAnnualPct.toFixed(0)}% IRR`
+                : ''}
             </span>
           </div>
           <div className="mt-1 flex justify-between">

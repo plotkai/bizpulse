@@ -176,30 +176,36 @@ export const PnlWaterfallView: React.FC<PnlWaterfallViewProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Break-Even Units / Month</span>
+              <span>Operating / Cash Break-Even</span>
               <span className="mono-num font-semibold text-indigo-700">
                 {e.breakEvenUnitsMonthly !== null
-                  ? `${Math.ceil(e.breakEvenUnitsMonthly)} units (${formatCurrency(
-                      e.breakEvenRevenueMonthly ?? 0,
-                      currency
-                    )})`
+                  ? `${Math.ceil(e.breakEvenUnitsMonthly)} / ${Math.ceil(
+                      e.cashBreakEvenUnitsMonthly ?? e.breakEvenUnitsMonthly
+                    )} units`
                   : 'N/A'}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Equity Payback Period</span>
+              <span>Margin of Safety / DSCR</span>
               <span className="mono-num font-semibold text-slate-900">
-                {e.paybackPeriodOnInvestmentMonths !== null
-                  ? `${e.paybackPeriodOnInvestmentMonths.toFixed(1)} months`
-                  : 'Not yet cash-positive'}
+                {e.marginOfSafetyPct !== null ? `${e.marginOfSafetyPct.toFixed(1)}%` : 'N/A'}
+                {e.diligence.dscr !== null ? ` · DSCR ${e.diligence.dscr.toFixed(2)}x` : ''}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Cash Runway</span>
+              <span>36M Equity Payback / NPV</span>
               <span className="mono-num font-semibold text-slate-900">
-                {e.runwayMonths === null
-                  ? 'Self-sustaining (Profitable)'
-                  : `${e.runwayMonths.toFixed(1)} months`}
+                {e.diligence.equityPaybackMonth36 !== null
+                  ? `Month ${e.diligence.equityPaybackMonth36}`
+                  : '> 36 mo'}{' '}
+                · {formatCurrency(e.diligence.npv36m, currency, true)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Ramp Peak Need & CCC</span>
+              <span className="mono-num font-semibold text-slate-900">
+                {formatCurrency(e.diligence.peakTotalCapitalRequired, currency, true)} ·{' '}
+                {e.diligence.cashConversionCycleDays}d CCC
               </span>
             </div>
           </div>

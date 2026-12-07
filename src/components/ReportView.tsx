@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FileBarChart2,
   Printer,
@@ -10,6 +10,9 @@ import {
   ShieldAlert,
   Lightbulb,
   Award,
+  Landmark,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { BusinessModel, FinancialEvaluation } from '../types/model';
 import { generatePredictionReport } from '../engine/predictor';
@@ -27,6 +30,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   evaluation: ev,
   onJumpToSections,
 }) => {
+  const [showDiligenceLedger, setShowDiligenceLedger] = useState(false);
   const currency = business.currency;
   const report = useMemo(
     () => generatePredictionReport(business, ev),
@@ -231,6 +235,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
           <div className="mt-1 text-sm font-extrabold">
             {report.healthRating}
           </div>
+          <div className="mt-0.5 text-[11px] font-medium opacity-75">
+            Benchmark: {report.archetypeLabel}
+          </div>
 
           <div className="mt-5 space-y-2.5 border-t border-current/15 pt-4 text-xs">
             {[
@@ -295,6 +302,150 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <li key={i}>• {item}</li>
               ))}
             </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Bank-Loan & Investor Diligence Scorecard */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Landmark className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Bank Loan & Investor Diligence Scorecard (36-Month Ramped Schedule)
+            </h3>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              ev.diligence.bankabilityVerdict === 'Bankable' ||
+              ev.diligence.bankabilityVerdict === 'Debt-Free'
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                : ev.diligence.bankabilityVerdict === 'Borderline'
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+            }`}
+          >
+            Debt Verdict: {ev.diligence.bankabilityVerdict}
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="text-[10px] font-bold uppercase text-slate-500">
+              DSCR (Loan Cover)
+            </div>
+            <div
+              className={`mono-num mt-1 text-lg font-extrabold ${
+                ev.diligence.dscr === null || ev.diligence.dscr >= 1.5
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : ev.diligence.dscr >= 1.15
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {ev.diligence.dscr !== null ? `${ev.diligence.dscr.toFixed(2)}x` : 'Debt-Free'}
+            </div>
+            <div className="text-[10px] text-slate-500">
+              {ev.diligence.interestCoverage !== null
+                ? `Int. cover ${ev.diligence.interestCoverage.toFixed(1)}x`
+                : 'Target ≥ 1.50x'}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="text-[10px] font-bold uppercase text-slate-500">
+              Peak Capital Need
+            </div>
+            <div className="mono-num mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              {formatCurrency(ev.diligence.peakTotalCapitalRequired, currency, true)}
+            </div>
+            <div
+              className={`text-[10px] font-semibold ${
+                ev.diligence.fundingGap > 0 ? 'text-rose-600' : 'text-emerald-600'
+              }`}
+            >
+              {ev.diligence.fundingGap > 0
+                ? `Gap: ${formatCurrency(ev.diligence.fundingGap, currency, true)} (M${ev.diligence.valleyOfDeathMonth ?? 1})`
+                : 'Ramp fully funded'}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="text-[10px] font-bold uppercase text-slate-500">
+              Cash Cycle (CCC)
+            </div>
+            <div className="mono-num mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              {ev.diligence.cashConversionCycleDays} days
+            </div>
+            <div className="text-[10px] text-slate-500">
+              WC Tie-up: {formatCurrency(ev.diligence.steadyStateWorkingCapitalTieUp, currency, true)}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="text-[10px] font-bold uppercase text-slate-500">
+              36M NPV & IRR
+            </div>
+            <div
+              className={`mono-num mt-1 text-lg font-extrabold ${
+                ev.diligence.npv36m >= 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {formatCurrency(ev.diligence.npv36m, currency, true)}
+            </div>
+            <div className="text-[10px] text-slate-500">
+              IRR:{' '}
+              {ev.diligence.irrAnnualPct !== null
+                ? `${ev.diligence.irrAnnualPct.toFixed(1)}% p.a.`
+                : 'N/A'}{' '}
+              (@ {ev.diligence.assumptions.discountRateAnnualPct}%)
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="text-[10px] font-bold uppercase text-slate-500">
+              Margin of Safety
+            </div>
+            <div
+              className={`mono-num mt-1 text-lg font-extrabold ${
+                (ev.marginOfSafetyPct ?? -1) >= 25
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : (ev.marginOfSafetyPct ?? -1) >= 10
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {ev.marginOfSafetyPct !== null ? `${ev.marginOfSafetyPct.toFixed(1)}%` : 'N/A'}
+            </div>
+            <div className="text-[10px] text-slate-500">
+              Cash BE: {ev.cashBreakEvenUnitsMonthly !== null ? Math.ceil(ev.cashBreakEvenUnitsMonthly) : 'N/A'} units
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="text-[10px] font-bold uppercase text-slate-500">
+              Capacity Load
+            </div>
+            <div
+              className={`mono-num mt-1 text-lg font-extrabold ${
+                ev.capacityUtilizationPct === null || ev.capacityUtilizationPct <= 85
+                  ? 'text-slate-900 dark:text-slate-100'
+                  : ev.capacityUtilizationPct <= 100
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {ev.capacityUtilizationPct !== null
+                ? `${ev.capacityUtilizationPct.toFixed(0)}%`
+                : 'Uncapped'}
+            </div>
+            <div className="text-[10px] text-slate-500">
+              {ev.diligence.assumptions.maxMonthlyCapacityUnits > 0
+                ? `${ev.monthlyUnits} / ${ev.diligence.assumptions.maxMonthlyCapacityUnits} units`
+                : `Ramp: ${ev.diligence.assumptions.rampUpMonths} mo from ${ev.diligence.assumptions.startingVolumePct}%`}
+            </div>
           </div>
         </div>
       </div>
@@ -710,6 +861,110 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </p>
           )}
         </div>
+      </div>
+
+      {/* 36-Month Monthly Bank & Diligence Ledger */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              36-Month Ramped Cash Flow, Working Capital & Debt Amortization Schedule
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Month-by-month audit trail with startup ramp ({ev.diligence.assumptions.startingVolumePct}% → 100% over {ev.diligence.assumptions.rampUpMonths} mo), reducing-balance EMI, {ev.diligence.cashConversionCycleDays}-day CCC, and tax loss carry-forward.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowDiligenceLedger((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer print:hidden"
+          >
+            {showDiligenceLedger ? (
+              <>
+                <ChevronUp className="h-3.5 w-3.5" /> Hide 36M Ledger
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-3.5 w-3.5" /> Inspect 36M Audit Schedule
+              </>
+            )}
+          </button>
+        </div>
+
+        {showDiligenceLedger && (
+          <div className="mt-4 max-h-96 overflow-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                <tr>
+                  <th className="px-3 py-2">Mo</th>
+                  <th className="px-3 py-2 text-right">Ramp</th>
+                  <th className="px-3 py-2 text-right">Net Rev</th>
+                  <th className="px-3 py-2 text-right">EBITDA</th>
+                  <th className="px-3 py-2 text-right">Interest</th>
+                  <th className="px-3 py-2 text-right">Principal</th>
+                  <th className="px-3 py-2 text-right">Tax</th>
+                  <th className="px-3 py-2 text-right">WC Δ</th>
+                  <th className="px-3 py-2 text-right">FCF After Debt</th>
+                  <th className="px-3 py-2 text-right">Ending Cash</th>
+                  <th className="px-3 py-2 text-right">Debt Bal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {ev.diligence.diligenceSchedule36m.map((r) => (
+                  <tr key={r.month} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="mono-num px-3 py-1.5 font-bold">M{r.month}</td>
+                    <td className="mono-num px-3 py-1.5 text-right text-slate-500">
+                      {r.rampPct.toFixed(0)}%
+                    </td>
+                    <td className="mono-num px-3 py-1.5 text-right">
+                      {formatCurrency(r.netRevenue, currency, true)}
+                    </td>
+                    <td
+                      className={`mono-num px-3 py-1.5 text-right font-semibold ${
+                        r.ebitda >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+                      }`}
+                    >
+                      {formatCurrency(r.ebitda, currency, true)}
+                    </td>
+                    <td className="mono-num px-3 py-1.5 text-right text-slate-600 dark:text-slate-400">
+                      {formatCurrency(r.loanInterest, currency)}
+                    </td>
+                    <td className="mono-num px-3 py-1.5 text-right text-slate-600 dark:text-slate-400">
+                      {formatCurrency(r.loanPrincipal, currency)}
+                    </td>
+                    <td className="mono-num px-3 py-1.5 text-right text-slate-600 dark:text-slate-400">
+                      {formatCurrency(r.taxPaid, currency)}
+                    </td>
+                    <td className="mono-num px-3 py-1.5 text-right text-slate-500">
+                      {formatCurrency(r.workingCapitalChange, currency)}
+                    </td>
+                    <td
+                      className={`mono-num px-3 py-1.5 text-right font-bold ${
+                        r.freeCashFlowAfterDebt >= 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-700 dark:text-rose-400'
+                      }`}
+                    >
+                      {formatCurrency(r.freeCashFlowAfterDebt, currency, true)}
+                    </td>
+                    <td
+                      className={`mono-num px-3 py-1.5 text-right font-extrabold ${
+                        r.endingCashBalance >= 0
+                          ? 'text-slate-900 dark:text-slate-100'
+                          : 'text-rose-700 dark:text-rose-400'
+                      }`}
+                    >
+                      {formatCurrency(r.endingCashBalance, currency, true)}
+                    </td>
+                    <td className="mono-num px-3 py-1.5 text-right text-slate-500">
+                      {formatCurrency(r.endingLoanBalance, currency, true)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
