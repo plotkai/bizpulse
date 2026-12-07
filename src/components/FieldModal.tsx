@@ -7,170 +7,292 @@ import {
   ModelField,
   SectionKind,
 } from '../types/model';
+import { FINANCIAL_GLOSSARY } from '../data/glossary';
 import { uid } from '../utils/format';
 
-export const BUCKET_OPTIONS: {
+export interface BucketOptionMeta {
   value: FieldBucket;
+  group: string;
   label: string;
   hint: string;
+  example: string;
   defaultUnit: FieldUnit;
   defaultFreq: FieldFrequency;
-}[] = [
+  defaultCategory: string;
+  defaultKeyword: string;
+}
+
+export const BUCKET_OPTIONS: BucketOptionMeta[] = [
   {
     value: 'equity_capital',
-    label: 'Initial Equity / Investment',
-    hint: 'Adds to launch capital & ROI denominator',
+    group: '1. Capital, Assets & Loans',
+    label: 'Initial Equity / Owner Investment',
+    hint: 'Cash invested by founders/investors at Day 0; sets your ROI & payback denominator.',
+    example: 'Owner savings ₹10,00,000 or angel seed capital.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    defaultCategory: 'Equity',
+    defaultKeyword: 'ROI',
   },
   {
     value: 'debt_principal',
+    group: '1. Capital, Assets & Loans',
     label: 'Loan / Debt Principal',
-    hint: 'Adds to launch capital & monthly EMI schedule',
+    hint: 'Borrowed bank/Mudra/NBFC loan amount; funds setup and drives monthly EMI repayment.',
+    example: '₹5,00,000 Mudra term loan or equipment finance.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    defaultCategory: 'Debt',
+    defaultKeyword: 'EMI / Debt Service',
   },
   {
     value: 'debt_rate_annual',
-    label: 'Loan Interest Rate (%)',
-    hint: 'Annual interest % applied to loan principal',
+    group: '1. Capital, Assets & Loans',
+    label: 'Loan Annual Interest Rate (%)',
+    hint: 'Yearly % interest applied on reducing-balance loan principal.',
+    example: '10.5% or 12% per annum business loan rate.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    defaultCategory: 'Debt Terms',
+    defaultKeyword: 'EMI / Debt Service',
   },
   {
     value: 'debt_tenure_months',
+    group: '1. Capital, Assets & Loans',
     label: 'Loan Tenure (Months)',
-    hint: 'Repayment duration in months',
+    hint: 'Total repayment period in months used to split EMI into Interest + Principal.',
+    example: '36 months (3 years) or 120 months (10 years).',
     defaultUnit: 'months',
     defaultFreq: 'one_time',
+    defaultCategory: 'Debt Terms',
+    defaultKeyword: 'DSCR',
   },
   {
     value: 'one_time_capex',
-    label: 'One-Time Setup / CapEx',
-    hint: 'Deducted from Day-1 cash; feeds D&A & ROAM assets',
+    group: '1. Capital, Assets & Loans',
+    label: 'One-Time Setup / Building / Equipment CapEx',
+    hint: 'Deducted from Day-1 launch cash; depreciates over useful life and counts in ROAM assets.',
+    example: 'Kitchen equipment, interiors, laptops, or commercial shop construction.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    defaultCategory: 'CapEx',
+    defaultKeyword: 'ROAM',
   },
   {
     value: 'managed_asset',
-    label: 'Working Capital / Managed Asset (ROAM)',
-    hint: 'Included in Total Managed Assets for ROAM calculation',
+    group: '1. Capital, Assets & Loans',
+    label: 'Land / Security Deposit / Working Capital Asset (Non-Depreciating)',
+    hint: 'Included in Total Managed Assets (ROAM & Yield) without depreciating on the P&L.',
+    example: 'Commercial/farmland plot value, initial inventory float, or rental security deposit.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    defaultCategory: 'Assets',
+    defaultKeyword: 'ROAM',
   },
   {
     value: 'revenue_price',
-    label: 'Ticket / Unit Price',
-    hint: 'Multiplied by monthly unit volume for Gross Revenue',
+    group: '2. Revenue & Pricing',
+    label: 'Primary Selling Price / Ticket Value',
+    hint: 'Multiplied by Monthly Volume to compute Gross Product/Service Sales.',
+    example: '₹499 average order, ₹26,000 monthly shop rent, or ₹4,800 nightly rate.',
     defaultUnit: 'currency',
     defaultFreq: 'per_unit',
+    defaultCategory: 'Pricing',
+    defaultKeyword: 'Gross Revenue',
   },
   {
     value: 'revenue_volume',
-    label: 'Monthly Unit / Order Volume',
-    hint: 'Adds to monthly sales volume',
+    group: '2. Revenue & Pricing',
+    label: 'Monthly Sales Volume (Units / Orders / Tenants)',
+    hint: 'Adds to total monthly units/orders/rooms sold.',
+    example: '1,200 orders/mo, 4 shops leased, or 64 nights booked.',
     defaultUnit: 'count',
     defaultFreq: 'monthly',
+    defaultCategory: 'Volume',
+    defaultKeyword: 'Gross Revenue',
   },
   {
     value: 'revenue_recurring',
-    label: 'Secondary / Recurring Revenue',
-    hint: 'Adds directly to monthly/annual top-line revenue',
+    group: '2. Revenue & Pricing',
+    label: 'Secondary / Recurring / Add-On Revenue',
+    hint: 'Adds directly to monthly Gross Revenue (helpful for AMC, retainers, or ancillary fees).',
+    example: '₹15,000/mo CAM maintenance fee or ₹30,000/mo cleaning add-ons.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    defaultCategory: 'Recurring',
+    defaultKeyword: 'Net Revenue',
   },
   {
     value: 'revenue_contra_rate',
-    label: 'Discounts / Refunds Rate (%)',
-    hint: 'Deducted from Gross Revenue to get Net Revenue',
+    group: '2. Revenue & Pricing',
+    label: 'Discounts, Coupons & Refunds Rate (%)',
+    hint: 'Deducted from Gross Revenue to arrive at actual Net Revenue retained.',
+    example: '3% vacancy buffer, promo coupons, or product return rate.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    defaultCategory: 'Contra-Revenue',
+    defaultKeyword: 'Net Revenue',
   },
   {
     value: 'retention_months',
-    label: 'Customer Lifespan (Months)',
-    hint: 'Used to calculate Customer Lifetime Value (LTV)',
+    group: '2. Revenue & Pricing',
+    label: 'Customer Lifespan / Lease Term (Months)',
+    hint: 'How many months an average customer stays; drives Customer Lifetime Value (LTV).',
+    example: '6 months D2C repeat retention or 36 months commercial shop lease.',
     defaultUnit: 'months',
     defaultFreq: 'one_time',
+    defaultCategory: 'Retention',
+    defaultKeyword: 'LTV',
   },
   {
     value: 'cogs_direct',
-    label: 'Direct Cost / COGS',
-    hint: 'Reduces Gross Profit & Gross Margin',
+    group: '3. Direct Costs (COGS)',
+    label: 'Direct Fulfillment / Material Cost (COGS)',
+    hint: 'Variable direct cost to make/deliver sales; reduces Gross Profit & Contribution Margin.',
+    example: '₹135 raw food cost/order, ₹110 courier, or ₹550 Airbnb turnover cleaning.',
     defaultUnit: 'currency',
     defaultFreq: 'per_unit',
+    defaultCategory: 'Direct COGS',
+    defaultKeyword: 'COGS',
   },
   {
     value: 'cogs_rate',
-    label: 'Variable COGS % of Revenue',
-    hint: 'E.g. payment gateway or marketplace % fee',
+    group: '3. Direct Costs (COGS)',
+    label: 'Variable Platform / Payment Gateway Fee (%)',
+    hint: 'Percentage deducted from Net Revenue into COGS (scales automatically with sales).',
+    example: '2% Razorpay/UPI MDR or 22% Swiggy/Zomato commission.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    defaultCategory: 'Transaction Fee',
+    defaultKeyword: 'Gross Margin',
   },
   {
     value: 'marketing_ad_spend',
+    group: '4. Marketing & Customer Acquisition',
     label: 'Ads & Marketing Spend',
-    hint: 'Included in Marketing Spend, CAC & ROAS',
+    hint: 'Included in total Marketing Spend, Blended CAC, Paid CAC, and ROAS.',
+    example: '₹35,000/mo Instagram/Google ads or ₹4,500/mo NoBroker listings.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    defaultCategory: 'Paid Ads',
+    defaultKeyword: 'ROAS',
   },
   {
     value: 'marketing_paid_customers',
-    label: 'Paid Customers Acquired / Mo',
-    hint: 'Denominator for Paid CAC calculation',
+    group: '4. Marketing & Customer Acquisition',
+    label: 'New Customers Acquired / Month',
+    hint: 'Used as the denominator to compute Paid CAC (Ad Spend ÷ New Customers).',
+    example: '250 new first-time buyers/mo or 2 new PG tenants/mo.',
     defaultUnit: 'count',
     defaultFreq: 'monthly',
+    defaultCategory: 'Acquisition',
+    defaultKeyword: 'CAC',
   },
   {
     value: 'marketing_cac_direct',
-    label: 'Direct CAC Input (Per Customer)',
-    hint: 'Used if ad spend or customer count is derived from CAC',
+    group: '4. Marketing & Customer Acquisition',
+    label: 'Direct Target CAC (Per Customer)',
+    hint: 'Used when ad spend or customer acquisition count is derived directly from CAC.',
+    example: '₹350 cost per acquired customer.',
     defaultUnit: 'currency',
     defaultFreq: 'per_customer',
+    defaultCategory: 'Acquisition',
+    defaultKeyword: 'LTV:CAC',
   },
   {
     value: 'marketing_commission_rate',
-    label: 'Sales / Affiliate Commission (%)',
-    hint: '% of Net Revenue paid as commission',
+    group: '4. Marketing & Customer Acquisition',
+    label: 'Sales / Broker / Affiliate Commission (%)',
+    hint: '% of Net Revenue paid as sales/broker commission; deducted in Marketing & Contribution Margin.',
+    example: '2%–5% inside sales or broker commission.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    defaultCategory: 'Commission',
+    defaultKeyword: 'Contribution Margin',
   },
   {
     value: 'opex',
-    label: 'Operating Expense (OpEx)',
-    hint: 'Fixed/ongoing overhead deducted before EBITDA',
+    group: '5. Operating Expenses (OpEx)',
+    label: 'Operating Expense / Monthly Fixed Overhead',
+    hint: 'Fixed monthly/annual expense deducted before EBITDA (rent, software, bills, compliance).',
+    example: '₹45,000 office/kitchen rent, electricity, internet, or CA accounting retainer.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    defaultCategory: 'Facilities',
+    defaultKeyword: 'OpEx',
   },
   {
     value: 'depreciation_life_years',
+    group: '6. Depreciation & Taxes',
     label: 'Asset Useful Life (Years)',
-    hint: 'Amortizes One-Time Setup CapEx into monthly D&A',
+    hint: 'Automatically spreads One-Time CapEx into monthly non-cash D&A between EBITDA and EBIT.',
+    example: '5 years for furniture/kitchen gear or 30 years for RCC building.',
     defaultUnit: 'years',
     defaultFreq: 'one_time',
+    defaultCategory: 'Depreciation',
+    defaultKeyword: 'EBIT',
   },
   {
     value: 'depreciation_manual',
+    group: '6. Depreciation & Taxes',
     label: 'Manual Depreciation / Amortization',
-    hint: 'Deducted between EBITDA and EBIT',
+    hint: 'Adds directly to monthly non-cash D&A between EBITDA and EBIT.',
+    example: '₹5,000/mo software/patent amortization.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    defaultCategory: 'Depreciation',
+    defaultKeyword: 'EBIT',
   },
   {
     value: 'tax_rate',
-    label: 'Effective Tax Rate (%)',
-    hint: 'Applied to positive Earnings Before Taxes (EBT)',
+    group: '6. Depreciation & Taxes',
+    label: 'Effective Income Tax Rate (%)',
+    hint: 'Applied to positive Earnings Before Taxes (EBT) when Income Tax is ON in Manage Business.',
+    example: '25.17% domestic company (u/s 115BAA) or 0% for exempt agricultural lease.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    defaultCategory: 'Tax',
+    defaultKeyword: 'Net Profit',
   },
   {
     value: 'info_driver',
-    label: 'Informational / Custom Metadata Note',
-    hint: 'Tracked with metadata in section without altering P&L',
+    group: '7. Notes & Reference',
+    label: 'Informational / Non-P&L Note Driver',
+    hint: 'Displayed neatly with metadata in the section without altering P&L, cash flow, or taxes.',
+    example: 'Square footage (1,200 sq ft) or total menu items count.',
     defaultUnit: 'count',
     defaultFreq: 'monthly',
+    defaultCategory: 'Custom',
+    defaultKeyword: '',
   },
 ];
+
+const BUCKET_GROUPS = Array.from(new Set(BUCKET_OPTIONS.map((b) => b.group)));
+
+const CATEGORY_TAG_GROUPS: { group: string; tags: string[] }[] = [
+  {
+    group: 'Capital & Assets',
+    tags: ['Equity', 'Debt', 'Debt Terms', 'CapEx', 'Construction', 'Land Cost', 'Assets', 'Inherited Land'],
+  },
+  {
+    group: 'Revenue & Pricing',
+    tags: ['Pricing', 'Volume', 'Recurring', 'Subscription', 'Add-On', 'Shop Rent', 'Bed Rent', 'Contra-Revenue', 'Vacancy Allowance', 'Retention'],
+  },
+  {
+    group: 'Direct Costs (COGS)',
+    tags: ['Direct COGS', 'Materials', 'Packaging', 'Fulfillment', 'Transaction Fee', 'Commission'],
+  },
+  {
+    group: 'Marketing & OpEx',
+    tags: ['Paid Ads', 'Acquisition', 'Listings', 'Lease Rent', 'Facilities', 'Utilities', 'Maintenance', 'SaaS / Tools', 'Compliance', 'Property Tax', 'Payroll'],
+  },
+  {
+    group: 'Tax & Other',
+    tags: ['Depreciation', 'Building D&A', 'Tax', 'Exempt Tax', 'Custom'],
+  },
+];
+
+const ALL_PRESET_TAGS = new Set(CATEGORY_TAG_GROUPS.flatMap((g) => g.tags));
 
 function defaultBucketForSection(kind: SectionKind): FieldBucket {
   switch (kind) {
@@ -220,10 +342,22 @@ export const FieldModal: React.FC<FieldModalProps> = ({
   const [frequency, setFrequency] = useState<FieldFrequency>(
     initialField?.frequency ?? bucketPreset?.defaultFreq ?? 'monthly'
   );
-  const [categoryTag, setCategoryTag] = useState(
-    initialField?.metadata.categoryTag ?? 'Custom'
+
+  const initialCat =
+    initialField?.metadata.categoryTag ?? bucketPreset?.defaultCategory ?? 'Custom';
+  const [isCustomCategory, setIsCustomCategory] = useState(
+    Boolean(initialCat && !ALL_PRESET_TAGS.has(initialCat))
   );
-  const [keyword, setKeyword] = useState(initialField?.metadata.keyword ?? '');
+  const [categoryTag, setCategoryTag] = useState(initialCat);
+
+  const initialKw =
+    initialField?.metadata.keyword ?? bucketPreset?.defaultKeyword ?? '';
+  const allGlossaryKeywords = new Set(FINANCIAL_GLOSSARY.map((g) => g.keyword));
+  const [isCustomKeyword, setIsCustomKeyword] = useState(
+    Boolean(initialKw && !allGlossaryKeywords.has(initialKw))
+  );
+  const [keyword, setKeyword] = useState(initialKw);
+
   const [owner, setOwner] = useState(initialField?.metadata.owner ?? '');
   const [description, setDescription] = useState(
     initialField?.metadata.description ?? ''
@@ -237,12 +371,14 @@ export const FieldModal: React.FC<FieldModalProps> = ({
 
   const handleBucketChange = (nextBucket: FieldBucket) => {
     setBucket(nextBucket);
-    if (!initialField) {
-      const preset = BUCKET_OPTIONS.find((b) => b.value === nextBucket);
-      if (preset) {
-        setUnit(preset.defaultUnit);
-        setFrequency(preset.defaultFreq);
-      }
+    const preset = BUCKET_OPTIONS.find((b) => b.value === nextBucket);
+    if (!initialField && preset) {
+      setUnit(preset.defaultUnit);
+      setFrequency(preset.defaultFreq);
+      setCategoryTag(preset.defaultCategory);
+      setIsCustomCategory(false);
+      setKeyword(preset.defaultKeyword);
+      setIsCustomKeyword(false);
     }
   };
 
@@ -277,6 +413,9 @@ export const FieldModal: React.FC<FieldModalProps> = ({
   };
 
   const selectedBucketInfo = BUCKET_OPTIONS.find((b) => b.value === bucket);
+  const selectedGlossaryEntry = FINANCIAL_GLOSSARY.find(
+    (g) => g.keyword === keyword
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
@@ -327,25 +466,36 @@ export const FieldModal: React.FC<FieldModalProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5">
-            <label className="block text-xs font-semibold text-indigo-950">
-              Accounting Impact Bucket (How this field enters calculations)
+          {/* Categorized Accounting Impact Bucket */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
+            <label className="block text-xs font-bold text-indigo-950">
+              Accounting Impact Bucket (How this number affects your business math)
             </label>
             <select
               value={bucket}
               onChange={(e) => handleBucketChange(e.target.value as FieldBucket)}
               className="mt-1.5 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none"
             >
-              {BUCKET_OPTIONS.map((b) => (
-                <option key={b.value} value={b.value}>
-                  {b.label}
-                </option>
+              {BUCKET_GROUPS.map((groupName) => (
+                <optgroup key={groupName} label={groupName}>
+                  {BUCKET_OPTIONS.filter((b) => b.group === groupName).map((b) => (
+                    <option key={b.value} value={b.value}>
+                      {b.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
+
             {selectedBucketInfo && (
-              <p className="mt-1.5 text-xs text-indigo-700">
-                Impact: {selectedBucketInfo.hint}
-              </p>
+              <div className="mt-2 rounded-lg border border-indigo-100 bg-white/90 px-3 py-2 text-xs">
+                <div className="font-semibold text-indigo-900">
+                  Impact: <span className="font-normal text-slate-700">{selectedBucketInfo.hint}</span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500">
+                  Example: {selectedBucketInfo.example}
+                </div>
+              </div>
             )}
           </div>
 
@@ -359,7 +509,7 @@ export const FieldModal: React.FC<FieldModalProps> = ({
                 onChange={(e) => setUnit(e.target.value as FieldUnit)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               >
-                <option value="currency">Currency (₹ / $ / €)</option>
+                <option value="currency">Currency (₹ INR)</option>
                 <option value="percent">Percentage (%)</option>
                 <option value="count">Count / Units (#)</option>
                 <option value="months">Months</option>
@@ -389,34 +539,85 @@ export const FieldModal: React.FC<FieldModalProps> = ({
 
           <div className="border-t border-slate-200 pt-4">
             <h4 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
-              <Tag className="h-3.5 w-3.5" /> Field Metadata
+              <Tag className="h-3.5 w-3.5" /> Field Classification & Notes
             </h4>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {/* Category Tag Dropdown */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
                   Category Tag
                 </label>
-                <input
-                  type="text"
-                  value={categoryTag}
-                  onChange={(e) => setCategoryTag(e.target.value)}
-                  placeholder="e.g. Fixed, Logistics, SaaS"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                />
+                <select
+                  value={isCustomCategory ? '__custom__' : categoryTag}
+                  onChange={(e) => {
+                    if (e.target.value === '__custom__') {
+                      setIsCustomCategory(true);
+                      setCategoryTag('');
+                    } else {
+                      setIsCustomCategory(false);
+                      setCategoryTag(e.target.value);
+                    }
+                  }}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                  {CATEGORY_TAG_GROUPS.map((g) => (
+                    <optgroup key={g.group} label={g.group}>
+                      {g.tags.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                  <option value="__custom__">+ Type Custom Tag...</option>
+                </select>
+                {isCustomCategory && (
+                  <input
+                    type="text"
+                    value={categoryTag}
+                    onChange={(e) => setCategoryTag(e.target.value)}
+                    placeholder="Enter custom category tag"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
+                )}
               </div>
 
+              {/* Linked Financial Keyword Dropdown */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
                   Linked Keyword
                 </label>
-                <input
-                  type="text"
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="e.g. ROAM, CAC, EBITDA"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                />
+                <select
+                  value={isCustomKeyword ? '__custom__' : keyword}
+                  onChange={(e) => {
+                    if (e.target.value === '__custom__') {
+                      setIsCustomKeyword(true);
+                      setKeyword('');
+                    } else {
+                      setIsCustomKeyword(false);
+                      setKeyword(e.target.value);
+                    }
+                  }}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="">None</option>
+                  {FINANCIAL_GLOSSARY.map((entry) => (
+                    <option key={entry.keyword} value={entry.keyword}>
+                      {entry.keyword} ({entry.category})
+                    </option>
+                  ))}
+                  <option value="__custom__">+ Type Custom Keyword...</option>
+                </select>
+                {isCustomKeyword && (
+                  <input
+                    type="text"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    placeholder="Enter custom keyword"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
+                )}
               </div>
 
               <div>
@@ -432,6 +633,13 @@ export const FieldModal: React.FC<FieldModalProps> = ({
                 />
               </div>
             </div>
+
+            {selectedGlossaryEntry && (
+              <div className="mt-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-[11px] text-emerald-900">
+                <span className="font-bold">{selectedGlossaryEntry.fullName}:</span>{' '}
+                {selectedGlossaryEntry.meaning}
+              </div>
+            )}
 
             <div className="mt-3">
               <label className="block text-xs font-semibold text-slate-700">
@@ -476,7 +684,7 @@ export const FieldModal: React.FC<FieldModalProps> = ({
                       />
                       <input
                         type="text"
-                        placeholder="Value (e.g. Stripe)"
+                        placeholder="Value (e.g. Razorpay)"
                         value={pair.val}
                         onChange={(e) => {
                           const next = [...tagPairs];
