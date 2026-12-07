@@ -269,6 +269,25 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
 
 const BUCKET_GROUPS = Array.from(new Set(BUCKET_OPTIONS.map((b) => b.group)));
 
+function relevantGroupsForSection(kind: SectionKind): string[] {
+  switch (kind) {
+    case 'capital':
+      return ['1. Capital, Assets & Loans', '7. Notes & Reference'];
+    case 'revenue':
+      return ['2. Revenue & Pricing', '7. Notes & Reference'];
+    case 'cogs':
+      return ['3. Direct Costs (COGS)', '7. Notes & Reference'];
+    case 'marketing':
+      return ['4. Marketing & Customer Acquisition', '7. Notes & Reference'];
+    case 'opex':
+      return ['5. Operating Expenses (OpEx)', '7. Notes & Reference'];
+    case 'tax_efficiency':
+      return ['6. Depreciation & Taxes', '7. Notes & Reference'];
+    default:
+      return BUCKET_GROUPS;
+  }
+}
+
 const CATEGORY_TAG_GROUPS: { group: string; tags: string[] }[] = [
   {
     group: 'Capital & Assets',
@@ -336,6 +355,13 @@ export const FieldModal: React.FC<FieldModalProps> = ({
     initialField ? String(initialField.value) : '0'
   );
   const [bucket, setBucket] = useState<FieldBucket>(startBucket);
+  const sectionGroups = relevantGroupsForSection(sectionKind);
+  const initialBucketGroup = bucketPreset?.group ?? '';
+  const [showAllBuckets, setShowAllBuckets] = useState<boolean>(
+    sectionKind === 'custom' ||
+      (initialBucketGroup !== '' && !sectionGroups.includes(initialBucketGroup))
+  );
+  const visibleBucketGroups = showAllBuckets ? BUCKET_GROUPS : sectionGroups;
   const [unit, setUnit] = useState<FieldUnit>(
     initialField?.unit ?? bucketPreset?.defaultUnit ?? 'currency'
   );
@@ -468,15 +494,26 @@ export const FieldModal: React.FC<FieldModalProps> = ({
 
           {/* Categorized Accounting Impact Bucket */}
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
-            <label className="block text-xs font-bold text-indigo-950">
-              Accounting Impact Bucket (How this number affects your business math)
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-indigo-950">
+                Accounting Impact Bucket (How this number affects calculations)
+              </label>
+              {sectionKind !== 'custom' && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBuckets((v) => !v)}
+                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                >
+                  {showAllBuckets ? 'Show section buckets only' : 'Show all 7 categories'}
+                </button>
+              )}
+            </div>
             <select
               value={bucket}
               onChange={(e) => handleBucketChange(e.target.value as FieldBucket)}
               className="mt-1.5 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none"
             >
-              {BUCKET_GROUPS.map((groupName) => (
+              {visibleBucketGroups.map((groupName) => (
                 <optgroup key={groupName} label={groupName}>
                   {BUCKET_OPTIONS.filter((b) => b.group === groupName).map((b) => (
                     <option key={b.value} value={b.value}>
