@@ -2,6 +2,7 @@ import React from 'react';
 import { ReceiptText, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { BusinessModel, FinancialEvaluation } from '../types/model';
 import { formatCurrency } from '../utils/format';
+import { HelpTooltip } from './HelpTooltip';
 
 interface NotebookSummaryPanelProps {
   business: BusinessModel;
@@ -286,18 +287,32 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
         )}
 
-        {/* Quick Layman Benchmarks & Bankability */}
+        {/* Plain-English Health & Bank Check */}
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-          <div className="flex justify-between">
-            <span>Break-Even (Operating / Cash)</span>
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
+              <span>Min Sales to Break Even</span>
+              <HelpTooltip
+                title="Operating vs Cash Break-Even"
+                body="Minimum monthly sales needed so you don't lose money (Operating), and enough cash to also pay loan EMIs (Cash)."
+                align="right"
+              />
+            </span>
             <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.breakEvenUnitsMonthly !== null
                 ? `${Math.ceil(e.breakEvenUnitsMonthly)} / ${Math.ceil(e.cashBreakEvenUnitsMonthly ?? e.breakEvenUnitsMonthly)}`
                 : 'N/A'}
             </span>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span>Bank DSCR / Debt Cover</span>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
+              <span>Loan Safety (DSCR)</span>
+              <HelpTooltip
+                title="Debt Service Coverage Ratio"
+                body="How many times your operating cash covers monthly bank loan EMIs. Banks usually look for 1.50x or higher."
+                align="right"
+              />
+            </span>
             <span
               className={`mono-num font-bold ${
                 e.diligence.dscr === null
@@ -314,8 +329,15 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
                 : 'Debt-Free'}
             </span>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span>Ramp Funding Gap (36M)</span>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
+              <span>Early Ramp Cash Check</span>
+              <HelpTooltip
+                title="36-Month Ramp & Cash Check"
+                body="Simulates slow initial launch months + waiting for client payments to verify whether your Day-1 funding is enough."
+                align="right"
+              />
+            </span>
             <span
               className={`mono-num font-bold ${
                 e.diligence.fundingGap > 0
@@ -328,14 +350,28 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
                 : 'Fully Funded'}
             </span>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span>Cash Conversion Cycle</span>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
+              <span>Cash Stuck Cycle (CCC)</span>
+              <HelpTooltip
+                title="Cash Conversion Cycle"
+                body="Average days cash stays tied up in inventory and unpaid customer invoices before arriving in your bank."
+                align="right"
+              />
+            </span>
             <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.diligence.cashConversionCycleDays} days
             </span>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span>36M Equity Payback / IRR</span>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
+              <span>Recover Money & Return</span>
+              <HelpTooltip
+                title="Equity Payback & 36M IRR"
+                body="Months needed to recover owner cash put in, plus annualized return (IRR) over 3 years."
+                align="right"
+              />
+            </span>
             <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.diligence.equityPaybackMonth36 !== null
                 ? `${e.diligence.equityPaybackMonth36} mo`
@@ -345,8 +381,15 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
                 : ''}
             </span>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span>Annual Asset Return (ROAM)</span>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
+              <span>Return on Assets (ROAM)</span>
+              <HelpTooltip
+                title="Return on Assets Managed"
+                body="Annual profit divided by total equipment + working capital tied up in the business."
+                align="right"
+              />
+            </span>
             <span className="mono-num font-bold text-slate-900 dark:text-slate-100">
               {e.roamPct.toFixed(1)}%
             </span>

@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  Info,
   PenLine,
 } from 'lucide-react';
 import {
@@ -19,12 +18,52 @@ import {
   ModelSection,
   RevenueLineItem,
   SectionCalculationResult,
+  SectionKind,
 } from '../types/model';
 import { formatMetric } from '../utils/format';
 import { BUCKET_OPTIONS, FieldModal } from './FieldModal';
 import { EmployeeRosterPanel } from './EmployeeRosterPanel';
 import { RevenueMixPanel } from './RevenueMixPanel';
 import { DiligenceAssumptionsPanel } from './DiligenceAssumptionsPanel';
+import { HelpTooltip } from './HelpTooltip';
+
+const SECTION_GUIDES: Record<SectionKind, { title: string; body: string; tip: string }> = {
+  capital: {
+    title: '1. Starting Money & Setup Costs',
+    body: 'Enter how much owner cash and loan money you are putting in, minus one-time setup expenses (renovation, machines, deposits).',
+    tip: 'Checks if you still have enough cash left on Day 1 to survive your first few months.',
+  },
+  revenue: {
+    title: '2. Sales & Pricing Engine',
+    body: 'Enter your average selling price per order/booking and how many you expect to sell in a normal month.',
+    tip: 'Small changes in price or monthly sales usually have the biggest impact on profit.',
+  },
+  cogs: {
+    title: '3. Cost to Make & Deliver (COGS)',
+    body: 'Costs that happen only when you make a sale — raw ingredients, packaging, shipping, or payment/platform fees (like Swiggy/Airbnb/Razorpay %).',
+    tip: 'Money left after COGS is your Gross Profit, which pays for rent, ads, and salaries.',
+  },
+  marketing: {
+    title: '4. Ads & Finding Customers',
+    body: 'How much you spend on Meta/Google ads, influencers, or sales commissions, plus how many new customers those ads bring in.',
+    tip: 'Calculates your CAC (cost to win 1 customer) vs LTV (profit 1 customer brings back).',
+  },
+  opex: {
+    title: '5. Team Salaries & Monthly Bills (OpEx)',
+    body: 'Fixed monthly bills you have to pay even on slow days — rent, electricity, software tools, and your salaried staff.',
+    tip: 'What remains after subtracting Ads & OpEx is EBITDA (core business profit).',
+  },
+  tax_efficiency: {
+    title: '6. Wear & Tear, Taxes & Returns',
+    body: 'Account for equipment wear-and-tear (depreciation) and business income tax rate to see true bottom-line take-home profit.',
+    tip: 'Also computes ROAM (how hard your invested assets are working) and equity payback.',
+  },
+  custom: {
+    title: 'Custom Section',
+    body: 'Your custom group of revenue or cost inputs. Every field flows automatically into the overall Profit & Cash math.',
+    tip: 'Click + Add Field or the pencil icon to choose how each line affects your P&L.',
+  },
+};
 
 interface SectionCardProps {
   section: ModelSection;
@@ -75,8 +114,9 @@ export const SectionCard: React.FC<SectionCardProps> = ({
     { open: false } | { open: true; field?: ModelField }
   >({ open: false });
 
-  const bucketLabel = (bucket: string) =>
-    BUCKET_OPTIONS.find((b) => b.value === bucket)?.label ?? bucket;
+  const bucketMeta = (bucket: string) =>
+    BUCKET_OPTIONS.find((b) => b.value === bucket);
+  const sectionGuide = SECTION_GUIDES[section.kind] ?? SECTION_GUIDES.custom;
 
   const unitBadge = (unit: ModelField['unit']) => {
     switch (unit) {
@@ -119,6 +159,12 @@ export const SectionCard: React.FC<SectionCardProps> = ({
             <h2 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
               {section.title}
             </h2>
+            <HelpTooltip
+              title={sectionGuide.title}
+              body={sectionGuide.body}
+              tip={sectionGuide.tip}
+              align="left"
+            />
             {section.kind === 'custom' && (
               <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-950 dark:text-violet-300">
                 Custom Section
@@ -178,22 +224,6 @@ export const SectionCard: React.FC<SectionCardProps> = ({
         <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 2xl:grid-cols-12 2xl:divide-x 2xl:divide-y-0">
           {/* Editable Fields Column */}
           <div className="bg-white p-3.5 sm:p-5 dark:bg-slate-900 2xl:col-span-6">
-            {section.kind === 'capital' && evaluation && onChangeDiligence && (
-              <DiligenceAssumptionsPanel
-                assumptions={evaluation.diligence.assumptions}
-                cashConversionCycleDays={evaluation.diligence.cashConversionCycleDays}
-                onChange={onChangeDiligence}
-              />
-            )}
-            {section.kind === 'revenue' && onChangeRevenueLines && (
-              <RevenueMixPanel
-                revenueLines={revenueLines}
-                currency={currency}
-                multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
-                multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
-                onChangeRevenueLines={onChangeRevenueLines}
-              />
-            )}
             {section.kind === 'opex' && onChangeEmployees && (
               <EmployeeRosterPanel
                 employees={employees ?? []}
@@ -206,10 +236,10 @@ export const SectionCard: React.FC<SectionCardProps> = ({
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
                 <PenLine className="h-3.5 w-3.5" />
-                Editable Inputs & Metadata ({section.fields.length} fields)
+                Your Business Inputs ({section.fields.length})
               </span>
               <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                Fill or edit values below
+                Edit any number · Hover ? for help
               </span>
             </div>
 
@@ -228,7 +258,9 @@ export const SectionCard: React.FC<SectionCardProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-1">
-                {section.fields.map((field) => (
+                {section.fields.map((field) => {
+                  const bMeta = bucketMeta(field.bucket);
+                  return (
                   <div
                     key={field.id}
                     className="group rounded-xl border border-indigo-100/90 bg-white p-3 shadow-2xs transition-all hover:border-indigo-300 hover:shadow-xs dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-indigo-500/60"
@@ -239,35 +271,33 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                           <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {field.label}
                           </span>
+                          <HelpTooltip
+                            title={field.label}
+                            body={
+                              field.metadata.description ||
+                              bMeta?.hint ||
+                              'Adjust this number to match your business plan.'
+                            }
+                            tip={
+                              bMeta
+                                ? `Calculated as: ${bMeta.label} (${bMeta.hint})`
+                                : undefined
+                            }
+                            align="left"
+                          />
                           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-300">
                             {FREQ_BADGE[field.frequency] ?? field.frequency}
                           </span>
                           <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                             {field.metadata.categoryTag}
                           </span>
-                          {field.metadata.keyword && (
-                            <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                              {field.metadata.keyword}
-                            </span>
-                          )}
-                          {field.metadata.owner && (
-                            <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                              @{field.metadata.owner}
-                            </span>
-                          )}
                         </div>
 
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                          <span className="font-medium text-slate-600 dark:text-slate-300">
-                            Bucket: {bucketLabel(field.bucket)}
-                          </span>
-                          {field.metadata.description && (
-                            <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                              · <Info className="h-3 w-3 shrink-0 text-slate-400" />
-                              {field.metadata.description}
-                            </span>
-                          )}
-                        </div>
+                        {field.metadata.description && (
+                          <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                            {field.metadata.description}
+                          </p>
+                        )}
 
                         {field.metadata.customTags &&
                           Object.keys(field.metadata.customTags).length > 0 && (
@@ -336,8 +366,26 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
+            )}
+
+            {section.kind === 'capital' && evaluation && onChangeDiligence && (
+              <DiligenceAssumptionsPanel
+                assumptions={evaluation.diligence.assumptions}
+                cashConversionCycleDays={evaluation.diligence.cashConversionCycleDays}
+                onChange={onChangeDiligence}
+              />
+            )}
+            {section.kind === 'revenue' && onChangeRevenueLines && (
+              <RevenueMixPanel
+                revenueLines={revenueLines}
+                currency={currency}
+                multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
+                multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
+                onChangeRevenueLines={onChangeRevenueLines}
+              />
             )}
           </div>
 
@@ -346,7 +394,12 @@ export const SectionCard: React.FC<SectionCardProps> = ({
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <Calculator className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                Section Calculations & Steps
+                <span>Section Calculations & Steps</span>
+                <HelpTooltip
+                  title="Auto-Calculated Output"
+                  body="These step-by-step numbers update live as you type on the left — you never need to type formulas here."
+                  align="left"
+                />
               </div>
             </div>
 

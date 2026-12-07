@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { CurrencyConfig, FinancialEvaluation } from '../types/model';
 import { formatCurrency } from '../utils/format';
+import { HelpTooltip } from './HelpTooltip';
 
 interface KpiStripProps {
   evaluation: FinancialEvaluation;
@@ -78,6 +79,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     sub: string;
     tone: 'positive' | 'negative' | 'warn' | 'neutral';
     icon: typeof DollarSign;
+    helpTitle: string;
+    helpBody: string;
+    helpTip?: string;
   }[] = [
     {
       label: 'Monthly Net Sales',
@@ -89,6 +93,12 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       }`,
       tone: e.diligence.fundingGap > 0 ? 'warn' : 'neutral',
       icon: DollarSign,
+      helpTitle: 'Monthly Net Sales (Revenue)',
+      helpBody: 'Total money coming in from sales each month after subtracting discounts and refunds.',
+      helpTip:
+        e.diligence.fundingGap > 0
+          ? `Alert: You need ${formatCurrency(e.diligence.fundingGap, currency)} extra cash during your startup ramp.`
+          : undefined,
     },
     {
       label: 'Gross Margin',
@@ -96,6 +106,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       sub: `CM ${e.contributionMarginPct.toFixed(0)}% · ${formatCurrency(e.grossProfitMonthly, currency, true)}/mo`,
       tone: e.grossMarginPct >= 40 ? 'positive' : e.grossMarginPct >= 25 ? 'warn' : 'negative',
       icon: Percent,
+      helpTitle: 'Gross Margin & Contribution Margin',
+      helpBody: 'Share of every ₹100 sale left after paying direct costs (ingredients, packaging, platform fees, delivery staff) to cover rent, ads, and profit.',
+      helpTip: 'CM = Contribution Margin % (strictly variable margin per order).',
     },
     {
       label: 'EBITDA (Operating)',
@@ -111,6 +124,12 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           ? 'warn'
           : 'positive',
       icon: e.ebitdaMonthly >= 0 ? TrendingUp : TrendingDown,
+      helpTitle: 'EBITDA (Core Operating Profit)',
+      helpBody: 'Monthly business profit before deducting equipment wear-and-tear (D&A), loan interest, and taxes.',
+      helpTip:
+        e.diligence.dscr !== null
+          ? `DSCR (${e.diligence.dscr.toFixed(2)}x): Banks look for ≥ 1.50x to safely approve business loans.`
+          : undefined,
     },
     {
       label: 'ROAM (Asset Return)',
@@ -121,6 +140,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           : `Turn ${e.assetTurnoverAnnual.toFixed(2)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
       tone: e.roamPct >= 15 ? 'positive' : e.roamPct > 0 ? 'warn' : 'negative',
       icon: Activity,
+      helpTitle: 'ROAM (Return on Assets Managed)',
+      helpBody: 'Measures how efficiently your setup costs, machines, and working capital generate annual net profit.',
+      helpTip: 'Aim for > 15%–25% (higher than safe bank FD returns).',
     },
     {
       label: 'Unit Econ (LTV:CAC)',
@@ -138,6 +160,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           ? 'warn'
           : 'negative',
       icon: ShieldCheck,
+      helpTitle: 'LTV : CAC Ratio',
+      helpBody: 'Compares how much total profit one customer brings over their lifetime (LTV) vs what you paid in marketing to win them (CAC).',
+      helpTip: 'Healthy target: ≥ 3.0x (customer earns at least 3× what it cost to acquire them).',
     },
   ];
 
@@ -174,9 +199,17 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         className={`col-span-2 sm:col-span-1 rounded-xl border px-3 py-2 shadow-xs ${profitabilityVerdict.tone}`}
       >
         <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
-          <span className={`rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
-            {profitabilityVerdict.title}
-          </span>
+          <div className="flex items-center gap-1">
+            <span className={`rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
+              {profitabilityVerdict.title}
+            </span>
+            <HelpTooltip
+              title="Bottom-Line Profit & Cash"
+              body="Shows monthly Net Profit (on paper) and real spendable Cash after paying loan principal."
+              placement="bottom"
+              align="left"
+            />
+          </div>
           <VerdictIcon className={`h-4 w-4 shrink-0 ${profitabilityVerdict.iconColor}`} />
         </div>
         <div className="mono-num mt-1 text-lg font-extrabold tracking-tight">
@@ -196,7 +229,15 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             className={`rounded-xl border px-2.5 py-2 shadow-2xs transition-colors ${toneStyles[c.tone]}`}
           >
             <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <span className="truncate">{c.label}</span>
+              <span className="flex items-center gap-1 min-w-0">
+                <span className="truncate">{c.label}</span>
+                <HelpTooltip
+                  title={c.helpTitle}
+                  body={c.helpBody}
+                  tip={c.helpTip}
+                  placement="bottom"
+                />
+              </span>
               <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
             </div>
             <div className="mono-num mt-1 text-lg font-bold tracking-tight">
