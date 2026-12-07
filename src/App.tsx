@@ -17,6 +17,7 @@ import {
   Moon,
   GitCompareArrows,
   BookmarkPlus,
+  Download,
 } from 'lucide-react';
 import {
   AssetGrowthConfig,
@@ -83,6 +84,41 @@ export function App() {
     }
   });
   const [toast, setToast] = useState<string | null>(null);
+  const [installPromptEvent, setInstallPromptEvent] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        }
+      );
+    };
+    const onAppInstalled = () => {
+      setInstallPromptEvent(null);
+      notify('BizPulse installed as an offline app');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPromptEvent) return;
+    await installPromptEvent.prompt();
+    const res = await installPromptEvent.userChoice;
+    if (res.outcome === 'accepted') {
+      setInstallPromptEvent(null);
+    }
+  };
 
   useEffect(() => {
     saveStore(store);
@@ -629,6 +665,18 @@ export function App() {
             </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {installPromptEvent && (
+                <button
+                  type="button"
+                  onClick={handleInstallPwa}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+                  title="Install BizPulse as an offline desktop/mobile app"
+                  aria-label="Install BizPulse App"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Install App</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setDarkMode((d) => !d)}
