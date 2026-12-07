@@ -367,7 +367,8 @@ export const ScaleSection: React.FC<ScaleSectionProps> = ({
                         x2={chartW - padR}
                         y1={y}
                         y2={y}
-                        stroke="#e2e8f0"
+                        stroke="currentColor"
+                        className="text-slate-200 dark:text-slate-800"
                         strokeDasharray="3 3"
                       />
                       <text

@@ -14,9 +14,11 @@ import {
   DiligenceAssumptions,
   EmployeeRole,
   FinancialEvaluation,
+  LoanTranche,
   ModelField,
   ModelSection,
   RevenueLineItem,
+  ScheduledExpansionEvent,
   SectionCalculationResult,
   SectionKind,
 } from '../types/model';
@@ -72,11 +74,15 @@ interface SectionCardProps {
   currency: CurrencyConfig;
   employees?: EmployeeRole[];
   revenueLines?: RevenueLineItem[];
+  loanTranches?: LoanTranche[];
+  scheduledEvents?: ScheduledExpansionEvent[];
   totalPayrollMonthly?: number;
   totalHeadcount?: number;
   onChangeEmployees?: (next: EmployeeRole[]) => void;
   onChangeRevenueLines?: (next: RevenueLineItem[]) => void;
   onChangeDiligence?: (patch: Partial<DiligenceAssumptions>) => void;
+  onChangeLoanTranches?: (next: LoanTranche[]) => void;
+  onChangeScheduledEvents?: (next: ScheduledExpansionEvent[]) => void;
   onUpdateFieldValue: (sectionId: string, fieldId: string, value: number) => void;
   onUpsertField: (sectionId: string, field: ModelField) => void;
   onDeleteField: (sectionId: string, fieldId: string) => void;
@@ -99,11 +105,15 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   currency,
   employees,
   revenueLines = [],
+  loanTranches = [],
+  scheduledEvents = [],
   totalPayrollMonthly = 0,
   totalHeadcount = 0,
   onChangeEmployees,
   onChangeRevenueLines,
   onChangeDiligence,
+  onChangeLoanTranches,
+  onChangeScheduledEvents,
   onUpdateFieldValue,
   onUpsertField,
   onDeleteField,
@@ -379,7 +389,11 @@ export const SectionCard: React.FC<SectionCardProps> = ({
               <DiligenceAssumptionsPanel
                 assumptions={evaluation.diligence.assumptions}
                 cashConversionCycleDays={evaluation.diligence.cashConversionCycleDays}
+                loanTranches={loanTranches}
+                scheduledEvents={scheduledEvents}
                 onChange={onChangeDiligence}
+                onChangeLoanTranches={onChangeLoanTranches}
+                onChangeScheduledEvents={onChangeScheduledEvents}
               />
             )}
             {section.kind === 'revenue' && onChangeRevenueLines && (() => {

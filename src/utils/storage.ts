@@ -243,6 +243,19 @@ export function parseImportedBusinessesJson(rawText: string): {
           item.assetGrowth && typeof item.assetGrowth === 'object'
             ? item.assetGrowth
             : undefined,
+        loanTranches: Array.isArray(item.loanTranches)
+          ? item.loanTranches
+          : undefined,
+        scheduledEvents: Array.isArray(item.scheduledEvents)
+          ? item.scheduledEvents
+          : undefined,
+        diligence:
+          item.diligence && typeof item.diligence === 'object'
+            ? item.diligence
+            : undefined,
+        revenueLines: Array.isArray(item.revenueLines)
+          ? item.revenueLines
+          : undefined,
         createdAt: item.createdAt || now,
         updatedAt: now,
         isSample: false,

@@ -13,6 +13,7 @@ import {
   Landmark,
   ChevronDown,
   ChevronUp,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   AssetGrowthConfig,
@@ -22,6 +23,7 @@ import {
 import { generatePredictionReport } from '../engine/predictor';
 import { formatCurrency } from '../utils/format';
 import { downloadJsonFile } from '../utils/storage';
+import { downloadExcelCmaFile } from '../utils/excelExport';
 
 interface ReportViewProps {
   business: BusinessModel;
@@ -170,6 +172,21 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() =>
+              downloadExcelCmaFile(
+                `${business.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-cma-workbook.xls`,
+                business,
+                ev
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950 cursor-pointer"
+            title="Download 5-sheet Excel CMA Workbook (Summary, Waterfall, 36M Cash & Debt, Balance Sheet Y1-Y3, Asset Growth) for your CA / Bank"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" /> Export CMA Excel (.xls)
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -517,7 +534,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
                     x2={w1 - padR}
                     y1={y}
                     y2={y}
-                    stroke="#e2e8f0"
+                    stroke="currentColor"
+                    className="text-slate-200 dark:text-slate-800"
                     strokeDasharray="3 3"
                   />
                   <text
@@ -804,7 +822,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
                         x2={w1 - padR}
                         y1={y}
                         y2={y}
-                        stroke="#e2e8f0"
+                        stroke="currentColor"
+                        className="text-slate-200 dark:text-slate-800"
                         strokeDasharray="3 3"
                       />
                       <text
@@ -945,7 +964,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
                       x2={w1 - padR}
                       y1={y}
                       y2={y}
-                      stroke="#e2e8f0"
+                      stroke="currentColor"
+                      className="text-slate-200 dark:text-slate-800"
                       strokeDasharray="3 3"
                     />
                     <text
@@ -967,11 +987,19 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 x2={w1 - padR}
                 y1={zeroY}
                 y2={zeroY}
-                stroke="#0f172a"
+                stroke="currentColor"
+                className="text-slate-800 dark:text-slate-300"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
               />
-              <text x={w1 - padR - 4} y={zeroY - 5} textAnchor="end" fontSize="10" fill="#0f172a">
+              <text
+                x={w1 - padR - 4}
+                y={zeroY - 5}
+                textAnchor="end"
+                fontSize="10"
+                fill="currentColor"
+                className="text-slate-800 dark:text-slate-300"
+              >
                 Break-Even ({currency.symbol.trim()}0)
               </text>
 

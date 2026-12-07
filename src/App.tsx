@@ -23,9 +23,11 @@ import {
   CurrencyConfig,
   DiligenceAssumptions,
   EmployeeRole,
+  LoanTranche,
   ModelField,
   RevenueLineItem,
   ScaleConfig,
+  ScheduledExpansionEvent,
 } from './types/model';
 import { evaluateBusinessModel } from './engine/evaluator';
 import {
@@ -701,6 +703,8 @@ export function App() {
                     currency={activeBusiness.currency}
                     employees={activeBusiness.employees ?? []}
                     revenueLines={activeBusiness.revenueLines ?? []}
+                    loanTranches={activeBusiness.loanTranches ?? []}
+                    scheduledEvents={activeBusiness.scheduledEvents ?? []}
                     totalPayrollMonthly={evaluation.totalPayrollMonthly}
                     totalHeadcount={evaluation.totalHeadcount}
                     onChangeEmployees={(next: EmployeeRole[]) =>
@@ -708,6 +712,12 @@ export function App() {
                     }
                     onChangeRevenueLines={(next: RevenueLineItem[]) =>
                       updateActiveBusiness((biz) => ({ ...biz, revenueLines: next }))
+                    }
+                    onChangeLoanTranches={(next: LoanTranche[]) =>
+                      updateActiveBusiness((biz) => ({ ...biz, loanTranches: next }))
+                    }
+                    onChangeScheduledEvents={(next: ScheduledExpansionEvent[]) =>
+                      updateActiveBusiness((biz) => ({ ...biz, scheduledEvents: next }))
                     }
                     onChangeDiligence={(patch: Partial<DiligenceAssumptions>) =>
                       updateActiveBusiness((biz) => ({

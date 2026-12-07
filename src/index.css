@@ -19,15 +19,42 @@
     background-color: #020617;
     color: #f1f5f9;
   }
-  :where(.dark) .bg-white {
+  :where(.dark) .bg-white,
+  :where(.dark) .bg-white\/90,
+  :where(.dark) .bg-white\/80,
+  :where(.dark) .bg-white\/70 {
     background-color: #0f172a;
   }
   :where(.dark) .bg-slate-50,
+  :where(.dark) .bg-slate-50\/90,
+  :where(.dark) .bg-slate-50\/80,
   :where(.dark) .bg-slate-50\/70,
   :where(.dark) .bg-slate-50\/60,
   :where(.dark) .bg-slate-50\/40,
   :where(.dark) .bg-slate-100 {
     background-color: #1e293b;
+  }
+  :where(.dark) .bg-indigo-50,
+  :where(.dark) .bg-indigo-50\/70,
+  :where(.dark) .bg-indigo-50\/60,
+  :where(.dark) .bg-indigo-50\/50,
+  :where(.dark) .bg-indigo-50\/30 {
+    background-color: rgba(49, 46, 129, 0.28);
+  }
+  :where(.dark) .bg-emerald-50,
+  :where(.dark) .bg-emerald-50\/70,
+  :where(.dark) .bg-emerald-50\/60,
+  :where(.dark) .bg-emerald-50\/40 {
+    background-color: rgba(6, 78, 59, 0.28);
+  }
+  :where(.dark) .bg-amber-50,
+  :where(.dark) .bg-amber-50\/70,
+  :where(.dark) .bg-amber-50\/50 {
+    background-color: rgba(120, 53, 15, 0.28);
+  }
+  :where(.dark) .bg-rose-50,
+  :where(.dark) .bg-rose-50\/70 {
+    background-color: rgba(136, 19, 55, 0.28);
   }
   :where(.dark) .border-slate-200,
   :where(.dark) .border-slate-100 {
@@ -35,6 +62,20 @@
   }
   :where(.dark) .border-slate-300 {
     border-color: #334155;
+  }
+  :where(.dark) .border-indigo-200,
+  :where(.dark) .border-indigo-100 {
+    border-color: rgba(99, 102, 241, 0.35);
+  }
+  :where(.dark) .border-emerald-200,
+  :where(.dark) .border-emerald-300 {
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+  :where(.dark) .border-amber-200 {
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+  :where(.dark) .border-rose-200 {
+    border-color: rgba(244, 63, 94, 0.35);
   }
   :where(.dark) .divide-slate-200 > :not(:last-child),
   :where(.dark) .divide-slate-100 > :not(:last-child) {
@@ -52,6 +93,27 @@
   :where(.dark) .text-slate-600,
   :where(.dark) .text-slate-500 {
     color: #94a3b8;
+  }
+  :where(.dark) .text-indigo-950,
+  :where(.dark) .text-indigo-900,
+  :where(.dark) .text-indigo-700 {
+    color: #a5b4fc;
+  }
+  :where(.dark) .text-emerald-800,
+  :where(.dark) .text-emerald-700 {
+    color: #6ee7b7;
+  }
+  :where(.dark) .text-amber-800,
+  :where(.dark) .text-amber-700 {
+    color: #fcd34d;
+  }
+  :where(.dark) .text-rose-700,
+  :where(.dark) .text-rose-600 {
+    color: #fda4af;
+  }
+  :where(.dark) .hover\:bg-slate-50:hover,
+  :where(.dark) .hover\:bg-slate-100:hover {
+    background-color: #1e293b;
   }
   :where(.dark) input,
   :where(.dark) select,

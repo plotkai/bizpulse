@@ -114,6 +114,30 @@ export interface RevenueLineItem {
   isRecurring?: boolean;
 }
 
+export type SeasonalityProfile =
+  | 'flat'
+  | 'retail_festive'
+  | 'hospitality_peak'
+  | 'agri_harvest';
+
+export interface LoanTranche {
+  id: string;
+  name: string;
+  principal: number;
+  annualInterestRatePct: number;
+  tenureMonths: number;
+}
+
+export interface ScheduledExpansionEvent {
+  id: string;
+  month: number;
+  title: string;
+  oneTimeCapex: number;
+  monthlyOpexDelta: number;
+  monthlyRevenueBoost: number;
+  monthlyDirectCostDelta: number;
+}
+
 export interface DiligenceAssumptions {
   archetype: BusinessArchetype;
   rampUpMonths: number;
@@ -124,6 +148,7 @@ export interface DiligenceAssumptions {
   maxMonthlyCapacityUnits: number;
   ordersPerCustomerPerMonth: number;
   discountRateAnnualPct: number;
+  seasonalityProfile?: SeasonalityProfile;
 }
 
 export interface DiligenceMonthRow {
@@ -227,6 +252,8 @@ export interface BusinessModel {
   isSample?: boolean;
   employees?: EmployeeRole[];
   revenueLines?: RevenueLineItem[];
+  loanTranches?: LoanTranche[];
+  scheduledEvents?: ScheduledExpansionEvent[];
   diligence?: Partial<DiligenceAssumptions>;
   sections: ModelSection[];
   scaleConfig: ScaleConfig;
@@ -340,6 +367,7 @@ export interface FinancialEvaluation {
   contributionMarginPerUnit: number;
   contributionMarginPct: number;
   multipleRevenuePriceWarning: boolean;
+  duplicateRateFieldWarning: boolean;
 
   // Marketing, Ads & CAC
   adSpendMonthly: number;

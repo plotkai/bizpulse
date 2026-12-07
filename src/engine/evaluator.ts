@@ -11,9 +11,12 @@ import {
   DiligenceSummary,
   FieldBucket,
   FinancialEvaluation,
+  LoanTranche,
   ModelField,
   ModelSection,
   ScaleMonthPoint,
+  ScheduledExpansionEvent,
+  SeasonalityProfile,
   SectionCalculationResult,
 } from '../types/model';
 import { safeDiv } from '../utils/format';
@@ -26,6 +29,29 @@ function sumRawBucket(fields: ModelField[], bucket: FieldBucket): number {
   return fields
     .filter((f) => f.bucket === bucket)
     .reduce((acc, f) => acc + (Number.isFinite(f.value) ? f.value : 0), 0);
+}
+
+/** Avoids summing duplicate rate/tenure fields (e.g. 10% + 10% = 20%); averages non-zero fields instead. */
+function scalarBucket(fields: ModelField[], bucket: FieldBucket): { value: number; hasDuplicate: boolean } {
+  const matching = fields.filter((f) => f.bucket === bucket && Number.isFinite(f.value));
+  const hasDuplicate = matching.length > 1;
+  if (matching.length === 0) return { value: 0, hasDuplicate: false };
+  const nonZero = matching.filter((f) => f.value > 0);
+  const pool = nonZero.length > 0 ? nonZero : matching;
+  const avg = pool.reduce((a, f) => a + f.value, 0) / pool.length;
+  return { value: avg, hasDuplicate };
+}
+
+const SEASONALITY_CURVES: Record<SeasonalityProfile, number[]> = {
+  flat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  retail_festive: [0.92, 0.88, 0.94, 0.90, 0.88, 0.85, 0.84, 0.92, 1.04, 1.28, 1.32, 1.23],
+  hospitality_peak: [1.22, 1.15, 1.02, 0.88, 0.78, 0.72, 0.72, 0.80, 0.95, 1.14, 1.28, 1.34],
+  agri_harvest: [0.95, 1.10, 1.35, 1.25, 0.85, 0.75, 0.75, 0.80, 0.95, 1.20, 1.15, 0.90],
+};
+
+function seasonalityMultiplierForMonth(profile: SeasonalityProfile | undefined, month1Based: number): number {
+  const curve = SEASONALITY_CURVES[profile ?? 'flat'] ?? SEASONALITY_CURVES.flat;
+  return curve[(month1Based - 1) % 12] ?? 1;
 }
 
 function toOneTime(field: ModelField): number {
@@ -123,6 +149,12 @@ export function evaluateAssetGrowth(
     annualInterestRatePct: number;
     loanTenureMonths: number;
     monthlyLoanEmi: number;
+    resolvedTranches: {
+      principal: number;
+      annualInterestRatePct: number;
+      tenureMonths: number;
+      emi: number;
+    }[];
     taxRatePct: number;
   }
 ): AssetGrowthEvaluation {
@@ -135,10 +167,14 @@ export function evaluateAssetGrowth(
     initialAssetBase > 0 ? (p.ebitdaAnnual / initialAssetBase) * 100 : 0;
 
   const timelineYears: AssetGrowthYearPoint[] = [];
-  let remainingDebt = p.loanPrincipal;
+  const trancheState = p.resolvedTranches.map((tr) => ({
+    remainingDebt: tr.principal,
+    monthlyRate: tr.annualInterestRatePct / 100 / 12,
+    tenureMonths: tr.tenureMonths,
+    emi: tr.emi,
+  }));
   let totalMonthsElapsed = 0;
   let cumulativeFreeCashFlow = 0;
-  const monthlyRate = p.annualInterestRatePct / 100 / 12;
 
   for (let y = 1; y <= config.horizonYears; y++) {
     const revMult = Math.pow(1 + config.annualRentEscalationPct / 100, y - 1);
@@ -153,21 +189,24 @@ export function evaluateAssetGrowth(
     let yearPrincipal = 0;
     for (let m = 1; m <= 12; m++) {
       totalMonthsElapsed++;
-      if (
-        remainingDebt > 0.01 &&
-        p.loanTenureMonths > 0 &&
-        totalMonthsElapsed <= p.loanTenureMonths
-      ) {
-        const mInt = remainingDebt * monthlyRate;
-        const mPrin = Math.min(
-          remainingDebt,
-          Math.max(0, p.monthlyLoanEmi - mInt)
-        );
-        yearInterest += mInt;
-        yearPrincipal += mPrin;
-        remainingDebt = Math.max(0, remainingDebt - mPrin);
+      for (const tr of trancheState) {
+        if (
+          tr.remainingDebt > 0.01 &&
+          tr.tenureMonths > 0 &&
+          totalMonthsElapsed <= tr.tenureMonths
+        ) {
+          const mInt = tr.remainingDebt * tr.monthlyRate;
+          const mPrin = Math.min(
+            tr.remainingDebt,
+            Math.max(0, tr.emi - mInt)
+          );
+          yearInterest += mInt;
+          yearPrincipal += mPrin;
+          tr.remainingDebt = Math.max(0, tr.remainingDebt - mPrin);
+        }
       }
     }
+    const remainingDebt = trancheState.reduce((a, t) => a + t.remainingDebt, 0);
 
     const annualEbt = annualEbit - yearInterest;
     const annualTax = annualEbt > 0 ? annualEbt * (p.taxRatePct / 100) : 0;
@@ -247,6 +286,7 @@ export function resolveDiligenceAssumptions(model: BusinessModel): DiligenceAssu
       1,
       Math.min(40, d.discountRateAnnualPct ?? 14)
     ),
+    seasonalityProfile: d.seasonalityProfile ?? 'flat',
   };
 }
 
@@ -292,12 +332,51 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     .filter((f) => f.bucket === 'equity_capital')
     .reduce((acc, f) => acc + toOneTime(f), 0);
 
-  const loanPrincipal = allFields
+  const primaryLoanPrincipal = allFields
     .filter((f) => f.bucket === 'debt_principal')
     .reduce((acc, f) => acc + toOneTime(f), 0);
 
-  const annualInterestRatePct = Math.max(0, sumRawBucket(allFields, 'debt_rate_annual'));
-  const loanTenureMonths = Math.max(0, sumRawBucket(allFields, 'debt_tenure_months'));
+  const rateRes = scalarBucket(allFields, 'debt_rate_annual');
+  const tenureRes = scalarBucket(allFields, 'debt_tenure_months');
+  const primaryAnnualRate = Math.max(0, rateRes.value);
+  const primaryTenureMonths = Math.max(0, tenureRes.value);
+
+  const extraTranches: LoanTranche[] = (model.loanTranches ?? []).filter(
+    (t) => t.principal > 0 && t.tenureMonths > 0
+  );
+  const resolvedTranches = [
+    ...(primaryLoanPrincipal > 0
+      ? [
+          {
+            principal: primaryLoanPrincipal,
+            annualInterestRatePct: primaryAnnualRate,
+            tenureMonths: primaryTenureMonths,
+            emi: computeLoanEmi(primaryLoanPrincipal, primaryAnnualRate, primaryTenureMonths),
+          },
+        ]
+      : []),
+    ...extraTranches.map((tr) => ({
+      principal: Math.max(0, tr.principal),
+      annualInterestRatePct: Math.max(0, tr.annualInterestRatePct),
+      tenureMonths: Math.max(1, tr.tenureMonths),
+      emi: computeLoanEmi(
+        Math.max(0, tr.principal),
+        Math.max(0, tr.annualInterestRatePct),
+        Math.max(1, tr.tenureMonths)
+      ),
+    })),
+  ];
+
+  const loanPrincipal = resolvedTranches.reduce((a, t) => a + t.principal, 0);
+  const annualInterestRatePct =
+    loanPrincipal > 0
+      ? resolvedTranches.reduce((a, t) => a + t.principal * t.annualInterestRatePct, 0) /
+        loanPrincipal
+      : primaryAnnualRate;
+  const loanTenureMonths =
+    resolvedTranches.length > 0
+      ? Math.max(...resolvedTranches.map((t) => t.tenureMonths))
+      : primaryTenureMonths;
 
   const oneTimeSetupCost = allFields
     .filter((f) => f.bucket === 'one_time_capex')
@@ -317,27 +396,35 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   );
   const totalManagedAssets = Math.max(0, oneTimeSetupCost + workingCapitalReserve);
 
-  const monthlyLoanEmi = computeLoanEmi(
-    loanPrincipal,
-    annualInterestRatePct,
-    loanTenureMonths
+  const monthlyLoanEmi = resolvedTranches.reduce((a, t) => a + t.emi, 0);
+  const totalLoanPayments = resolvedTranches.reduce(
+    (a, t) => a + (t.tenureMonths > 0 ? t.emi * t.tenureMonths : 0),
+    0
   );
-  const totalLoanPayments =
-    loanTenureMonths > 0 ? monthlyLoanEmi * loanTenureMonths : 0;
   const totalLoanInterest = Math.max(0, totalLoanPayments - loanPrincipal);
-  const monthlyLoanInterestAvg =
-    loanTenureMonths > 0 ? totalLoanInterest / loanTenureMonths : 0;
-  const monthlyLoanPrincipalAvg =
-    loanTenureMonths > 0 ? loanPrincipal / loanTenureMonths : 0;
+  const monthlyLoanInterestAvg = resolvedTranches.reduce((a, t) => {
+    const tInt = Math.max(0, t.emi * t.tenureMonths - t.principal);
+    return a + (t.tenureMonths > 0 ? tInt / t.tenureMonths : 0);
+  }, 0);
+  const monthlyLoanPrincipalAvg = resolvedTranches.reduce(
+    (a, t) => a + (t.tenureMonths > 0 ? t.principal / t.tenureMonths : 0),
+    0
+  );
 
-  // Month 1 exact reducing-balance split
-  const monthlyRate = annualInterestRatePct / 100 / 12;
-  const month1LoanInterest =
-    loanPrincipal > 0 && loanTenureMonths > 0 ? loanPrincipal * monthlyRate : 0;
-  const month1LoanPrincipal =
-    loanPrincipal > 0 && loanTenureMonths > 0
-      ? Math.min(loanPrincipal, Math.max(0, monthlyLoanEmi - month1LoanInterest))
-      : 0;
+  // Month 1 exact reducing-balance split across all active tranches
+  const month1LoanInterest = resolvedTranches.reduce((a, t) => {
+    const r = t.annualInterestRatePct / 100 / 12;
+    return a + (t.principal > 0 && t.tenureMonths > 0 ? t.principal * r : 0);
+  }, 0);
+  const month1LoanPrincipal = resolvedTranches.reduce((a, t) => {
+    const r = t.annualInterestRatePct / 100 / 12;
+    const m1Int = t.principal > 0 && t.tenureMonths > 0 ? t.principal * r : 0;
+    const m1Prin =
+      t.principal > 0 && t.tenureMonths > 0
+        ? Math.min(t.principal, Math.max(0, t.emi - m1Int))
+        : 0;
+    return a + m1Prin;
+  }, 0);
 
   // 2. REVENUE & MULTI-SKU UNIT VOLUME (Fixes (P1+P2)*(Q1+Q2) bug!)
   const priceFields = allFields.filter((f) => f.bucket === 'revenue_price');
@@ -474,11 +561,21 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     totalHeadcount > 0 ? safeDiv(netRevenueMonthly, totalHeadcount, 0) : 0;
 
   // 4. COGS, VARIABLE CONTRIBUTION & GROSS MARGIN
+  // Only apply primary per-unit COGS to primary units + extra SKUs that do NOT define their own directCogsPerUnit
+  const multiSkuUnitsWithoutOwnCogs = revenueLines
+    .filter((line) => !(Number.isFinite(line.directCogsPerUnit) && line.directCogsPerUnit > 0))
+    .reduce(
+      (acc, line) =>
+        acc + Math.max(0, Number.isFinite(line.monthlyUnits) ? line.monthlyUnits : 0),
+      0
+    );
+  const cogsDirectUnitBase = coreMonthlyUnits + multiSkuUnitsWithoutOwnCogs;
+
   const directCogsFieldsMonthly = allFields
     .filter((f) => f.bucket === 'cogs_direct')
     .reduce(
       (acc, f) =>
-        acc + toMonthly(f, monthlyUnits, monthlyUnits, netRevenueMonthly),
+        acc + toMonthly(f, cogsDirectUnitBase, cogsDirectUnitBase, netRevenueMonthly),
       0
     );
   const directCogsMonthly = directCogsFieldsMonthly + multiSkuCogsMonthly;
@@ -609,7 +706,8 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const ebitdaAnnual = ebitdaMonthly * 12;
   const ebitdaMarginPct = safeDiv(ebitdaMonthly, netRevenueMonthly, 0) * 100;
 
-  const depLifeYears = sumRawBucket(allFields, 'depreciation_life_years');
+  const depLifeRes = scalarBucket(allFields, 'depreciation_life_years');
+  const depLifeYears = depLifeRes.value;
   const depManualMonthly = allFields
     .filter((f) => f.bucket === 'depreciation_manual')
     .reduce(
@@ -627,12 +725,15 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const ebitMarginPct = safeDiv(ebitMonthly, netRevenueMonthly, 0) * 100;
 
   const ebtMonthly = ebitMonthly - monthlyLoanInterestAvg;
-  const configuredTaxRatePct = Math.min(100, Math.max(0, sumRawBucket(allFields, 'tax_rate')));
+  const taxRes = scalarBucket(allFields, 'tax_rate');
+  const configuredTaxRatePct = Math.min(100, Math.max(0, taxRes.value));
+  const duplicateRateFieldWarning =
+    rateRes.hasDuplicate || tenureRes.hasDuplicate || depLifeRes.hasDuplicate || taxRes.hasDuplicate;
   const taxRatePct = taxCfg.incomeTaxEnabled ? configuredTaxRatePct : 0;
   const taxMonthly = ebtMonthly > 0 ? ebtMonthly * (taxRatePct / 100) : 0;
   const taxAnnual = taxMonthly * 12;
 
-  // GST compliance & Input Tax Credit (ITC) pass-through cash flows
+  // GST compliance & Input Tax Credit (ITC) pass-through cash flows (excluding 0%-GST Property/Exempt Tax & Payroll)
   const gstEnabled = taxCfg.gstEnabled;
   const gstRatePct = gstEnabled ? taxCfg.gstRatePct : 0;
   const gstInputCreditPct = gstEnabled ? taxCfg.gstInputCreditPct : 0;
@@ -645,11 +746,22 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const outputGstMonthly = gstEnabled ? netRevenueMonthly * (gstRatePct / 100) : 0;
   const grossCustomerBilledInclGstMonthly = netRevenueMonthly + outputGstMonthly;
 
+  const nonGstOpexMonthly = allFields
+    .filter(
+      (f) =>
+        f.bucket === 'opex' &&
+        (f.metadata.categoryTag === 'Property Tax' || f.metadata.categoryTag === 'Exempt Tax')
+    )
+    .reduce(
+      (acc, f) =>
+        acc + toMonthly(f, monthlyUnits, customerBaseForBlended, netRevenueMonthly),
+      0
+    );
   const gstEligibleExpensesMonthly =
     directCogsMonthly +
     variableFeeCogsMonthly +
     adSpendMonthly +
-    Math.max(0, totalOpexMonthly - payrollOpexMonthly);
+    Math.max(0, totalOpexMonthly - payrollOpexMonthly - nonGstOpexMonthly);
   const inputGstCreditMonthly = gstEnabled
     ? gstEligibleExpensesMonthly * (gstRatePct / 100) * (gstInputCreditPct / 100)
     : 0;
@@ -746,7 +858,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       ? ((ebitAnnual * (1 - taxRatePct / 100)) / totalFunding) * 100
       : 0;
 
-  // 9. BANK-LOAN & INVESTOR DILIGENCE (36M Ramp + Working Capital CCC + Loss Carry-Forward + Reducing-Balance EMI + GST ITC)
+  // 9. BANK-LOAN & INVESTOR DILIGENCE (36M Ramp + Seasonality + Scheduled Expansions + Working Capital CCC + Multi-Tranche Debt + GST ITC)
   const diligence = evaluateDiligence36m({
     assumptions,
     equityCapital,
@@ -759,6 +871,9 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     gstEnabled,
     gstRatePct,
     gstInputCreditPct,
+    resolvedTranches,
+    scheduledEvents: model.scheduledEvents ?? [],
+    depLifeYears,
     annualInterestRatePct,
     loanTenureMonths,
     monthlyLoanEmi,
@@ -790,6 +905,9 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       equityCapital,
       loanPrincipal,
       totalFunding,
+      trancheCount: resolvedTranches.length,
+      duplicateRateFieldWarning,
+      scheduledEventsCount: (model.scheduledEvents ?? []).length,
       oneTimeSetupCost,
       workingCapitalReserve,
       unallocatedCashBuffer,
@@ -1143,6 +1261,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     annualInterestRatePct,
     loanTenureMonths,
     monthlyLoanEmi,
+    resolvedTranches,
     taxRatePct,
   });
 
@@ -1190,6 +1309,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     contributionMarginPerUnit,
     contributionMarginPct,
     multipleRevenuePriceWarning,
+    duplicateRateFieldWarning,
     adSpendMonthly,
     otherMarketingMonthly,
     salesCommissionMonthly,
@@ -1273,6 +1393,14 @@ function evaluateDiligence36m(p: {
   gstEnabled: boolean;
   gstRatePct: number;
   gstInputCreditPct: number;
+  resolvedTranches: {
+    principal: number;
+    annualInterestRatePct: number;
+    tenureMonths: number;
+    emi: number;
+  }[];
+  scheduledEvents: ScheduledExpansionEvent[];
+  depLifeYears: number;
   annualInterestRatePct: number;
   loanTenureMonths: number;
   monthlyLoanEmi: number;
@@ -1297,7 +1425,6 @@ function evaluateDiligence36m(p: {
   monthlyLoanInterestAvg: number;
 }): DiligenceSummary {
   const { assumptions } = p;
-  const rMonthDebt = p.annualInterestRatePct / 100 / 12;
 
   const cashConversionCycleDays =
     assumptions.arDays + assumptions.inventoryDays - assumptions.apDays;
@@ -1318,7 +1445,12 @@ function evaluateDiligence36m(p: {
 
   // Simulate 36 months with startup ramp, reducing-balance EMI, working capital deltas, GST ITC recovery & tax loss carry-forward
   const schedule: DiligenceMonthRow[] = [];
-  let remainingDebt = p.loanPrincipal;
+  const trancheStates = p.resolvedTranches.map((tr) => ({
+    remainingDebt: tr.principal,
+    monthlyRate: tr.annualInterestRatePct / 100 / 12,
+    tenureMonths: tr.tenureMonths,
+    emi: tr.emi,
+  }));
   let lossCarryForward = 0;
   let prevWc = 0;
   let itcPool = p.capexGstPaidDay0;
@@ -1342,38 +1474,68 @@ function evaluateDiligence36m(p: {
       }
     }
 
-    const rawUnits = p.monthlyUnits * rampPct;
+    const seasonMult = seasonalityMultiplierForMonth(assumptions.seasonalityProfile, m);
+    const activeExpansions = p.scheduledEvents.filter((ev) => ev.month <= m);
+    const eventCapexThisMonth = p.scheduledEvents
+      .filter((ev) => ev.month === m)
+      .reduce((a, ev) => a + Math.max(0, ev.oneTimeCapex), 0);
+    const extraCapexDepMonthly =
+      p.depLifeYears > 0
+        ? activeExpansions.reduce((a, ev) => a + Math.max(0, ev.oneTimeCapex), 0) /
+          (p.depLifeYears * 12)
+        : 0;
+    const eventRevBoost = activeExpansions.reduce(
+      (a, ev) => a + (Number.isFinite(ev.monthlyRevenueBoost) ? ev.monthlyRevenueBoost : 0),
+      0
+    );
+    const eventOpexDelta = activeExpansions.reduce(
+      (a, ev) => a + (Number.isFinite(ev.monthlyOpexDelta) ? ev.monthlyOpexDelta : 0),
+      0
+    );
+    const eventDirectCostDelta = activeExpansions.reduce(
+      (a, ev) => a + (Number.isFinite(ev.monthlyDirectCostDelta) ? ev.monthlyDirectCostDelta : 0),
+      0
+    );
+
+    const rawUnits = p.monthlyUnits * rampPct * seasonMult;
     const unitsSold =
       assumptions.maxMonthlyCapacityUnits > 0
         ? Math.min(rawUnits, assumptions.maxMonthlyCapacityUnits)
         : rawUnits;
-    const unitRatio = p.monthlyUnits > 0 ? unitsSold / p.monthlyUnits : rampPct;
+    const unitRatio = p.monthlyUnits > 0 ? unitsSold / p.monthlyUnits : rampPct * seasonMult;
 
     const netRevenue =
-      unitsSold * p.netProductPricePerUnit + p.netRecurringRevenueMonthly * unitRatio;
+      unitsSold * p.netProductPricePerUnit +
+      p.netRecurringRevenueMonthly * unitRatio +
+      eventRevBoost;
 
     const varCogs =
-      p.directCogsMonthly * unitRatio + netRevenue * (p.cogsRatePct / 100);
+      p.directCogsMonthly * unitRatio +
+      netRevenue * (p.cogsRatePct / 100) +
+      eventDirectCostDelta;
     const cogs = varCogs + p.payrollCogsMonthly;
 
     const commission = netRevenue * (p.salesCommissionRatePct / 100);
     const marketing = p.adSpendMonthly + p.payrollMarketingMonthly + commission;
-    const opex = p.totalOpexMonthly;
+    const opex = p.totalOpexMonthly + eventOpexDelta;
 
+    const monthDep = p.depreciationMonthly + extraCapexDepMonthly;
     const ebitda = netRevenue - cogs - marketing - opex;
-    const ebit = ebitda - p.depreciationMonthly;
+    const ebit = ebitda - monthDep;
 
-    // Exact reducing-balance debt schedule
+    // Exact multi-tranche reducing-balance debt schedule
     let loanInterest = 0;
     let loanPrincipal = 0;
-    if (remainingDebt > 0.01 && p.loanTenureMonths > 0 && m <= p.loanTenureMonths) {
-      loanInterest = remainingDebt * rMonthDebt;
-      loanPrincipal = Math.min(
-        remainingDebt,
-        Math.max(0, p.monthlyLoanEmi - loanInterest)
-      );
-      remainingDebt = Math.max(0, remainingDebt - loanPrincipal);
+    for (const tr of trancheStates) {
+      if (tr.remainingDebt > 0.01 && tr.tenureMonths > 0 && m <= tr.tenureMonths) {
+        const mInt = tr.remainingDebt * tr.monthlyRate;
+        const mPrin = Math.min(tr.remainingDebt, Math.max(0, tr.emi - mInt));
+        loanInterest += mInt;
+        loanPrincipal += mPrin;
+        tr.remainingDebt = Math.max(0, tr.remainingDebt - mPrin);
+      }
     }
+    const remainingDebt = trancheStates.reduce((a, t) => a + t.remainingDebt, 0);
 
     const ebt = ebit - loanInterest;
     let taxPaid = 0;
@@ -1394,6 +1556,12 @@ function evaluateDiligence36m(p: {
         (p.gstRatePct / 100) *
         (p.gstInputCreditPct / 100)
       : 0;
+    const eventCapexGst =
+      p.gstEnabled && eventCapexThisMonth > 0
+        ? eventCapexThisMonth * (p.gstRatePct / 100) * (p.gstInputCreditPct / 100)
+        : 0;
+    itcPool += eventCapexGst;
+
     let itcRecoveredThisMonth = 0;
     const netGstLiability = monthOutputGst - monthInputGst;
     if (netGstLiability < 0) {
@@ -1413,8 +1581,9 @@ function evaluateDiligence36m(p: {
     prevWc = netWc;
 
     const operatingCashFlow =
-      netProfit + p.depreciationMonthly - workingCapitalChange + itcRecoveredThisMonth;
-    const freeCashFlowAfterDebt = operatingCashFlow - loanPrincipal;
+      netProfit + monthDep - workingCapitalChange + itcRecoveredThisMonth;
+    const freeCashFlowAfterDebt =
+      operatingCashFlow - loanPrincipal - eventCapexThisMonth - eventCapexGst;
 
     endingCash += freeCashFlowAfterDebt;
     cashFromZeroFunding += freeCashFlowAfterDebt;
@@ -1441,14 +1610,14 @@ function evaluateDiligence36m(p: {
 
     schedule.push({
       month: m,
-      rampPct: rampPct * 100,
+      rampPct: rampPct * seasonMult * 100,
       unitsSold,
       netRevenue,
       cogs,
       marketing,
       opex,
       ebitda,
-      depreciation: p.depreciationMonthly,
+      depreciation: monthDep,
       ebit,
       loanInterest,
       loanPrincipal,
@@ -1982,6 +2151,11 @@ function buildSectionCalculations(
     if (ctx.dscr !== null && ctx.dscr < 1.25) {
       warnings.push(
         `DSCR is ${ctx.dscr.toFixed(2)}x (below 1.25x banking comfort threshold) — loan repayment is tight relative to operating cash flow.`
+      );
+    }
+    if (ctx.duplicateRateFieldWarning) {
+      warnings.push(
+        'Multiple loan rate, tenure, asset life, or tax rate fields detected — averaged instead of summed. Use Additional Loan Tranches below for separate loans.'
       );
     }
 
