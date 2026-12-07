@@ -698,6 +698,7 @@ export function App() {
                 focusedSection && (
                   <SectionCard
                     section={focusedSection}
+                    allSections={activeBusiness.sections}
                     calculation={evaluation.sectionResults[focusedSection.id]}
                     evaluation={evaluation}
                     currency={activeBusiness.currency}
@@ -707,6 +708,12 @@ export function App() {
                     scheduledEvents={activeBusiness.scheduledEvents ?? []}
                     totalPayrollMonthly={evaluation.totalPayrollMonthly}
                     totalHeadcount={evaluation.totalHeadcount}
+                    onJumpToSectionKind={(kind) => {
+                      const targetSec = activeBusiness.sections.find(
+                        (s) => s.kind === kind
+                      );
+                      if (targetSec) selectSection(targetSec.id);
+                    }}
                     onChangeEmployees={(next: EmployeeRole[]) =>
                       updateActiveBusiness((biz) => ({ ...biz, employees: next }))
                     }

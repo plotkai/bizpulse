@@ -22,10 +22,11 @@ import {
   SectionCalculationResult,
   SectionKind,
 } from '../types/model';
-import { formatMetric } from '../utils/format';
+import { formatMetric, uid } from '../utils/format';
 import { BUCKET_OPTIONS, FieldModal } from './FieldModal';
 import { EmployeeRosterPanel } from './EmployeeRosterPanel';
 import { RevenueMixPanel } from './RevenueMixPanel';
+import { CogsProductMixPanel } from './CogsProductMixPanel';
 import { DiligenceAssumptionsPanel } from './DiligenceAssumptionsPanel';
 import { HelpTooltip } from './HelpTooltip';
 
@@ -69,6 +70,7 @@ const SECTION_GUIDES: Record<SectionKind, { title: string; body: string; tip: st
 
 interface SectionCardProps {
   section: ModelSection;
+  allSections?: ModelSection[];
   calculation: SectionCalculationResult;
   evaluation?: FinancialEvaluation;
   currency: CurrencyConfig;
@@ -83,6 +85,7 @@ interface SectionCardProps {
   onChangeDiligence?: (patch: Partial<DiligenceAssumptions>) => void;
   onChangeLoanTranches?: (next: LoanTranche[]) => void;
   onChangeScheduledEvents?: (next: ScheduledExpansionEvent[]) => void;
+  onJumpToSectionKind?: (kind: SectionKind) => void;
   onUpdateFieldValue: (sectionId: string, fieldId: string, value: number) => void;
   onUpsertField: (sectionId: string, field: ModelField) => void;
   onDeleteField: (sectionId: string, fieldId: string) => void;
@@ -100,6 +103,7 @@ const FREQ_BADGE: Record<string, string> = {
 
 export const SectionCard: React.FC<SectionCardProps> = ({
   section,
+  allSections,
   calculation,
   evaluation,
   currency,
@@ -114,6 +118,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   onChangeDiligence,
   onChangeLoanTranches,
   onChangeScheduledEvents,
+  onJumpToSectionKind,
   onUpdateFieldValue,
   onUpsertField,
   onDeleteField,
@@ -234,198 +239,325 @@ export const SectionCard: React.FC<SectionCardProps> = ({
         <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 2xl:grid-cols-12 2xl:divide-x 2xl:divide-y-0">
           {/* Editable Fields Column */}
           <div className="bg-white p-3.5 sm:p-5 dark:bg-slate-900 2xl:col-span-6">
-            {section.kind === 'opex' && onChangeEmployees && (
-              <EmployeeRosterPanel
-                employees={employees ?? []}
-                currency={currency}
-                totalPayrollMonthly={totalPayrollMonthly}
-                totalHeadcount={totalHeadcount}
-                onChangeEmployees={onChangeEmployees}
-              />
-            )}
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
-                <PenLine className="h-3.5 w-3.5" />
-                Your Business Inputs ({section.fields.length})
-              </span>
-            </div>
+            {(() => {
+              const revSection =
+                allSections?.find((s) => s.kind === 'revenue') ??
+                (section.kind === 'revenue' ? section : undefined);
+              const cogsSection =
+                allSections?.find((s) => s.kind === 'cogs') ??
+                (section.kind === 'cogs' ? section : undefined);
+              const revPriceFields =
+                revSection?.fields.filter((f) => f.bucket === 'revenue_price') ?? [];
+              const revVolumeFields =
+                revSection?.fields.filter((f) => f.bucket === 'revenue_volume') ?? [];
+              const hasUnifiedPrimaryOffer =
+                revPriceFields.length === 1 && revVolumeFields.length === 1;
 
-            {section.fields.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-indigo-300 bg-indigo-50/30 p-6 text-center dark:border-indigo-800 dark:bg-indigo-950/20">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  No fields in this section yet.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setModalState({ open: true })}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add your first field with metadata
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-1">
-                {section.fields.map((field) => {
-                  const bMeta = bucketMeta(field.bucket);
-                  return (
-                  <div
-                    key={field.id}
-                    className="group rounded-xl border border-indigo-100/90 bg-white p-3 shadow-2xs transition-all hover:border-indigo-300 hover:shadow-xs dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-indigo-500/60"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {field.label}
-                          </span>
-                          <HelpTooltip
-                            title={field.label}
-                            body={
-                              field.metadata.description ||
-                              bMeta?.hint ||
-                              'Adjust this number to match your business plan.'
-                            }
-                            tip={
-                              bMeta
-                                ? `Calculated as: ${bMeta.label} (${bMeta.hint})`
-                                : undefined
-                            }
-                            align="left"
-                          />
-                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-300">
-                            {FREQ_BADGE[field.frequency] ?? field.frequency}
-                          </span>
-                          <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                            {field.metadata.categoryTag}
-                          </span>
-                          {field.bucket === 'tax_rate' &&
-                            evaluation &&
-                            !evaluation.incomeTaxEnabled && (
-                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                                Off in Manage Business (0% applied)
-                              </span>
-                            )}
-                        </div>
-
-                        {field.metadata.description && (
-                          <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                            {field.metadata.description}
-                          </p>
-                        )}
-
-                        {field.metadata.customTags &&
-                          Object.keys(field.metadata.customTags).length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-                              {Object.entries(field.metadata.customTags).map(
-                                ([k, v]) => (
-                                  <span
-                                    key={k}
-                                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                                  >
-                                    <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                      {k}:
-                                    </span>{' '}
-                                    {v}
-                                  </span>
-                                )
-                              )}
-                            </div>
-                          )}
-                      </div>
-
-                      <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
-                        <div className="relative flex flex-1 items-center sm:flex-initial">
-                          <span className="pointer-events-none absolute left-2.5 text-xs font-semibold text-indigo-500 dark:text-indigo-400">
-                            {field.unit === 'currency' ? unitBadge(field.unit) : ''}
-                          </span>
-                          <input
-                            type="number"
-                            step="any"
-                            value={field.value}
-                            onChange={(e) =>
-                              onUpdateFieldValue(
-                                section.id,
-                                field.id,
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            aria-label={field.label}
-                            className={`mono-num w-full sm:w-32 rounded-lg border-2 border-indigo-200 bg-indigo-50/20 py-1.5 text-right text-sm font-bold text-slate-900 transition-colors hover:border-indigo-400 focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white dark:hover:border-indigo-400 dark:focus:bg-slate-950 ${
-                              field.unit === 'currency' ? 'pl-7 pr-2.5' : 'pl-2.5 pr-8'
-                            }`}
-                          />
-                          {field.unit !== 'currency' && (
-                            <span className="pointer-events-none absolute right-2.5 text-xs font-semibold text-indigo-500 dark:text-indigo-400">
-                              {unitBadge(field.unit)}
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setModalState({ open: true, field })}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 dark:hover:text-indigo-400 cursor-pointer"
-                          title="Edit field & metadata"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteField(section.id, field.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 cursor-pointer"
-                          title="Delete field"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {section.kind === 'capital' && evaluation && onChangeDiligence && (
-              <DiligenceAssumptionsPanel
-                assumptions={evaluation.diligence.assumptions}
-                cashConversionCycleDays={evaluation.diligence.cashConversionCycleDays}
-                loanTranches={loanTranches}
-                scheduledEvents={scheduledEvents}
-                onChange={onChangeDiligence}
-                onChangeLoanTranches={onChangeLoanTranches}
-                onChangeScheduledEvents={onChangeScheduledEvents}
-              />
-            )}
-            {section.kind === 'revenue' && onChangeRevenueLines && (() => {
-              const primaryPriceField = section.fields.find(
-                (f) => f.bucket === 'revenue_price'
+              const primaryCogsPerUnitFields =
+                cogsSection?.fields.filter(
+                  (f) => f.bucket === 'cogs_direct' && f.frequency === 'per_unit'
+                ) ?? [];
+              const primaryDirectCogsPerUnitSum = primaryCogsPerUnitFields.reduce(
+                (acc, f) => acc + (Number.isFinite(f.value) ? Math.max(0, f.value) : 0),
+                0
               );
-              const primaryVolField = section.fields.find(
-                (f) => f.bucket === 'revenue_volume'
-              );
-              const primaryOffer =
-                primaryPriceField && primaryVolField
-                  ? {
-                      priceLabel: primaryPriceField.label,
-                      priceValue: primaryPriceField.value,
-                      volumeLabel: primaryVolField.label,
-                      volumeValue: primaryVolField.value,
-                      onUpdatePrice: (val: number) =>
-                        onUpdateFieldValue(section.id, primaryPriceField.id, val),
-                      onUpdateVolume: (val: number) =>
-                        onUpdateFieldValue(section.id, primaryVolField.id, val),
-                    }
-                  : undefined;
+
+              const showRevenueCatalog =
+                section.kind === 'revenue' && Boolean(onChangeRevenueLines);
+              const hideRevenuePrimaryFields =
+                showRevenueCatalog && hasUnifiedPrimaryOffer;
+
+              const showCogsProductCatalog =
+                section.kind === 'cogs' &&
+                Boolean(onChangeRevenueLines) &&
+                (hasUnifiedPrimaryOffer || revenueLines.length > 0);
+              const singlePrimaryCogsField =
+                showCogsProductCatalog &&
+                hasUnifiedPrimaryOffer &&
+                primaryCogsPerUnitFields.length === 1
+                  ? primaryCogsPerUnitFields[0]
+                  : null;
+
+              const visibleFields = hideRevenuePrimaryFields
+                ? section.fields.filter(
+                    (f) =>
+                      f.id !== revPriceFields[0].id && f.id !== revVolumeFields[0].id
+                  )
+                : singlePrimaryCogsField
+                ? section.fields.filter((f) => f.id !== singlePrimaryCogsField.id)
+                : section.fields;
+
+              const fieldsHeading = hideRevenuePrimaryFields
+                ? `Other Revenue Drivers & Retention (${visibleFields.length})`
+                : showCogsProductCatalog
+                ? primaryCogsPerUnitFields.length > 1
+                  ? `Itemized Direct Cost Components & Shared Fees (${visibleFields.length})`
+                  : `Shared Fees & Additional Cost Drivers (${visibleFields.length})`
+                : `Your Business Inputs (${visibleFields.length})`;
 
               return (
-                <RevenueMixPanel
-                  revenueLines={revenueLines}
-                  currency={currency}
-                  multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
-                  multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
-                  primaryOffer={primaryOffer}
-                  onChangeRevenueLines={onChangeRevenueLines}
-                />
+                <>
+                  {section.kind === 'opex' && onChangeEmployees && (
+                    <EmployeeRosterPanel
+                      employees={employees ?? []}
+                      currency={currency}
+                      totalPayrollMonthly={totalPayrollMonthly}
+                      totalHeadcount={totalHeadcount}
+                      onChangeEmployees={onChangeEmployees}
+                    />
+                  )}
+
+                  {showRevenueCatalog && onChangeRevenueLines && (
+                    <RevenueMixPanel
+                      revenueLines={revenueLines}
+                      currency={currency}
+                      multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
+                      multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
+                      primaryOffer={
+                        hasUnifiedPrimaryOffer
+                          ? {
+                              priceLabel: revPriceFields[0].label,
+                              priceValue: revPriceFields[0].value,
+                              volumeLabel: revVolumeFields[0].label,
+                              volumeValue: revVolumeFields[0].value,
+                              onUpdateName: (label: string) =>
+                                onUpsertField(section.id, {
+                                  ...revPriceFields[0],
+                                  label,
+                                }),
+                              onUpdatePrice: (val: number) =>
+                                onUpdateFieldValue(
+                                  section.id,
+                                  revPriceFields[0].id,
+                                  val
+                                ),
+                              onUpdateVolume: (val: number) =>
+                                onUpdateFieldValue(
+                                  section.id,
+                                  revVolumeFields[0].id,
+                                  val
+                                ),
+                              onEditMetadata: () =>
+                                setModalState({
+                                  open: true,
+                                  field: revPriceFields[0],
+                                }),
+                            }
+                          : undefined
+                      }
+                      primaryDirectCogsPerUnit={primaryDirectCogsPerUnitSum}
+                      onChangeRevenueLines={onChangeRevenueLines}
+                      onJumpToCogsSection={
+                        onJumpToSectionKind
+                          ? () => onJumpToSectionKind('cogs')
+                          : undefined
+                      }
+                    />
+                  )}
+
+                  {showCogsProductCatalog && onChangeRevenueLines && (
+                    <CogsProductMixPanel
+                      primaryOffer={
+                        hasUnifiedPrimaryOffer
+                          ? {
+                              name: revPriceFields[0].label,
+                              unitPrice: revPriceFields[0].value,
+                              monthlyUnits: revVolumeFields[0].value,
+                            }
+                          : undefined
+                      }
+                      primaryPerUnitCogsFields={primaryCogsPerUnitFields}
+                      revenueLines={revenueLines}
+                      currency={currency}
+                      directCogsMonthly={evaluation?.directCogsMonthly ?? 0}
+                      payrollCogsMonthly={evaluation?.payrollCogsMonthly ?? 0}
+                      onUpdatePrimaryPerUnitField={(fid, val) =>
+                        onUpdateFieldValue(section.id, fid, val)
+                      }
+                      onCreatePrimaryPerUnitField={(val) =>
+                        onUpsertField(section.id, {
+                          id: uid('fld'),
+                          label: 'Direct Cost per Unit',
+                          value: val,
+                          unit: 'currency',
+                          frequency: 'per_unit',
+                          bucket: 'cogs_direct',
+                          metadata: {
+                            description:
+                              'Direct variable cost to make or deliver 1 unit.',
+                            categoryTag: 'Direct COGS',
+                            keyword: 'COGS',
+                            isCore: true,
+                          },
+                        })
+                      }
+                      onChangeRevenueLines={onChangeRevenueLines}
+                      onJumpToRevenueSection={
+                        onJumpToSectionKind
+                          ? () => onJumpToSectionKind('revenue')
+                          : undefined
+                      }
+                    />
+                  )}
+
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                      <PenLine className="h-3.5 w-3.5" />
+                      {fieldsHeading}
+                    </span>
+                  </div>
+
+                  {visibleFields.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-indigo-300 bg-indigo-50/30 p-5 text-center dark:border-indigo-800 dark:bg-indigo-950/20">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {hideRevenuePrimaryFields
+                          ? 'No recurring add-ons, discounts, or retention drivers added yet.'
+                          : showCogsProductCatalog
+                          ? 'No shared fee % (like Payment/Platform fees) or extra COGS lines added yet.'
+                          : 'No fields in this section yet.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setModalState({ open: true })}
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Field
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-1">
+                      {visibleFields.map((field) => {
+                        const bMeta = bucketMeta(field.bucket);
+                        return (
+                          <div
+                            key={field.id}
+                            className="group rounded-xl border border-indigo-100/90 bg-white p-3 shadow-2xs transition-all hover:border-indigo-300 hover:shadow-xs dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-indigo-500/60"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                    {field.label}
+                                  </span>
+                                  <HelpTooltip
+                                    title={field.label}
+                                    body={
+                                      field.metadata.description ||
+                                      bMeta?.hint ||
+                                      'Adjust this number to match your business plan.'
+                                    }
+                                    tip={
+                                      bMeta
+                                        ? `Calculated as: ${bMeta.label} (${bMeta.hint})`
+                                        : undefined
+                                    }
+                                    align="left"
+                                  />
+                                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+                                    {FREQ_BADGE[field.frequency] ?? field.frequency}
+                                  </span>
+                                  <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                                    {field.metadata.categoryTag}
+                                  </span>
+                                  {field.bucket === 'tax_rate' &&
+                                    evaluation &&
+                                    !evaluation.incomeTaxEnabled && (
+                                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                        Off in Manage Business (0% applied)
+                                      </span>
+                                    )}
+                                </div>
+
+                                {field.metadata.description && (
+                                  <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                                    {field.metadata.description}
+                                  </p>
+                                )}
+
+                                {field.metadata.customTags &&
+                                  Object.keys(field.metadata.customTags).length > 0 && (
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                      {Object.entries(field.metadata.customTags).map(
+                                        ([k, v]) => (
+                                          <span
+                                            key={k}
+                                            className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                                          >
+                                            <span className="font-semibold text-slate-700 dark:text-slate-200">
+                                              {k}:
+                                            </span>{' '}
+                                            {v}
+                                          </span>
+                                        )
+                                      )}
+                                    </div>
+                                  )}
+                              </div>
+
+                              <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+                                <div className="relative flex flex-1 items-center sm:flex-initial">
+                                  <span className="pointer-events-none absolute left-2.5 text-xs font-semibold text-indigo-500 dark:text-indigo-400">
+                                    {field.unit === 'currency' ? unitBadge(field.unit) : ''}
+                                  </span>
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    value={field.value}
+                                    onChange={(e) =>
+                                      onUpdateFieldValue(
+                                        section.id,
+                                        field.id,
+                                        parseFloat(e.target.value) || 0
+                                      )
+                                    }
+                                    aria-label={field.label}
+                                    className={`mono-num w-full sm:w-32 rounded-lg border-2 border-indigo-200 bg-indigo-50/20 py-1.5 text-right text-sm font-bold text-slate-900 transition-colors hover:border-indigo-400 focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-white dark:hover:border-indigo-400 dark:focus:bg-slate-950 ${
+                                      field.unit === 'currency' ? 'pl-7 pr-2.5' : 'pl-2.5 pr-8'
+                                    }`}
+                                  />
+                                  {field.unit !== 'currency' && (
+                                    <span className="pointer-events-none absolute right-2.5 text-xs font-semibold text-indigo-500 dark:text-indigo-400">
+                                      {unitBadge(field.unit)}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setModalState({ open: true, field })}
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 dark:hover:text-indigo-400 cursor-pointer"
+                                  title="Edit field & metadata"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteField(section.id, field.id)}
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 cursor-pointer"
+                                  title="Delete field"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {section.kind === 'capital' && evaluation && onChangeDiligence && (
+                    <DiligenceAssumptionsPanel
+                      assumptions={evaluation.diligence.assumptions}
+                      cashConversionCycleDays={evaluation.diligence.cashConversionCycleDays}
+                      loanTranches={loanTranches}
+                      scheduledEvents={scheduledEvents}
+                      onChange={onChangeDiligence}
+                      onChangeLoanTranches={onChangeLoanTranches}
+                      onChangeScheduledEvents={onChangeScheduledEvents}
+                    />
+                  )}
+                </>
               );
             })()}
           </div>
