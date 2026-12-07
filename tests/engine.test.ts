@@ -6,6 +6,7 @@ import {
   createBusinessFromTemplate,
   createCloudKitchenIndiaBusiness,
   createCommercialShopRentalBusiness,
+  createFullShowcaseBusiness,
   createInheritedFarmlandLeaseBusiness,
   createMusicStudioBusiness,
   createPgHouseRentalBusiness,
@@ -173,6 +174,7 @@ test('Excel CMA workbook generator exports 5 valid SpreadsheetML worksheets', ()
 
 test('All 11 built-in sample models evaluate cleanly with zero funding shortfalls or NaN', () => {
   const models = [
+    createFullShowcaseBusiness(),
     createCloudKitchenIndiaBusiness(),
     createAiSaasBusiness(),
     createResidentialHousingRentalBusiness(),
@@ -245,6 +247,7 @@ test('Startup ramp reaches 100% by configured rampUpMonths endpoint (50% -> 75% 
 
 test('Steady-state P&L and 36-month cash/debt ledger reconcile cleanly across all 36 months', () => {
   const models = [
+    createFullShowcaseBusiness(),
     createResidentialHousingRentalBusiness(),
     createAiSaasBusiness(),
     createCloudKitchenIndiaBusiness(),
@@ -339,4 +342,49 @@ test('Local version snapshots persist deep clones and delete cleanly', () => {
 
   const remaining = deleteBusinessSnapshot(saved[0].id);
   assert.equal(remaining.length, 0);
+});
+
+test('Full showcase preset exercises all 22 field buckets, 3 employee depts, custom section, loan tranche & scheduled expansions', () => {
+  const biz = createFullShowcaseBusiness();
+  const ev = evaluateBusinessModel(biz);
+
+  const expectedBuckets = [
+    'equity_capital',
+    'debt_principal',
+    'debt_rate_annual',
+    'debt_tenure_months',
+    'one_time_capex',
+    'managed_asset',
+    'revenue_price',
+    'revenue_volume',
+    'revenue_recurring',
+    'revenue_contra_rate',
+    'retention_months',
+    'cogs_direct',
+    'cogs_rate',
+    'marketing_ad_spend',
+    'marketing_paid_customers',
+    'marketing_cac_direct',
+    'marketing_commission_rate',
+    'opex',
+    'depreciation_life_years',
+    'depreciation_manual',
+    'tax_rate',
+    'info_driver',
+  ];
+  const actualBuckets = new Set(biz.sections.flatMap((s) => s.fields.map((f) => f.bucket)));
+  for (const b of expectedBuckets) {
+    assert.ok(actualBuckets.has(b as typeof biz.sections[number]['fields'][number]['bucket']), `Missing bucket ${b}`);
+  }
+
+  const depts = new Set((biz.employees ?? []).map((e) => e.department));
+  assert.deepEqual([...depts].sort(), ['cogs', 'marketing', 'opex']);
+  assert.ok(biz.sections.some((s) => s.kind === 'custom'));
+  assert.equal(biz.loanTranches?.length, 1);
+  assert.equal(biz.scheduledEvents?.length, 2);
+  assert.equal(biz.revenueLines?.length, 2);
+  assert.equal(ev.assetGrowth.config.enabled, true);
+  assert.equal(ev.gstEnabled, true);
+  assert.equal(ev.workingCapitalShortfall, 0);
+  assert.equal(Math.round(ev.diligence.fundingGap), 0);
 });

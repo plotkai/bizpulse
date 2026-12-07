@@ -4,6 +4,7 @@ import {
   createAirbnbHostBusiness,
   createCloudKitchenIndiaBusiness,
   createCommercialShopRentalBusiness,
+  createFullShowcaseBusiness,
   createInheritedFarmlandLeaseBusiness,
   createMusicStudioBusiness,
   createPgHouseRentalBusiness,
@@ -22,6 +23,7 @@ const INR_SAMPLES_SEEDED_KEY = 'bizpulse_inr_samples_v1';
 const DILIGENCE_UPGRADE_SEEDED_KEY = 'bizpulse_gst_inr_v3';
 const REAL_ESTATE_SAMPLES_SEEDED_KEY = 'bizpulse_real_estate_samples_v1';
 const SAMPLES_V2_REFRESH_KEY = 'bizpulse_samples_v2_2026';
+const FULL_SHOWCASE_SEEDED_KEY = 'bizpulse_full_showcase_v1';
 
 export interface AppStoragePayload {
   schemaVersion: string;
@@ -32,6 +34,7 @@ export interface AppStoragePayload {
 
 function buildAllSeededSamples(): BusinessModel[] {
   return [
+    createFullShowcaseBusiness(),
     createCloudKitchenIndiaBusiness(),
     createAiSaasBusiness(),
     createResidentialHousingRentalBusiness(),
@@ -172,6 +175,14 @@ export function loadStore(): AppStoragePayload {
         }
       }
       localStorage.setItem(SAMPLES_V2_REFRESH_KEY, '1');
+    }
+
+    if (!localStorage.getItem(FULL_SHOWCASE_SEEDED_KEY)) {
+      const showcase = createFullShowcaseBusiness();
+      if (!businesses.some((b) => b.id === showcase.id)) {
+        businesses = [showcase, ...businesses];
+      }
+      localStorage.setItem(FULL_SHOWCASE_SEEDED_KEY, '1');
     }
 
     // Ensure all businesses stay fixed to INR (₹)

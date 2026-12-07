@@ -158,6 +158,7 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
             <div className="mt-1.5 grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
+                { id: 'full_showcase', title: 'Full Showcase — All Features (₹)', desc: 'EcoResort+Cafe using all 22 buckets, tranches, custom sec' },
                 { id: 'ai_saas', title: 'AI SaaS Product (₹)', desc: 'Starter/Pro/Ent tiers, LLM COGS, 18% GST' },
                 { id: 'housing_rental', title: 'Housing Rental (₹)', desc: '2BHK/3BHK flats, UDS land, 15Y loan' },
                 { id: 'pg_house_rental', title: 'PG / House Rooms (₹)', desc: '12 beds, caretaker, GST-exempt' },

@@ -15,6 +15,7 @@ import { uid } from '../utils/format';
 
 export type BusinessPreset =
   | 'blank'
+  | 'full_showcase'
   | 'saas'
   | 'ai_saas'
   | 'service'
@@ -30,6 +31,490 @@ export type BusinessPreset =
   | 'farmland_lease';
 
 function buildStandardSections(preset: BusinessPreset): ModelSection[] {
+  if (preset === 'full_showcase') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle:
+          'Equity, primary loan + solar top-up tranche, timber construction CapEx, freehold land cost, capacity driver & working capital.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Founder & Angel Equity Capital',
+            value: 3500000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: {
+              description: 'Upfront founder & angel cash equity invested on Day 1.',
+              categoryTag: 'Equity',
+              keyword: 'ROI',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Primary Term Loan Principal (Resort Buildout)',
+            value: 4500000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: {
+              description: 'Primary bank term loan (paired with ₹10L Solar Microgrid tranche below).',
+              categoryTag: 'Debt',
+              keyword: 'EMI / Debt Service',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Primary Loan Annual Interest Rate (%)',
+            value: 9.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'debt_rate_annual',
+            metadata: {
+              description: 'Annual reducing-balance interest rate on the primary term loan.',
+              categoryTag: 'Debt Terms',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Primary Loan Tenure (Months)',
+            value: 84,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'debt_tenure_months',
+            metadata: {
+              description: '7-year (84 months) amortization schedule for primary debt.',
+              categoryTag: 'Debt Terms',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Timber Eco-Cottages & Interiors Construction (CapEx)',
+            value: 3600000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: {
+              description: 'Depreciable resort cottages, decks, plumbing & bespoke furniture buildout.',
+              categoryTag: 'Construction',
+              keyword: 'CapEx',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Craft Cafe Kitchen, Coffee Roaster & Permits (Setup)',
+            value: 800000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: {
+              description: 'Espresso bar, woodfired oven, FSSAI/tourism permits & pre-launch setup.',
+              categoryTag: 'Setup CapEx',
+              keyword: 'CapEx',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Freehold Hilltop Land Acquisition (1.5 Acres)',
+            value: 2800000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: {
+              description: 'Non-depreciable freehold land included in ROAM asset base & 10Y appreciation.',
+              categoryTag: 'Land Cost',
+              keyword: 'ROAM',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Working Capital & Day-1 Operations Reserve',
+            value: 1000000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: {
+              description: 'Dedicated liquidity reserve for Day-1 GST settlement, pantry stock & seasonal ramp.',
+              categoryTag: 'Working Capital',
+              keyword: 'Runway',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Property Units (8 Cottages/Domes + 6 Cafe Tables)',
+            value: 14,
+            unit: 'count',
+            frequency: 'one_time',
+            bucket: 'info_driver',
+            metadata: {
+              description: 'Informational capacity reference tracked alongside 1,450 monthly bookable units.',
+              categoryTag: 'Capacity Info',
+            },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue',
+        subtitle:
+          'Primary cottage night tier here; Stargazing Domes & Craft Cafe in Products, Plans, or Tiers + corporate retreats & OTA discounts.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Forest Cottage Tariff / Night (SKU #1)',
+            value: 7500,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: {
+              description: 'Average nightly rack rate for luxury forest cottages before OTA/loyalty discounts.',
+              categoryTag: 'Pricing',
+              keyword: 'Net Revenue',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Forest Cottage Nights Booked / Month (SKU #1)',
+            value: 145,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: {
+              description: 'Steady-state occupied cottage nights per month (~60% occupancy on 8 keys).',
+              categoryTag: 'Volume',
+              keyword: 'Gross Revenue',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Corporate Offsite & Private Workshop Retainers',
+            value: 180000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: {
+              description: 'Recurring B2B team offsites, curated tasting menus & weekend buyout retainers.',
+              categoryTag: 'Recurring B2B',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'OTA Commissions, Early-Bird Discounts & Refunds (%)',
+            value: 7,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: {
+              description: 'Contra-revenue deducted from gross bookings for MakeMyTrip/Airbnb fees & promo codes.',
+              categoryTag: 'Contra-Revenue',
+              keyword: 'Net Revenue',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Guest Repeat Stay & Referral Lifespan (Months)',
+            value: 18,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: {
+              description: 'Average active relationship window across repeat weekend visits & referrals.',
+              categoryTag: 'Retention',
+              keyword: 'LTV',
+              isCore: true,
+            },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Cost of Delivery)',
+        subtitle:
+          'Per-night cottage housekeeping, monthly specialty coffee/linen restock, Razorpay fees & culinary/hospitality team payroll.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Housekeeping, Breakfast & Amenities / Cottage Night (SKU #1)',
+            value: 1450,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: {
+              description: 'Direct per-night variable cost for Forest Cottage stays (SKU #1).',
+              categoryTag: 'Direct COGS',
+              keyword: 'COGS',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Shared Coffee Bean Micro-Lots, Toiletries & Linen Par',
+            value: 65000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'cogs_direct',
+            metadata: {
+              description: 'Monthly shared consumables across cottages, domes & cafe operations.',
+              categoryTag: 'Shared Consumables',
+              keyword: 'COGS',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Payment Gateway & Card POS Charges (%)',
+            value: 2.2,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'cogs_rate',
+            metadata: {
+              description: 'Razorpay / UPI merchant MDR & POS settlement fee as % of net revenue.',
+              categoryTag: 'Payment Fees',
+              keyword: 'Gross Margin',
+              isCore: true,
+            },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition',
+        subtitle:
+          'Performance travel ads, new direct guests, welcome-kit direct CAC, travel-agent commission & growth lead payroll.',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Meta, Google Travel & Creator Retreat Ad Spend',
+            value: 135000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: {
+              description: 'Paid performance campaigns driving direct resort & cafe bookings.',
+              categoryTag: 'Paid Ads',
+              keyword: 'CAC',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'New Direct Booking Guests Acquired / Month',
+            value: 90,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'marketing_paid_customers',
+            metadata: {
+              description: 'First-time paying guests acquired via paid digital campaigns per month.',
+              categoryTag: 'Acquisition',
+              keyword: 'CAC',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Benchmark / Direct Guest Acquisition Target (Per Customer)',
+            value: 1500,
+            unit: 'currency',
+            frequency: 'per_customer',
+            bucket: 'marketing_cac_direct',
+            metadata: {
+              description: 'Target direct CAC ceiling / reference per new guest (used when ad spend or volume is zeroed).',
+              categoryTag: 'CAC Target',
+              keyword: 'CAC',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Travel Curator & Corporate Partner Commission (%)',
+            value: 4,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'marketing_commission_rate',
+            metadata: {
+              description: 'Referral payout to boutique travel planners & offsite coordinators.',
+              categoryTag: 'Commissions',
+              keyword: 'Contribution Margin',
+            },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx & Overhead)',
+        subtitle:
+          'Monthly grid/solar utilities & trail maintenance, annual NOC/insurance, 0%-GST Gram Panchayat property tax & GM payroll.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Electricity, Filtered Spring Water & Fiber Internet',
+            value: 72000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: {
+              description: 'Monthly resort + roastery power, backup diesel & leased-line internet.',
+              categoryTag: 'Utilities',
+              keyword: 'OpEx',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Landscaping, Security, Pest Control & PMS Software',
+            value: 48000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: {
+              description: 'Ongoing grounds maintenance, night security & hospitality SaaS stack.',
+              categoryTag: 'Operations',
+              keyword: 'EBITDA',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Annual FSSAI, Pollution Control, Fire NOC & Insurance',
+            value: 144000,
+            unit: 'currency',
+            frequency: 'annual',
+            bucket: 'opex',
+            metadata: {
+              description: 'Annual statutory compliance, public liability insurance & fire audit (₹12k/mo).',
+              categoryTag: 'Compliance',
+              keyword: 'OpEx',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Annual Gram Panchayat Property Tax & Land Cess (0% GST)',
+            value: 60000,
+            unit: 'currency',
+            frequency: 'annual',
+            bucket: 'opex',
+            metadata: {
+              description: 'Municipal property tax (automatically excluded from GST ITC calculation).',
+              categoryTag: 'Property Tax',
+              keyword: 'OpEx',
+            },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle:
+          '20Y building CapEx depreciation (land undepreciated), booking-tech amortization, 25% corporate tax & 10Y asset appreciation.',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Cottages & Kitchen Useful Life (Years)',
+            value: 20,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: {
+              description: 'Depreciates ₹47L construction & setup CapEx over 20 years (freehold land stays undepreciated).',
+              categoryTag: 'Asset Life',
+              keyword: 'EBIT',
+              isCore: true,
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Booking Engine, Brand IP & Trail Signage Amortization',
+            value: 8000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'depreciation_manual',
+            metadata: {
+              description: 'Additional non-cash monthly intangible amortization added above auto CapEx D&A.',
+              categoryTag: 'Amortization',
+              keyword: 'EBIT',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Corporate / Partnership Income Tax Rate (%)',
+            value: 25,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: {
+              description: 'Effective Indian corporate/LLP income tax applied on positive EBT.',
+              categoryTag: 'Tax',
+              keyword: 'Net Profit',
+              isCore: true,
+            },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '7. Solar EV Charging & Souvenir Corner (Custom Section)',
+        subtitle:
+          'Demonstrates custom user sections: ancillary revenue, direct cost & EV charger CapEx flow automatically into P&L & ROAM.',
+        kind: 'custom',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'EV Fast-Charging Kiosk & Estate Coffee Tin Sales',
+            value: 55000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: {
+              description: 'Ancillary revenue from highway EV guests & packaged estate coffee tins.',
+              categoryTag: 'Ancillary Revenue',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: 'Craft Merchandise Packaging & EV Grid Top-Up Cost',
+            value: 18000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'cogs_direct',
+            metadata: {
+              description: 'Direct cost of coffee tin packaging & supplemental EV grid draw.',
+              categoryTag: 'Ancillary COGS',
+            },
+          },
+          {
+            id: uid('fld'),
+            label: '2x DC Fast EV Chargers & Boutique Display Kiosk (CapEx)',
+            value: 300000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: {
+              description: 'One-time setup CapEx inside a custom section (included in Day-1 CapEx & D&A).',
+              categoryTag: 'Custom CapEx',
+            },
+          },
+        ],
+      },
+    ];
+  }
+
   if (preset === 'housing_rental') {
     return [
       {
@@ -3261,6 +3746,37 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
       },
     ];
   }
+  if (preset === 'full_showcase') {
+    return [
+      {
+        id: uid('emp'),
+        title: 'Executive Chef, Baristas & Cottage Stewards',
+        count: 6,
+        monthlySalaryPerEmployee: 24000,
+        benefitsAndTaxPct: 12,
+        department: 'cogs',
+        notes: 'Direct kitchen, coffee bar & cottage housekeeping team.',
+      },
+      {
+        id: uid('emp'),
+        title: 'Growth Marketer & Corporate Retreats Lead',
+        count: 1,
+        monthlySalaryPerEmployee: 38000,
+        benefitsAndTaxPct: 12,
+        department: 'marketing',
+        notes: 'Runs meta campaigns, creator stays & corporate offsite sales.',
+      },
+      {
+        id: uid('emp'),
+        title: 'Resort General Manager & Front Desk Reception',
+        count: 2,
+        monthlySalaryPerEmployee: 42000,
+        benefitsAndTaxPct: 12,
+        department: 'opex',
+        notes: 'Day-to-day property management, guest check-in & vendor ops.',
+      },
+    ];
+  }
   if (preset === 'service') {
     return [
       {
@@ -3278,6 +3794,24 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
 }
 
 function buildPresetRevenueLines(preset: BusinessPreset): RevenueLineItem[] {
+  if (preset === 'full_showcase') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Stargazing Glamping Dome Nights',
+        unitPrice: 5500,
+        monthlyUnits: 120,
+        directCogsPerUnit: 1100,
+      },
+      {
+        id: uid('sku'),
+        name: 'Craft Cafe & Woodfired Dining Combos',
+        unitPrice: 650,
+        monthlyUnits: 900,
+        directCogsPerUnit: 220,
+      },
+    ];
+  }
   if (preset === 'housing_rental') {
     return [
       {
@@ -3445,6 +3979,17 @@ function buildPresetRevenueLines(preset: BusinessPreset): RevenueLineItem[] {
 }
 
 function buildPresetLoanTranches(preset: BusinessPreset): LoanTranche[] {
+  if (preset === 'full_showcase') {
+    return [
+      {
+        id: uid('tr'),
+        name: 'Solar Microgrid & EV Charger Top-Up Loan',
+        principal: 1000000,
+        annualInterestRatePct: 10.5,
+        tenureMonths: 48,
+      },
+    ];
+  }
   if (preset === 'housing_rental') {
     return [
       {
@@ -3460,6 +4005,28 @@ function buildPresetLoanTranches(preset: BusinessPreset): LoanTranche[] {
 }
 
 function buildPresetScheduledEvents(preset: BusinessPreset): ScheduledExpansionEvent[] {
+  if (preset === 'full_showcase') {
+    return [
+      {
+        id: uid('evt'),
+        month: 6,
+        title: 'Add 4 Stargazing Domes & Acoustic Firepit Deck',
+        oneTimeCapex: 950000,
+        monthlyRevenueBoost: 320000,
+        monthlyDirectCostDelta: 75000,
+        monthlyOpexDelta: 35000,
+      },
+      {
+        id: uid('evt'),
+        month: 15,
+        title: 'Corporate Wellness & Team Retreat Pavilion',
+        oneTimeCapex: 1100000,
+        monthlyRevenueBoost: 410000,
+        monthlyDirectCostDelta: 105000,
+        monthlyOpexDelta: 48000,
+      },
+    ];
+  }
   if (preset === 'ai_saas') {
     return [
       {
@@ -3864,6 +4431,40 @@ export function createWellnessStudioBusiness(): BusinessModel {
   };
 }
 
+export function createFullShowcaseBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_full_showcase',
+    name: 'Sahyadri EcoResort, Glamping & Craft Cafe — Full Reference (Sample)',
+    industry: 'Eco-Resort, Glamping & Specialty Cafe (India)',
+    description:
+      'Complete end-to-end showcase model using every single variable & feature together: equity, primary loan + solar top-up tranche, construction CapEx, freehold land, 3 revenue tiers + B2B retainers, OTA discounts, all 3 employee departments, ads + direct CAC + commissions, 0%-GST property tax, auto D&A + manual amortization, Custom Section #7, hospitality seasonality, Month 6 & 15 expansions, and 10Y property appreciation.',
+    currency: { code: 'INR', symbol: '₹' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: buildPresetEmployees('full_showcase'),
+    revenueLines: buildPresetRevenueLines('full_showcase'),
+    loanTranches: buildPresetLoanTranches('full_showcase'),
+    scheduledEvents: buildPresetScheduledEvents('full_showcase'),
+    sections: buildStandardSections('full_showcase'),
+    diligence: defaultDiligenceForPreset('full_showcase'),
+    taxConfig: defaultTaxConfigForPreset('full_showcase'),
+    assetGrowth: defaultAssetGrowthForPreset('full_showcase'),
+    scaleConfig: {
+      minCashReserveMonths: 3,
+      reinvestPercentOfSurplus: 45,
+      allocationGrowthAdsPct: 50,
+      allocationProductOpsPct: 30,
+      allocationDebtPrepayPct: 20,
+      cacInflationPct: 14,
+      economiesOfScalePct: 3,
+      projectionMonths: 24,
+    },
+  };
+}
+
 export function createCloudKitchenIndiaBusiness(): BusinessModel {
   const now = new Date().toISOString();
   return {
@@ -4056,6 +4657,18 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 11,
     },
+    full_showcase: {
+      archetype: 'hospitality',
+      seasonalityProfile: 'hospitality_peak',
+      rampUpMonths: 4,
+      startingVolumePct: 55,
+      arDays: 4,
+      inventoryDays: 6,
+      apDays: 12,
+      maxMonthlyCapacityUnits: 1450,
+      ordersPerCustomerPerMonth: 1.5,
+      discountRateAnnualPct: 12,
+    },
     blank: {
       archetype: 'general',
       seasonalityProfile: 'flat',
@@ -4076,7 +4689,7 @@ export function inferArchetypeFromIndustry(industry: string): BusinessArchetype 
   const s = (industry || '').toLowerCase();
   if (/saas|software\s*product|subscription|app|ai/.test(s)) return 'saas';
   if (/agency|studio|consult|legal|design|service/.test(s)) return 'services';
-  if (/airbnb|rental|housing|apartment|flat|hotel|pilates|gym|salon|clinic|hospitality|wellness/.test(s)) return 'hospitality';
+  if (/airbnb|rental|housing|apartment|flat|hotel|pilates|gym|salon|clinic|hospitality|wellness|resort|glamping/.test(s)) return 'hospitality';
   if (/marketplace|platform|aggregator/.test(s)) return 'marketplace';
   if (/kitchen|food|coffee|d2c|retail|ecommerce|e-commerce|bakery|store/.test(s)) return 'retail_fb';
   return 'general';
@@ -4092,8 +4705,13 @@ export function defaultTaxConfigForPreset(preset: BusinessPreset): BusinessTaxCo
   if (preset === 'farmland_lease') {
     return { gstEnabled: false, gstRatePct: 0, gstInputCreditPct: 0, incomeTaxEnabled: false };
   }
-  if (preset === 'airbnb_host' || preset === 'sample_d2c') {
-    return { gstEnabled: true, gstRatePct: 12, gstInputCreditPct: 70, incomeTaxEnabled: true };
+  if (preset === 'airbnb_host' || preset === 'sample_d2c' || preset === 'full_showcase') {
+    return {
+      gstEnabled: true,
+      gstRatePct: 12,
+      gstInputCreditPct: preset === 'full_showcase' ? 75 : 70,
+      incomeTaxEnabled: true,
+    };
   }
   if (preset === 'ai_saas') {
     return { gstEnabled: true, gstRatePct: 18, gstInputCreditPct: 80, incomeTaxEnabled: true };
@@ -4102,6 +4720,15 @@ export function defaultTaxConfigForPreset(preset: BusinessPreset): BusinessTaxCo
 }
 
 export function defaultAssetGrowthForPreset(preset: BusinessPreset): AssetGrowthConfig {
+  if (preset === 'full_showcase') {
+    return {
+      enabled: true,
+      annualRentEscalationPct: 7,
+      annualPropertyAppreciationPct: 7,
+      annualOpexInflationPct: 4.5,
+      horizonYears: 10,
+    };
+  }
   if (preset === 'commercial_shop_rental') {
     return {
       enabled: true,
