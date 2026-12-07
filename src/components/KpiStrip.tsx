@@ -194,14 +194,14 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         };
 
   return (
-    <div className="space-y-2 sm:space-y-0 sm:grid sm:grid-cols-4 sm:gap-2 xl:grid-cols-7">
+    <div className="space-y-2 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(148px,1fr))] sm:gap-2 sm:space-y-0">
       {/* 1. Primary Profitability Verdict Card */}
       <div
-        className={`rounded-xl border px-3 py-2 shadow-xs sm:col-span-1 ${profitabilityVerdict.tone}`}
+        className={`min-w-0 overflow-hidden rounded-xl border px-3 py-2 shadow-xs ${profitabilityVerdict.tone}`}
       >
-        <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
-          <div className="flex items-center gap-1">
-            <span className={`rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
+        <div className="flex min-w-0 items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
+          <div className="flex min-w-0 items-center gap-1">
+            <span className={`truncate rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
               {profitabilityVerdict.title}
             </span>
             <HelpTooltip
@@ -211,34 +211,34 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               align="left"
             />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <span className="text-[10px] font-semibold opacity-75 sm:hidden">
               {e.netProfitMarginPct.toFixed(1)}% net
             </span>
             <VerdictIcon className={`h-4 w-4 shrink-0 ${profitabilityVerdict.iconColor}`} />
           </div>
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2 sm:block">
-          <div className="mono-num text-base font-extrabold tracking-tight sm:text-lg">
+        <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 sm:block">
+          <div className="mono-num truncate text-base font-extrabold tracking-tight sm:text-lg">
             {profitabilityVerdict.value}
           </div>
-          <div className="truncate text-[11px] opacity-80 sm:mt-0.5">
+          <div className="min-w-0 truncate text-[11px] opacity-80 sm:mt-0.5">
             {profitabilityVerdict.sub}
           </div>
         </div>
       </div>
 
-      {/* 2-7. Swipeable strip on mobile (<sm), grid cells on tablet/desktop (sm+) */}
+      {/* 2-7. Swipeable strip on mobile (<sm), auto-fit grid cells on tablet/desktop (sm+) */}
       <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-0.5 sm:contents sm:mx-0 sm:px-0">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
             <div
               key={c.label}
-              className={`min-w-[148px] shrink-0 snap-start rounded-xl border px-2.5 py-2 shadow-2xs transition-colors sm:min-w-0 sm:shrink ${toneStyles[c.tone]}`}
+              className={`min-w-[152px] shrink-0 snap-start overflow-hidden rounded-xl border px-2.5 py-2 shadow-2xs transition-colors sm:min-w-0 sm:shrink ${toneStyles[c.tone]}`}
             >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <span className="flex items-center gap-1 min-w-0">
+              <div className="flex min-w-0 items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="flex min-w-0 items-center gap-1">
                   <span className="truncate">{c.label}</span>
                   <HelpTooltip
                     title={c.helpTitle}
@@ -249,7 +249,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
                 </span>
                 <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
               </div>
-              <div className="mono-num mt-1 text-base font-bold tracking-tight sm:text-lg">
+              <div className="mono-num mt-1 truncate text-base font-bold tracking-tight sm:text-lg">
                 {c.value}
               </div>
               <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
@@ -263,17 +263,17 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         <button
           type="button"
           onClick={onJumpToScale}
-          className="flex min-w-[148px] shrink-0 snap-start flex-col justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 sm:min-w-0 sm:shrink cursor-pointer"
+          className="flex min-w-[152px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 sm:min-w-0 sm:shrink cursor-pointer"
         >
-          <div className="flex w-full items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <span>Scale Check</span>
-            <Rocket className="h-3.5 w-3.5 text-slate-400" />
+          <div className="flex w-full min-w-0 items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="truncate">Scale Check</span>
+            <Rocket className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           </div>
-          <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
-            <span className={`h-2 w-2 rounded-full ${scaleStatus.dot}`} />
+          <div className="mt-1 flex w-full min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${scaleStatus.dot}`} />
             <span className="truncate">{scaleStatus.title}</span>
           </div>
-          <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="mt-0.5 w-full truncate text-[11px] text-slate-500 dark:text-slate-400">
             {scaleStatus.detail} →
           </div>
         </button>
