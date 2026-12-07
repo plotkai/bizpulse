@@ -238,9 +238,6 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                 <PenLine className="h-3.5 w-3.5" />
                 Your Business Inputs ({section.fields.length})
               </span>
-              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                Edit any number · Hover ? for help
-              </span>
             </div>
 
             {section.fields.length === 0 ? (
