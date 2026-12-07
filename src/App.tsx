@@ -35,7 +35,7 @@ import { evaluateBusinessModel } from './engine/evaluator';
 import {
   BusinessPreset,
   createBusinessFromTemplate,
-  createSampleBusiness,
+  createFullShowcaseBusiness,
 } from './data/sampleBusinesses';
 import {
   BusinessSnapshot,
@@ -296,7 +296,7 @@ export function App() {
 
   const handleRestoreSample = () => {
     const sample = {
-      ...createSampleBusiness(),
+      ...createFullShowcaseBusiness(),
       id: uid('sample'),
     };
     setStore((prev) => ({

@@ -1,29 +1,9 @@
 import { BusinessModel } from '../types/model';
-import {
-  createAiSaasBusiness,
-  createAirbnbHostBusiness,
-  createCloudKitchenIndiaBusiness,
-  createCommercialShopRentalBusiness,
-  createFullShowcaseBusiness,
-  createInheritedFarmlandLeaseBusiness,
-  createMusicStudioBusiness,
-  createPgHouseRentalBusiness,
-  createResidentialHousingRentalBusiness,
-  createSampleBusiness,
-  createSoftwareAgencyBusiness,
-  createWellnessStudioBusiness,
-} from '../data/sampleBusinesses';
+import { createFullShowcaseBusiness } from '../data/sampleBusinesses';
 import { uid } from './format';
 
 export const STORAGE_KEY = 'bizpulse_offline_store_v1';
-const INDIA_KITCHEN_SEEDED_KEY = 'bizpulse_india_kitchen_seeded_v1';
-const EXTRA_SAMPLES_SEEDED_KEY = 'bizpulse_extra_samples_seeded_v1';
-const AIRBNB_SAMPLE_SEEDED_KEY = 'bizpulse_airbnb_sample_seeded_v1';
-const INR_SAMPLES_SEEDED_KEY = 'bizpulse_inr_samples_v1';
-const DILIGENCE_UPGRADE_SEEDED_KEY = 'bizpulse_gst_inr_v3';
-const REAL_ESTATE_SAMPLES_SEEDED_KEY = 'bizpulse_real_estate_samples_v1';
-const SAMPLES_V2_REFRESH_KEY = 'bizpulse_samples_v2_2026';
-const FULL_SHOWCASE_SEEDED_KEY = 'bizpulse_full_showcase_v1';
+const LIVE_SINGLE_SAMPLE_KEY = 'bizpulse_live_single_showcase_v1';
 
 export interface AppStoragePayload {
   schemaVersion: string;
@@ -33,20 +13,7 @@ export interface AppStoragePayload {
 }
 
 function buildAllSeededSamples(): BusinessModel[] {
-  return [
-    createFullShowcaseBusiness(),
-    createCloudKitchenIndiaBusiness(),
-    createAiSaasBusiness(),
-    createResidentialHousingRentalBusiness(),
-    createAirbnbHostBusiness(),
-    createPgHouseRentalBusiness(),
-    createCommercialShopRentalBusiness(),
-    createInheritedFarmlandLeaseBusiness(),
-    createSoftwareAgencyBusiness(),
-    createMusicStudioBusiness(),
-    createWellnessStudioBusiness(),
-    createSampleBusiness(),
-  ];
+  return [createFullShowcaseBusiness()];
 }
 
 export function loadStore(): AppStoragePayload {
@@ -60,13 +27,7 @@ export function loadStore(): AppStoragePayload {
         businesses: seeded,
         lastSavedAt: new Date().toISOString(),
       };
-      localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
-      localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
-      localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
-      localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
-      localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
-      localStorage.setItem(REAL_ESTATE_SAMPLES_SEEDED_KEY, '1');
-      localStorage.setItem(SAMPLES_V2_REFRESH_KEY, '1');
+      localStorage.setItem(LIVE_SINGLE_SAMPLE_KEY, '1');
       saveStore(initial);
       return initial;
     }
@@ -80,13 +41,7 @@ export function loadStore(): AppStoragePayload {
         businesses: seeded,
         lastSavedAt: new Date().toISOString(),
       };
-      localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
-      localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
-      localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
-      localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
-      localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
-      localStorage.setItem(REAL_ESTATE_SAMPLES_SEEDED_KEY, '1');
-      localStorage.setItem(SAMPLES_V2_REFRESH_KEY, '1');
+      localStorage.setItem(LIVE_SINGLE_SAMPLE_KEY, '1');
       saveStore(fallback);
       return fallback;
     }
@@ -94,95 +49,15 @@ export function loadStore(): AppStoragePayload {
     let businesses = parsed.businesses;
     let activeBusinessId = parsed.activeBusinessId;
 
-    if (!localStorage.getItem(INDIA_KITCHEN_SEEDED_KEY)) {
-      const exists = businesses.some((b) => b.id === 'sample_cloud_kitchen_india');
-      if (!exists) {
-        const indiaKitchen = createCloudKitchenIndiaBusiness();
-        businesses = [indiaKitchen, ...businesses];
-        activeBusinessId = indiaKitchen.id;
-      }
-      localStorage.setItem(INDIA_KITCHEN_SEEDED_KEY, '1');
-    }
-
-    if (!localStorage.getItem(EXTRA_SAMPLES_SEEDED_KEY)) {
-      const extras = [
-        createSoftwareAgencyBusiness(),
-        createMusicStudioBusiness(),
-        createWellnessStudioBusiness(),
-      ];
-      for (const ex of extras) {
-        if (!businesses.some((b) => b.id === ex.id)) {
-          businesses = [...businesses, ex];
-        }
-      }
-      localStorage.setItem(EXTRA_SAMPLES_SEEDED_KEY, '1');
-    }
-
-    if (!localStorage.getItem(INR_SAMPLES_SEEDED_KEY)) {
-      const freshSamples = buildAllSeededSamples();
-      const freshById = new Map(freshSamples.map((s) => [s.id, s]));
-      businesses = businesses.map((b) =>
-        b.isSample && freshById.has(b.id) ? freshById.get(b.id)! : b
-      );
-      for (const s of freshSamples) {
-        if (!businesses.some((b) => b.id === s.id)) {
-          businesses = [...businesses, s];
-        }
-      }
-      localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
-    }
-
-    if (!localStorage.getItem(DILIGENCE_UPGRADE_SEEDED_KEY)) {
-      const freshSamples = buildAllSeededSamples();
-      const freshById = new Map(freshSamples.map((s) => [s.id, s]));
-      businesses = businesses.map((b) =>
-        b.isSample && freshById.has(b.id)
-          ? {
-              ...b,
-              currency: { code: 'INR', symbol: '₹' },
-              diligence: b.diligence ?? freshById.get(b.id)!.diligence,
-              taxConfig: b.taxConfig ?? freshById.get(b.id)!.taxConfig,
-            }
-          : { ...b, currency: { code: 'INR', symbol: '₹' } }
-      );
-      localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
-    }
-
-    if (!localStorage.getItem(REAL_ESTATE_SAMPLES_SEEDED_KEY)) {
-      const realEstateExtras = [
-        createPgHouseRentalBusiness(),
-        createCommercialShopRentalBusiness(),
-        createInheritedFarmlandLeaseBusiness(),
-      ];
-      for (const ex of realEstateExtras) {
-        if (!businesses.some((b) => b.id === ex.id)) {
-          businesses = [...businesses, ex];
-        }
-      }
-      localStorage.setItem(REAL_ESTATE_SAMPLES_SEEDED_KEY, '1');
-    }
-
-    if (!localStorage.getItem(SAMPLES_V2_REFRESH_KEY)) {
-      const freshSamples = buildAllSeededSamples();
-      const freshById = new Map(freshSamples.map((s) => [s.id, s]));
-      // Upgrade built-in sample models to latest multi-tier/seasonality/bugfix versions; keep user models intact
-      businesses = businesses.map((b) =>
-        b.isSample && freshById.has(b.id) ? freshById.get(b.id)! : b
-      );
-      for (const s of freshSamples) {
-        if (!businesses.some((b) => b.id === s.id)) {
-          businesses = [...businesses, s];
-        }
-      }
-      localStorage.setItem(SAMPLES_V2_REFRESH_KEY, '1');
-    }
-
-    if (!localStorage.getItem(FULL_SHOWCASE_SEEDED_KEY)) {
+    if (!localStorage.getItem(LIVE_SINGLE_SAMPLE_KEY)) {
       const showcase = createFullShowcaseBusiness();
-      if (!businesses.some((b) => b.id === showcase.id)) {
-        businesses = [showcase, ...businesses];
+      const userModels = businesses.filter((b) => !b.isSample);
+      const wasActiveUserModel = userModels.some((b) => b.id === activeBusinessId);
+      businesses = [showcase, ...userModels];
+      if (!wasActiveUserModel) {
+        activeBusinessId = showcase.id;
       }
-      localStorage.setItem(FULL_SHOWCASE_SEEDED_KEY, '1');
+      localStorage.setItem(LIVE_SINGLE_SAMPLE_KEY, '1');
     }
 
     // Ensure all businesses stay fixed to INR (₹)
@@ -202,11 +77,11 @@ export function loadStore(): AppStoragePayload {
     saveStore(result);
     return result;
   } catch {
-    const indiaKitchen = createCloudKitchenIndiaBusiness();
+    const showcase = createFullShowcaseBusiness();
     return {
       schemaVersion: '1.0.0',
-      activeBusinessId: indiaKitchen.id,
-      businesses: [indiaKitchen],
+      activeBusinessId: showcase.id,
+      businesses: [showcase],
       lastSavedAt: new Date().toISOString(),
     };
   }

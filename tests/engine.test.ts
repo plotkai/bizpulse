@@ -21,7 +21,10 @@ import { buildCmaExcelWorkbookXml } from '../src/utils/excelExport';
 import {
   deleteBusinessSnapshot,
   loadSnapshots,
+  loadStore,
+  parseImportedBusinessesJson,
   saveBusinessSnapshot,
+  STORAGE_KEY,
 } from '../src/utils/storage';
 
 test('Multi-SKU revenue adds P_i * Q_i independently without cross-multiplying', () => {
@@ -387,4 +390,55 @@ test('Full showcase preset exercises all 22 field buckets, 3 employee depts, cus
   assert.equal(ev.gstEnabled, true);
   assert.equal(ev.workingCapitalShortfall, 0);
   assert.equal(Math.round(ev.diligence.fundingGap), 0);
+});
+
+test('Live store keeps only Sahyadri showcase sample while preserving user models and backup JSON imports cleanly', async () => {
+  const fs = await import('node:fs');
+  const mem = new Map<string, string>();
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+    clear: () => mem.clear(),
+    key: (i: number) => Array.from(mem.keys())[i] ?? null,
+    get length() {
+      return mem.size;
+    },
+  };
+
+  // Fresh install seeds only Sahyadri showcase sample
+  const fresh = loadStore();
+  assert.deepEqual(
+    fresh.businesses.map((b) => b.id),
+    ['sample_full_showcase']
+  );
+
+  // Returning user with old built-in samples + a custom user business keeps user business and prunes old samples
+  mem.clear();
+  const userBiz = createBusinessFromTemplate({
+    name: 'My Custom Studio',
+    industry: 'Services',
+    description: '',
+    preset: 'service',
+  });
+  mem.set(
+    STORAGE_KEY,
+    JSON.stringify({
+      schemaVersion: '1.0.0',
+      activeBusinessId: 'sample_ai_saas',
+      businesses: [createAiSaasBusiness(), createCloudKitchenIndiaBusiness(), userBiz],
+      lastSavedAt: new Date().toISOString(),
+    })
+  );
+  const migrated = loadStore();
+  assert.equal(migrated.businesses.filter((b) => b.isSample).length, 1);
+  assert.equal(migrated.businesses.find((b) => b.isSample)?.id, 'sample_full_showcase');
+  assert.ok(migrated.businesses.some((b) => b.id === userBiz.id && !b.isSample));
+  assert.equal(migrated.activeBusinessId, 'sample_full_showcase');
+
+  // Verify repository backup JSON contains all 12 examples and parses via importer
+  const rawBackup = fs.readFileSync('backups/sample-businesses-backup.json', 'utf8');
+  const parsed = parseImportedBusinessesJson(rawBackup);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.businesses.length, 12);
 });
