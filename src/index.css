@@ -15,111 +15,128 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .dark {
+    color-scheme: dark;
+  }
+
   .dark body {
     background-color: #020617;
     color: #f1f5f9;
   }
-  :where(.dark) .bg-white,
-  :where(.dark) .bg-white\/90,
-  :where(.dark) .bg-white\/80,
-  :where(.dark) .bg-white\/70 {
-    background-color: #0f172a;
-  }
-  :where(.dark) .bg-slate-50,
-  :where(.dark) .bg-slate-50\/90,
-  :where(.dark) .bg-slate-50\/80,
-  :where(.dark) .bg-slate-50\/70,
-  :where(.dark) .bg-slate-50\/60,
-  :where(.dark) .bg-slate-50\/40,
-  :where(.dark) .bg-slate-100 {
-    background-color: #1e293b;
-  }
-  :where(.dark) .bg-indigo-50,
-  :where(.dark) .bg-indigo-50\/70,
-  :where(.dark) .bg-indigo-50\/60,
-  :where(.dark) .bg-indigo-50\/50,
-  :where(.dark) .bg-indigo-50\/30 {
-    background-color: rgba(49, 46, 129, 0.28);
-  }
-  :where(.dark) .bg-emerald-50,
-  :where(.dark) .bg-emerald-50\/70,
-  :where(.dark) .bg-emerald-50\/60,
-  :where(.dark) .bg-emerald-50\/40 {
-    background-color: rgba(6, 78, 59, 0.28);
-  }
-  :where(.dark) .bg-amber-50,
-  :where(.dark) .bg-amber-50\/70,
-  :where(.dark) .bg-amber-50\/50 {
-    background-color: rgba(120, 53, 15, 0.28);
-  }
-  :where(.dark) .bg-rose-50,
-  :where(.dark) .bg-rose-50\/70 {
-    background-color: rgba(136, 19, 55, 0.28);
-  }
-  :where(.dark) .border-slate-200,
-  :where(.dark) .border-slate-100 {
-    border-color: #1e293b;
-  }
-  :where(.dark) .border-slate-300 {
-    border-color: #334155;
-  }
-  :where(.dark) .border-indigo-200,
-  :where(.dark) .border-indigo-100 {
-    border-color: rgba(99, 102, 241, 0.35);
-  }
-  :where(.dark) .border-emerald-200,
-  :where(.dark) .border-emerald-300 {
-    border-color: rgba(16, 185, 129, 0.35);
-  }
-  :where(.dark) .border-amber-200 {
-    border-color: rgba(245, 158, 11, 0.35);
-  }
-  :where(.dark) .border-rose-200 {
-    border-color: rgba(244, 63, 94, 0.35);
-  }
-  :where(.dark) .divide-slate-200 > :not(:last-child),
-  :where(.dark) .divide-slate-100 > :not(:last-child) {
-    border-color: #1e293b;
-  }
-  :where(.dark) .text-slate-900 {
-    color: #f8fafc;
-  }
-  :where(.dark) .text-slate-800 {
-    color: #e2e8f0;
-  }
-  :where(.dark) .text-slate-700 {
-    color: #cbd5e1;
-  }
-  :where(.dark) .text-slate-600,
-  :where(.dark) .text-slate-500 {
-    color: #94a3b8;
-  }
-  :where(.dark) .text-indigo-950,
-  :where(.dark) .text-indigo-900,
-  :where(.dark) .text-indigo-700 {
-    color: #a5b4fc;
-  }
-  :where(.dark) .text-emerald-800,
-  :where(.dark) .text-emerald-700 {
-    color: #6ee7b7;
-  }
-  :where(.dark) .text-amber-800,
-  :where(.dark) .text-amber-700 {
-    color: #fcd34d;
-  }
-  :where(.dark) .text-rose-700,
-  :where(.dark) .text-rose-600 {
-    color: #fda4af;
-  }
-  :where(.dark) .hover\:bg-slate-50:hover,
-  :where(.dark) .hover\:bg-slate-100:hover {
-    background-color: #1e293b;
-  }
-  :where(.dark) input,
-  :where(.dark) select,
-  :where(.dark) textarea {
-    color: #f8fafc;
-  }
+}
+
+/* Global dark-mode fallbacks placed outside @layer base so they beat Tailwind v4 @layer utilities
+   while respecting explicit dark:* classes via :not(...) guards. */
+:where(.dark) :is(.bg-white, .bg-white\/90, .bg-white\/80, .bg-white\/70):not([class*="dark:bg-"]) {
+  background-color: #0f172a;
+}
+
+:where(.dark) :is(.bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/40, .bg-slate-100):not([class*="dark:bg-"]) {
+  background-color: #1e293b;
+}
+
+:where(.dark) :is(.bg-slate-200, .bg-slate-200\/80):not([class*="dark:bg-"]) {
+  background-color: #334155;
+}
+
+:where(.dark) :is(.bg-indigo-50, .bg-indigo-50\/70, .bg-indigo-50\/60, .bg-indigo-50\/50, .bg-indigo-50\/30, .bg-indigo-100):not([class*="dark:bg-"]) {
+  background-color: rgba(49, 46, 129, 0.34);
+}
+
+:where(.dark) :is(.bg-emerald-50, .bg-emerald-50\/70, .bg-emerald-50\/60, .bg-emerald-50\/40, .bg-emerald-100):not([class*="dark:bg-"]) {
+  background-color: rgba(6, 78, 59, 0.34);
+}
+
+:where(.dark) :is(.bg-amber-50, .bg-amber-50\/70, .bg-amber-50\/50, .bg-amber-100):not([class*="dark:bg-"]) {
+  background-color: rgba(120, 53, 15, 0.34);
+}
+
+:where(.dark) :is(.bg-rose-50, .bg-rose-50\/70, .bg-rose-100):not([class*="dark:bg-"]) {
+  background-color: rgba(136, 19, 55, 0.34);
+}
+
+:where(.dark) :is(.border-slate-200, .border-slate-100):not([class*="dark:border-"]) {
+  border-color: #1e293b;
+}
+
+:where(.dark) .border-slate-300:not([class*="dark:border-"]) {
+  border-color: #334155;
+}
+
+:where(.dark) :is(.border-indigo-300, .border-indigo-200, .border-indigo-100):not([class*="dark:border-"]) {
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+:where(.dark) :is(.border-emerald-200, .border-emerald-300):not([class*="dark:border-"]) {
+  border-color: rgba(16, 185, 129, 0.38);
+}
+
+:where(.dark) .border-amber-200:not([class*="dark:border-"]) {
+  border-color: rgba(245, 158, 11, 0.38);
+}
+
+:where(.dark) .border-rose-200:not([class*="dark:border-"]) {
+  border-color: rgba(244, 63, 94, 0.38);
+}
+
+:where(.dark) .divide-slate-200:not([class*="dark:divide-"]) > :not(:last-child),
+:where(.dark) .divide-slate-100:not([class*="dark:divide-"]) > :not(:last-child) {
+  border-color: #1e293b;
+}
+
+:where(.dark) .text-slate-900:not([class*="dark:text-"]) {
+  color: #f8fafc;
+}
+
+:where(.dark) .text-slate-800:not([class*="dark:text-"]) {
+  color: #e2e8f0;
+}
+
+:where(.dark) .text-slate-700:not([class*="dark:text-"]) {
+  color: #cbd5e1;
+}
+
+:where(.dark) :is(.text-slate-600, .text-slate-500):not([class*="dark:text-"]) {
+  color: #94a3b8;
+}
+
+:where(.dark) :is(.text-indigo-950, .text-indigo-900, .text-indigo-800, .text-indigo-700):not([class*="dark:text-"]) {
+  color: #c7d2fe;
+}
+
+:where(.dark) :is(.text-emerald-900, .text-emerald-800, .text-emerald-700):not([class*="dark:text-"]) {
+  color: #6ee7b7;
+}
+
+:where(.dark) :is(.text-amber-800, .text-amber-700):not([class*="dark:text-"]) {
+  color: #fcd34d;
+}
+
+:where(.dark) :is(.text-rose-800, .text-rose-700, .text-rose-600):not([class*="dark:text-"]) {
+  color: #fda4af;
+}
+
+:where(.dark) :is(.hover\:bg-slate-50, .hover\:bg-slate-100):not([class*="dark:hover:bg-"]):hover {
+  background-color: #1e293b;
+}
+
+:where(.dark) :is(.hover\:bg-indigo-100, .hover\:bg-indigo-50):not([class*="dark:hover:bg-"]):hover {
+  background-color: rgba(49, 46, 129, 0.48);
+}
+
+:where(.dark) .hover\:bg-rose-50:not([class*="dark:hover:bg-"]):hover {
+  background-color: rgba(136, 19, 55, 0.45);
+}
+
+:where(.dark) input,
+:where(.dark) select,
+:where(.dark) textarea {
+  color: #f8fafc;
+}
+
+:where(.dark) select option {
+  background-color: #0f172a;
+  color: #f8fafc;
 }
 
 /* Custom subtle scrollbars */
