@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  createAiSaasBusiness,
   createAirbnbHostBusiness,
   createBusinessFromTemplate,
   createCloudKitchenIndiaBusiness,
@@ -8,6 +9,7 @@ import {
   createInheritedFarmlandLeaseBusiness,
   createMusicStudioBusiness,
   createPgHouseRentalBusiness,
+  createResidentialHousingRentalBusiness,
   createSampleBusiness,
   createSoftwareAgencyBusiness,
   createWellnessStudioBusiness,
@@ -17,19 +19,22 @@ import { generatePredictionReport } from '../src/engine/predictor';
 import { buildCmaExcelWorkbookXml } from '../src/utils/excelExport';
 
 test('Multi-SKU revenue adds P_i * Q_i independently without cross-multiplying', () => {
-  const biz = createAirbnbHostBusiness();
+  const biz = { ...createAirbnbHostBusiness(), revenueLines: [] };
   const baseEv = evaluateBusinessModel(biz);
 
-  biz.revenueLines = [
-    {
-      id: 'sku_villa',
-      name: '2BHK Luxury Villa',
-      unitPrice: 8000,
-      monthlyUnits: 10,
-      directCogsPerUnit: 800,
-    },
-  ];
-  const multiEv = evaluateBusinessModel(biz);
+  const multi = {
+    ...biz,
+    revenueLines: [
+      {
+        id: 'sku_villa',
+        name: '2BHK Luxury Villa',
+        unitPrice: 8000,
+        monthlyUnits: 10,
+        directCogsPerUnit: 800,
+      },
+    ],
+  };
+  const multiEv = evaluateBusinessModel(multi);
 
   assert.equal(Math.round(multiEv.grossProductRevenueMonthly - baseEv.grossProductRevenueMonthly), 80000);
   assert.equal(Math.round(multiEv.directCogsMonthly - baseEv.directCogsMonthly), 8000);
@@ -99,25 +104,27 @@ test('Multi-tranche loans amortize independently by tranche tenure', () => {
 });
 
 test('Scheduled expansion events and seasonality update the 36-month cash ledger', () => {
-  const base = createSoftwareAgencyBusiness();
+  const base = { ...createSoftwareAgencyBusiness(), scheduledEvents: [] };
   const evBase = evaluateBusinessModel(base);
 
-  const expanded = createSoftwareAgencyBusiness();
-  expanded.diligence = {
-    ...(expanded.diligence ?? {}),
-    seasonalityProfile: 'retail_festive',
-  };
-  expanded.scheduledEvents = [
-    {
-      id: 'evt_hire',
-      month: 10,
-      title: 'Open 2nd Pod',
-      oneTimeCapex: 300000,
-      monthlyRevenueBoost: 250000,
-      monthlyOpexDelta: 90000,
-      monthlyDirectCostDelta: 20000,
+  const expanded = {
+    ...base,
+    diligence: {
+      ...(base.diligence ?? {}),
+      seasonalityProfile: 'retail_festive' as const,
     },
-  ];
+    scheduledEvents: [
+      {
+        id: 'evt_hire',
+        month: 10,
+        title: 'Open 2nd Pod',
+        oneTimeCapex: 300000,
+        monthlyRevenueBoost: 250000,
+        monthlyOpexDelta: 90000,
+        monthlyDirectCostDelta: 20000,
+      },
+    ],
+  };
   const evExp = evaluateBusinessModel(expanded);
 
   const m9 = evExp.diligence.diligenceSchedule36m[8];
@@ -159,9 +166,11 @@ test('Excel CMA workbook generator exports 5 valid SpreadsheetML worksheets', ()
   assert.ok(xml.includes('</Workbook>'));
 });
 
-test('All 9 built-in sample models evaluate without NaN/Infinity and produce valid health scores', () => {
+test('All 11 built-in sample models evaluate cleanly with zero funding shortfalls or NaN', () => {
   const models = [
     createCloudKitchenIndiaBusiness(),
+    createAiSaasBusiness(),
+    createResidentialHousingRentalBusiness(),
     createAirbnbHostBusiness(),
     createPgHouseRentalBusiness(),
     createCommercialShopRentalBusiness(),
@@ -175,11 +184,35 @@ test('All 9 built-in sample models evaluate without NaN/Infinity and produce val
   for (const m of models) {
     const ev = evaluateBusinessModel(m);
     const rep = generatePredictionReport(m, ev);
+    const warnings = Object.values(ev.sectionResults).flatMap((sr) => sr.warnings);
     assert.ok(Number.isFinite(ev.netRevenueMonthly), `${m.id} netRevenueMonthly finite`);
     assert.ok(Number.isFinite(ev.netProfitMonthly), `${m.id} netProfitMonthly finite`);
     assert.ok(Number.isFinite(ev.diligence.peakTotalCapitalRequired), `${m.id} peakTotalCapitalRequired finite`);
     assert.ok(Number.isFinite(ev.assetGrowth.yearEndTotalWealthCreated), `${m.id} yearEndTotalWealthCreated finite`);
+    assert.equal(ev.duplicateRateFieldWarning, false, `${m.id} should not duplicate scalar rate fields`);
+    assert.equal(ev.workingCapitalShortfall, 0, `${m.id} should not have Day-1 working capital shortfall`);
+    assert.equal(Math.round(ev.diligence.fundingGap), 0, `${m.id} should have zero 36M ramp funding gap`);
+    assert.deepEqual(warnings, [], `${m.id} should have zero section warnings`);
     assert.ok(rep.healthScore >= 0 && rep.healthScore <= 100, `${m.id} healthScore in 0..100`);
     assert.equal(ev.diligence.diligenceSchedule36m.length, 36, `${m.id} has 36 diligence rows`);
   }
+});
+
+test('Housing Rental and AI SaaS new presets exercise multi-tranche debt, GST exemptions, AI COGS, and scheduled expansion', () => {
+  const housing = createResidentialHousingRentalBusiness();
+  const housingEv = evaluateBusinessModel(housing);
+  assert.equal(housingEv.gstEnabled, false);
+  assert.equal(housingEv.loanPrincipal, 6000000);
+  assert.ok(housingEv.diligence.dscr !== null && housingEv.diligence.dscr >= 1.25);
+  assert.equal(housingEv.assetGrowth.config.enabled, true);
+
+  const aiSaas = createAiSaasBusiness();
+  const aiEv = evaluateBusinessModel(aiSaas);
+  assert.equal(aiEv.gstEnabled, true);
+  assert.equal(aiEv.gstRatePct, 18);
+  assert.ok(aiEv.grossMarginPct > 60 && aiEv.grossMarginPct < 85);
+  assert.ok(aiEv.ltvToCacRatio >= 4);
+  const m6 = aiEv.diligence.diligenceSchedule36m[5];
+  const m16 = aiEv.diligence.diligenceSchedule36m[15];
+  assert.ok(m16.netRevenue > m6.netRevenue);
 });

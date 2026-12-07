@@ -6,13 +6,17 @@ import {
   CurrencyConfig,
   DiligenceAssumptions,
   EmployeeRole,
+  LoanTranche,
   ModelSection,
+  RevenueLineItem,
+  ScheduledExpansionEvent,
 } from '../types/model';
 import { uid } from '../utils/format';
 
 export type BusinessPreset =
   | 'blank'
   | 'saas'
+  | 'ai_saas'
   | 'service'
   | 'sample_d2c'
   | 'cloud_kitchen_india'
@@ -21,10 +25,495 @@ export type BusinessPreset =
   | 'wellness_studio'
   | 'airbnb_host'
   | 'pg_house_rental'
+  | 'housing_rental'
   | 'commercial_shop_rental'
   | 'farmland_lease';
 
 function buildStandardSections(preset: BusinessPreset): ModelSection[] {
+  if (preset === 'housing_rental') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle: 'Housing equity, primary home loan, depreciable building/interiors CapEx, and UDS land value.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Owner Equity (Down Payment, Stamp Duty & Registration)',
+            value: 6300000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Owner equity funding flat down payments (~50% LTV), stamp duty, and registration.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Primary Home / Housing Term Loan Principal',
+            value: 5500000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: { description: '15-year bank housing loan across 3 residential apartment units.', categoryTag: 'Debt', keyword: 'EMI / Debt Service', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Home Loan Annual Interest Rate (%)',
+            value: 8.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'debt_rate_annual',
+            metadata: { description: 'Floating/linked Indian residential housing loan rate.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Home Loan Tenure (Months)',
+            value: 180,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'debt_tenure_months',
+            metadata: { description: '15-year (180 months) residential mortgage schedule.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Building Structure, Modular Woodwork & Appliances (CapEx)',
+            value: 6800000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: { description: 'Depreciable apartment super-structure share, modular kitchen, wardrobes & split ACs.', categoryTag: 'Construction', keyword: 'ROAM', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Undivided Land Share (UDS) & Society Corpus Float',
+            value: 4900000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: { description: 'Non-depreciating Undivided Land Share (₹45L) + society sinking corpus float (₹4L).', categoryTag: 'Land Cost', keyword: 'ROAM', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue Engine',
+        subtitle: '2BHK primary rent, 3BHK duplex & EV parking tiers (below), and 11-month leave & license lock-in.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: '2BHK Family Apartment Monthly Rent',
+            value: 32000,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: { description: 'Semi-furnished 2BHK residential apartment monthly rent.', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Leased 2BHK Apartment Units',
+            value: 2,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: { description: 'Two 2BHK family apartments (3BHK duplex & EV parking modeled in Products & Tiers).', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Society Maintenance & Piped Gas Recovery',
+            value: 9000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: { description: 'Monthly society RWA CAM & piped PNG recovery passed to owner.', categoryTag: 'Recurring', keyword: 'Net Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Vacancy Buffer Between 11-Month Leases (%)',
+            value: 4.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: { description: 'Allowance for ~2 weeks repainting & tenant switchover gap.', categoryTag: 'Vacancy Allowance', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Average Family Tenant Stay Duration (Months)',
+            value: 24,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: { description: 'Typical 2-year renewal across two 11-month residential agreements.', categoryTag: 'Retention', keyword: 'LTV', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Gross Margin)',
+        subtitle: 'Unit-level RWA maintenance, minor plumbing/electrical fixes, and collection fees.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'RWA Society Maintenance & Minor Upkeep per Flat',
+            value: 1800,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Monthly society upkeep and owner-side wear-and-tear share per 2BHK.', categoryTag: 'Direct COGS', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Rent Collection / NEFT Management Fee (%)',
+            value: 0.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'cogs_rate',
+            metadata: { description: 'Property management receipt & tracking fee.', categoryTag: 'Transaction Fee', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition (CAC)',
+        subtitle: 'NoBroker/MyGate tenant listings and amortized leasing brokerage.',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'NoBroker / MyGate Society Tenant Listings',
+            value: 2500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: { description: 'Amortized portal listing boost during tenant turnover.', categoryTag: 'Listings', keyword: 'ROAS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'New Tenant Leases Signed / Month (Amortized)',
+            value: 0.5,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'marketing_paid_customers',
+            metadata: { description: 'Turnover leasing frequency across 3 flats + parking bays.', categoryTag: 'Acquisition', keyword: 'CAC', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Residential Broker Commission Amortized (%)',
+            value: 2.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'marketing_commission_rate',
+            metadata: { description: 'Half-month brokerage amortized across 24-month average stay.', categoryTag: 'Commission', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx) & Employee Salaries',
+        subtitle: 'Municipal house tax, repainting sinking fund, insurance & leave-and-license compliance.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Municipal House Property Tax & Society Sinking Fund',
+            value: 6500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Annualized municipal house tax & structural corpus fund (0% GST).', categoryTag: 'Property Tax', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Repainting Reserve, AC Servicing & Home Insurance',
+            value: 4500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Monthly reserve for between-tenant painting & appliance service.', categoryTag: 'Maintenance', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'e-Registration, Police Verification & CA Filing',
+            value: 2000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Leave-and-license stamp duty, police NOC, and ITR bookkeeping.', categoryTag: 'Compliance', keyword: 'OpEx', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle: 'Building useful life (UDS land stays undepreciated), u/s 24 effective tax, & 10Y growth.',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Apartment Structure Useful Life (Years)',
+            value: 30,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: { description: 'Depreciates ₹68L building & woodwork CapEx over 30 years.', categoryTag: 'Building D&A', keyword: 'EBIT', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Effective Income Tax Rate After Sec 24(b) (%)',
+            value: 18,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: { description: 'Effective tax under Income from House Property after 30% std deduction.', categoryTag: 'Tax', keyword: 'Net Profit', isCore: true },
+          },
+        ],
+      },
+    ];
+  }
+
+  if (preset === 'ai_saas') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle: 'Founder pre-seed equity, zero debt, initial AI MVP build CapEx, and token/runway buffer.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Initial Equity Investment (Founders + Pre-Seed)',
+            value: 1800000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Founder equity & micro pre-seed funding product build + GTM runway.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Venture / Working Capital Debt Principal',
+            value: 0,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: { description: 'Equity-funded SaaS launch (add credit line anytime).', categoryTag: 'Debt', keyword: 'EMI / Debt Service', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Optional Debt Interest Rate (%)',
+            value: 11.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'debt_rate_annual',
+            metadata: { description: 'Reference bank rate if debt added.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Optional Loan Tenure (Months)',
+            value: 36,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'debt_tenure_months',
+            metadata: { description: 'Reference debt amortization tenure.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'MVP Build, IP, Pvt Ltd & Launch Compliance (CapEx)',
+            value: 450000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: { description: 'Initial MacBooks, brand/domain IP, Pvt Ltd & GST registration, landing UI.', categoryTag: 'CapEx', keyword: 'ROAM', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'LLM Token Prepaid Float & Runway Reserve (Managed Assets)',
+            value: 750000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: { description: 'OpenAI/Anthropic/Vertex credits and payroll float for ROAM.', categoryTag: 'Assets', keyword: 'ROAM', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue Engine',
+        subtitle: 'Starter Solo AI tier here; Pro Team & Enterprise custom plans in Products, Plans, or Tiers.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Starter Solo AI Workspace Plan (Monthly)',
+            value: 1499,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: { description: 'Entry self-serve AI copilot tier for founders & operators.', categoryTag: 'Subscription', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Starter Plan Paying Workspaces',
+            value: 190,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: { description: 'Active monthly Starter seats (Pro & Enterprise tiers in Products & Tiers).', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Overage AI Token Packs & Custom Integrations',
+            value: 55000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: { description: 'Pay-as-you-go token packs, SSO add-ons, and webhook setups.', categoryTag: 'Add-On', keyword: 'Net Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Annual Prepay Discounts & Trial Refunds (%)',
+            value: 4.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: { description: '20% annual billing discount blend + 14-day refund reserve.', categoryTag: 'Contra-Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Average SaaS Customer Lifespan (Months)',
+            value: 14,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: { description: 'Implies ~7.1% blended monthly logo churn across SMB & Pro plans.', categoryTag: 'Retention', keyword: 'LTV', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Gross Margin)',
+        subtitle: 'LLM API inference tokens, vector DB hosting, payment fees, and ML engineer COGS.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'LLM API Inference Tokens (Gemini/OpenAI/Claude) per Seat',
+            value: 220,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Variable model inference token cost per Starter workspace.', categoryTag: 'Direct COGS', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Vector DB, Embeddings & Object Storage per Seat',
+            value: 60,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Pinecone/pgvector storage, S3 uploads, and Redis rate-limiting.', categoryTag: 'Direct COGS', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Razorpay / Stripe International FX & Settlement Fee (%)',
+            value: 2.6,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'cogs_rate',
+            metadata: { description: 'Subscription billing gateway + SaaS inward FX charges.', categoryTag: 'Transaction Fee', keyword: 'Gross Margin', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition (CAC)',
+        subtitle: 'Search/YouTube AI tutorials, ProductHunt launches, DevRel salary & affiliate rev-share.',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Google Search, YouTube AI Demos & Meta Retargeting',
+            value: 95000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: { description: 'High-intent search terms, AI workflow reels & waitlist launches.', categoryTag: 'Paid Ads', keyword: 'ROAS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'New Paid SaaS Accounts Acquired / Month',
+            value: 34,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'marketing_paid_customers',
+            metadata: { description: 'New Starter/Pro/Enterprise workspaces converting monthly.', categoryTag: 'Acquisition', keyword: 'CAC', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Creator Affiliate & Agency Partner Rev-Share (%)',
+            value: 4.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'marketing_commission_rate',
+            metadata: { description: 'Recurring affiliate commission paid to AI newsletter/YouTube creators.', categoryTag: 'Commission', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx) & Employee Salaries',
+        subtitle: 'Core product & DevRel/ML payroll roster, GPU staging, observability, and compliance.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Cloud Staging GPUs, LangSmith, Sentry & CI/CD Stack',
+            value: 38000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Non-production dev clusters, prompt eval tracing, Vercel & GitHub.', categoryTag: 'SaaS / Tools', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Coworking Desks, Privacy/DPDP Legal & CA Bookkeeping',
+            value: 34000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: '4 coworking seats, SaaS MSAs/DPA compliance & monthly GST returns.', categoryTag: 'Compliance', keyword: 'OpEx', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle: 'IP/hardware amortization life, 25% corporate tax, 18% GST + 80% ITC.',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Hardware & IP Amortization Life (Years)',
+            value: 3,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: { description: 'Amortizes ₹4.5L setup & workstation CapEx over 3 years.', categoryTag: 'Depreciation', keyword: 'EBIT', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Effective Corporate Tax Rate (%)',
+            value: 25,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: { description: 'Indian domestic IT/SaaS corporate tax rate.', categoryTag: 'Tax', keyword: 'Net Profit', isCore: true },
+          },
+        ],
+      },
+    ];
+  }
+
   if (preset === 'pg_house_rental') {
     return [
       {
@@ -76,7 +565,7 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
             unit: 'currency',
             frequency: 'one_time',
             bucket: 'one_time_capex',
-            metadata: { description: '10 beds, wardrobes, mattresses, kitchen setup, and rental deposit.', categoryTag: 'CapEx', keyword: 'ROAM', isCore: true },
+            metadata: { description: '12 beds, wardrobes, mattresses, kitchen setup, and rental deposit.', categoryTag: 'CapEx', keyword: 'ROAM', isCore: true },
           },
           {
             id: uid('fld'),
@@ -106,12 +595,12 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           },
           {
             id: uid('fld'),
-            label: 'Occupied PG Beds / Month (12 Beds @ ~92% Occ.)',
-            value: 11,
+            label: 'Occupied Twin-Sharing Beds (8 Beds @ ~100% Occ.)',
+            value: 8,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Average occupied beds across 6 twin-sharing rooms.', categoryTag: 'Occupancy', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Twin-sharing beds occupied (3 single premium rooms modeled in Products & Tiers).', categoryTag: 'Occupancy', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -339,21 +828,21 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
-            label: 'Average Monthly Rent per Commercial Shop',
-            value: 26000,
+            label: 'Ground-Floor Main Road Retail Shop Rent',
+            value: 32000,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Average base rent per commercial retail shop (pharmacy, clinic, salon, cafe).', categoryTag: 'Shop Rent', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Prime ground-floor corner retail shop rent (clinic/pharmacy).', categoryTag: 'Shop Rent', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Leased Commercial Shop Units (4 Total Shops)',
-            value: 4,
+            label: 'Leased Ground-Floor Shops (Plus 2 Suites in Tiers)',
+            value: 2,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Number of occupied retail shop units generating monthly rent.', categoryTag: 'Leased Units', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: '2 occupied ground-floor retail units (2 first-floor suites in Products & Tiers).', categoryTag: 'Leased Units', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -501,12 +990,21 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
+            label: 'Inherited Farmland Contributed Asset Equity (10 Acres)',
+            value: 15000000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Notional equity value of inherited agricultural land (balances Land Asset on Balance Sheet without artificial shortfall).', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
             label: 'Fresh Cash Invested by Owner (Fencing & Buffer)',
             value: 150000,
             unit: 'currency',
             frequency: 'one_time',
             bucket: 'equity_capital',
-            metadata: { description: 'Only fresh out-of-pocket cash put in for boundary fencing/solar pump overhaul (land itself was inherited).', categoryTag: 'Cash Equity', keyword: 'ROI', isCore: true },
+            metadata: { description: 'Fresh out-of-pocket cash put in for boundary fencing/solar pump overhaul & working float.', categoryTag: 'Cash Equity', keyword: 'ROI', isCore: true },
           },
           {
             id: uid('fld'),
@@ -545,21 +1043,21 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
-            label: 'Monthlyized Lease Rent per Acre (₹45,600/acre/yr)',
+            label: 'Irrigated Crop Land Lease per Acre / Mo',
             value: 3800,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Irrigated cash-crop farmland lease equivalent per acre per month.', categoryTag: 'Acre Lease', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Canal-irrigated crop lease rate per acre (4 orchard/vegetable acres in Products & Tiers).', categoryTag: 'Acre Lease', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Leased Farmable Acres',
-            value: 10,
+            label: 'Leased Irrigated Crop Acres (6 of 10 Acres)',
+            value: 6,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Total acres leased to local farmers / FPO contract farming.', categoryTag: 'Acreage', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: '6 irrigated grain/cotton acres + 4 orchard/greenhouse acres in tiers = 10 acres total.', categoryTag: 'Acreage', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -742,21 +1240,21 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
-            label: 'Average Nightly Rate (ADR)',
-            value: 4800,
+            label: '1BHK Boutique Lofts Nightly ADR (2 Units)',
+            value: 4300,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Average nightly booking rate across 3 boutique 1–2BHK Airbnb apartments.', categoryTag: 'Nightly ADR', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Average nightly rate across two 1BHK Airbnb lofts (2BHK Penthouse in Tiers).', categoryTag: 'Nightly ADR', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Monthly Booked Nights (3 Units @ ~71% Occ.)',
-            value: 64,
+            label: 'Monthly Booked Nights — 1BHK Lofts (44 Nights)',
+            value: 44,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Total occupied guest nights across all 3 listings per month.', categoryTag: 'Occupancy', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Occupied nights for the two 1BHK units (+ 20 penthouse nights in Tiers = 64 nights).', categoryTag: 'Occupancy', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -941,11 +1439,11 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             label: 'Initial Equity Investment (Founder Capital)',
-            value: 800000,
+            value: 1400000,
             unit: 'currency',
             frequency: 'one_time',
             bucket: 'equity_capital',
-            metadata: { description: 'Founder seed capital for laptops, deposit, and 2-month payroll buffer.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+            metadata: { description: 'Founder seed capital covering workstations + Net-35 invoice ramp buffer without cash crunch.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
           },
           {
             id: uid('fld'),
@@ -1002,21 +1500,21 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
-            label: 'Average Monthly Client Retainer / Sprint Ticket',
+            label: 'Full-Stack Product Sprint Retainer (Core)',
             value: 165000,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Monthly full-stack engineering & design retainer per client.', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Monthly full-stack engineering & design retainer (AI/Cloud pods modeled in Products & Tiers).', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Active Paying Clients / Projects per Month',
-            value: 6,
+            label: 'Active Product Sprint Clients / Month',
+            value: 4,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Concurrent Indian & international client engagements.', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: '4 sprint retainer clients (+ 2 Dedicated AI/Cloud Pod retainers in Tiers = 6 active clients).', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -1183,11 +1681,11 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             label: 'Initial Equity Investment (Founder Capital)',
-            value: 800000,
+            value: 950000,
             unit: 'currency',
             frequency: 'one_time',
             bucket: 'equity_capital',
-            metadata: { description: 'Founder equity for acoustic buildout and console.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+            metadata: { description: 'Founder equity for acoustic buildout, console, and festive ramp-up cash reserve.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
           },
           {
             id: uid('fld'),
@@ -1244,30 +1742,30 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
-            label: 'Average Song Production / Mixing Package',
-            value: 18500,
+            label: 'Full Song Arrangement, Vocal Tracking & Mix Package',
+            value: 19000,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Average ticket for arrangement, vocal tracking, and mix/master.', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Full track arrangement, recording & mix/master (Mix-only & Podcast bundles in Tiers).', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Songs / Projects Produced per Month',
-            value: 18,
+            label: 'Full Track Productions per Month',
+            value: 10,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Completed tracks, jingles, or EP songs per month.', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Full production tracks (+ 6 mix-only & 12 podcast bundles in Products & Tiers).', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Hourly Vocal Booth, Podcast & Dubbing Rentals',
-            value: 65000,
+            label: 'Hourly Dry Studio Hire & Label Retainers',
+            value: 38000,
             unit: 'currency',
             frequency: 'monthly',
             bucket: 'revenue_recurring',
-            metadata: { description: 'Commercial voice-overs, podcast sessions, and dry studio hire.', categoryTag: 'Studio Hire', keyword: 'Net Revenue', isCore: true },
+            metadata: { description: 'Commercial ad-agency hourly booth bookings and voice-over retainers.', categoryTag: 'Studio Hire', keyword: 'Net Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -1359,7 +1857,7 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             label: 'Acoustic Studio Space Rent',
-            value: 48000,
+            value: 54000,
             unit: 'currency',
             frequency: 'monthly',
             bucket: 'opex',
@@ -1434,11 +1932,11 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             label: 'Initial Equity Investment (Founder Capital)',
-            value: 1400000,
+            value: 1800000,
             unit: 'currency',
             frequency: 'one_time',
             bucket: 'equity_capital',
-            metadata: { description: 'Founder equity invested at launch.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+            metadata: { description: 'Founder equity covering Reformer buildout plus 5-month launch ramp buffer.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
           },
           {
             id: uid('fld'),
@@ -1495,30 +1993,30 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
         fields: [
           {
             id: uid('fld'),
-            label: 'Average Monthly Membership Ticket',
+            label: 'Unlimited Group Reformer Membership',
             value: 6500,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Blended monthly Reformer class pack / unlimited membership.', categoryTag: 'Membership', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Prime-slot unlimited Reformer pass (Off-Peak & Private 1:1 Rehab packs in Tiers).', categoryTag: 'Membership', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Active Paying Members',
-            value: 145,
+            label: 'Active Unlimited Reformer Members',
+            value: 55,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Recurring monthly studio members.', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: '55 Unlimited Reformer members (+ 28 Off-Peak & 9 Private 1:1 clients in Tiers = 92 active).', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
-            label: 'Private 1:1 Sessions & Grip-Sock/Activewear Retail',
-            value: 85000,
+            label: 'Grip-Sock, Activewear Retail & Nutrition Bar',
+            value: 42000,
             unit: 'currency',
             frequency: 'monthly',
             bucket: 'revenue_recurring',
-            metadata: { description: 'High-margin private training and boutique retail.', categoryTag: 'Add-Ons', keyword: 'Net Revenue', isCore: true },
+            metadata: { description: 'In-studio apparel, grip socks, and matcha/protein retail.', categoryTag: 'Add-Ons', keyword: 'Net Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -1777,13 +2275,13 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             key: 'ticket_price',
-            label: 'Average Order Value (Ticket Price)',
-            value: 360,
+            label: 'Signature Biryani & Curry Combo (Aggregator)',
+            value: 350,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
             metadata: {
-              description: 'Average meal / combo ticket price across aggregators and direct orders.',
+              description: 'Core Swiggy/Zomato meal combo (Direct ONDC Bowls & Party Packs in Products & Tiers).',
               categoryTag: 'Pricing',
               keyword: 'Gross Revenue',
               isCore: true,
@@ -1792,13 +2290,13 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             key: 'monthly_units',
-            label: 'Monthly Orders (~55 orders/day)',
-            value: 1650,
+            label: 'Signature Combo Orders / Month (~35/day)',
+            value: 1050,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
             metadata: {
-              description: 'Total delivered orders per month across lunch & dinner shifts.',
+              description: '1,050 Signature Combos (+ 380 Direct Bowls & 160 Family Packs in Tiers = 1,590 orders/mo).',
               categoryTag: 'Volume',
               keyword: 'Gross Revenue',
               isCore: true,
@@ -1996,7 +2494,7 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
             id: uid('fld'),
             key: 'opex_rent',
             label: 'Cloud Kitchen Rent & Common Maintenance',
-            value: 38000,
+            value: 42000,
             unit: 'currency',
             frequency: 'monthly',
             bucket: 'opex',
@@ -2173,22 +2671,22 @@ function buildStandardSections(preset: BusinessPreset): ModelSection[] {
           {
             id: uid('fld'),
             key: 'ticket_price',
-            label: 'Average Ticket Price (AOV)',
-            value: 620,
+            label: 'Single-Origin Chikmagalur Roast (250g Box)',
+            value: 590,
             unit: 'currency',
             frequency: 'per_unit',
             bucket: 'revenue_price',
-            metadata: { description: 'Average selling price per specialty coffee bundle / box.', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: 'Signature 250g specialty coffee pouch (Cold Brew Kits & Samplers in Products & Tiers).', categoryTag: 'Pricing', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
             key: 'monthly_units',
-            label: 'Monthly Orders / Boxes Sold',
-            value: 1150,
+            label: 'Single-Origin Roast Boxes Sold / Month',
+            value: 760,
             unit: 'count',
             frequency: 'monthly',
             bucket: 'revenue_volume',
-            metadata: { description: 'Total paid D2C orders shipped across India per month.', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
+            metadata: { description: '760 single-origin pouches (+ 270 Cold Brew Kits & 120 Samplers in Tiers = 1,150 total boxes).', categoryTag: 'Volume', keyword: 'Gross Revenue', isCore: true },
           },
           {
             id: uid('fld'),
@@ -2701,6 +3199,46 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
       },
     ];
   }
+  if (preset === 'ai_saas') {
+    return [
+      {
+        id: uid('emp'),
+        title: 'AI / ML Backend & Inference Engineer',
+        count: 1,
+        monthlySalaryPerEmployee: 95000,
+        benefitsAndTaxPct: 10,
+        department: 'cogs',
+        notes: 'LLM prompt orchestration, RAG pipelines & model SLA maintenance (COGS).',
+      },
+      {
+        id: uid('emp'),
+        title: 'Founding Full-Stack Product Engineer',
+        count: 1,
+        monthlySalaryPerEmployee: 110000,
+        benefitsAndTaxPct: 10,
+        department: 'opex',
+        notes: 'Core workspace UI, billing integrations & workspace features (R&D OpEx).',
+      },
+      {
+        id: uid('emp'),
+        title: 'Growth, Content & DevRel Lead',
+        count: 1,
+        monthlySalaryPerEmployee: 65000,
+        benefitsAndTaxPct: 10,
+        department: 'marketing',
+        notes: 'YouTube tutorials, AI templates & self-serve PLG funnel.',
+      },
+      {
+        id: uid('emp'),
+        title: 'Customer Onboarding & Prompt Ops Specialist',
+        count: 1,
+        monthlySalaryPerEmployee: 45000,
+        benefitsAndTaxPct: 10,
+        department: 'opex',
+        notes: 'Pro/Enterprise workflow migration & churn prevention.',
+      },
+    ];
+  }
   if (preset === 'saas') {
     return [
       {
@@ -2739,6 +3277,321 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
   return [];
 }
 
+function buildPresetRevenueLines(preset: BusinessPreset): RevenueLineItem[] {
+  if (preset === 'housing_rental') {
+    return [
+      {
+        id: uid('sku'),
+        name: '3BHK Terrace Duplex Apartment (Family Lease)',
+        unitPrice: 48000,
+        monthlyUnits: 1,
+        directCogsPerUnit: 2200,
+      },
+      {
+        id: uid('sku'),
+        name: 'Covered EV Parking & Storage Bays',
+        unitPrice: 2500,
+        monthlyUnits: 3,
+        directCogsPerUnit: 150,
+      },
+    ];
+  }
+  if (preset === 'ai_saas') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Pro Team AI Plan (5 Seats + RAG Sync)',
+        unitPrice: 4999,
+        monthlyUnits: 85,
+        directCogsPerUnit: 780,
+      },
+      {
+        id: uid('sku'),
+        name: 'Enterprise Custom Fine-Tune Plan',
+        unitPrice: 24999,
+        monthlyUnits: 10,
+        directCogsPerUnit: 3400,
+      },
+    ];
+  }
+  if (preset === 'pg_house_rental') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Single-Occupancy AC Studio PG Rooms',
+        unitPrice: 15500,
+        monthlyUnits: 3,
+        directCogsPerUnit: 1850,
+      },
+    ];
+  }
+  if (preset === 'commercial_shop_rental') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'First-Floor Clinic / Office Suites',
+        unitPrice: 21500,
+        monthlyUnits: 2,
+        directCogsPerUnit: 1200,
+      },
+    ];
+  }
+  if (preset === 'farmland_lease') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Orchard & Greenhouse Contract Lease (per Acre)',
+        unitPrice: 5400,
+        monthlyUnits: 4,
+        directCogsPerUnit: 250,
+      },
+    ];
+  }
+  if (preset === 'airbnb_host') {
+    return [
+      {
+        id: uid('sku'),
+        name: '2BHK Terrace Penthouse Suite (Nightly ADR)',
+        unitPrice: 6500,
+        monthlyUnits: 20,
+        directCogsPerUnit: 850,
+      },
+    ];
+  }
+  if (preset === 'software_agency') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Dedicated AI & Cloud Modernization Pod',
+        unitPrice: 245000,
+        monthlyUnits: 2,
+        directCogsPerUnit: 11000,
+      },
+    ];
+  }
+  if (preset === 'music_studio') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Stereo / Dolby Atmos Mix & Master Only',
+        unitPrice: 8500,
+        monthlyUnits: 6,
+        directCogsPerUnit: 750,
+      },
+      {
+        id: uid('sku'),
+        name: 'Podcast & Voiceover Session Bundles',
+        unitPrice: 4200,
+        monthlyUnits: 12,
+        directCogsPerUnit: 400,
+      },
+    ];
+  }
+  if (preset === 'wellness_studio') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Off-Peak Mat & Recovery Pass',
+        unitPrice: 3800,
+        monthlyUnits: 28,
+        directCogsPerUnit: 150,
+      },
+      {
+        id: uid('sku'),
+        name: 'Private 1:1 Rehab & Pre-Natal Pack',
+        unitPrice: 14000,
+        monthlyUnits: 9,
+        directCogsPerUnit: 450,
+      },
+    ];
+  }
+  if (preset === 'cloud_kitchen_india') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Executive Direct Office Bowls (ONDC / WhatsApp)',
+        unitPrice: 240,
+        monthlyUnits: 380,
+        directCogsPerUnit: 84,
+      },
+      {
+        id: uid('sku'),
+        name: 'Weekend Family & Party Combos',
+        unitPrice: 780,
+        monthlyUnits: 160,
+        directCogsPerUnit: 265,
+      },
+    ];
+  }
+  if (preset === 'sample_d2c') {
+    return [
+      {
+        id: uid('sku'),
+        name: 'Cold Brew & Pour-Over Starter Kit',
+        unitPrice: 840,
+        monthlyUnits: 270,
+        directCogsPerUnit: 310,
+      },
+      {
+        id: uid('sku'),
+        name: 'Assorted Tasting Flight Pack',
+        unitPrice: 440,
+        monthlyUnits: 120,
+        directCogsPerUnit: 185,
+      },
+    ];
+  }
+  return [];
+}
+
+function buildPresetLoanTranches(preset: BusinessPreset): LoanTranche[] {
+  if (preset === 'housing_rental') {
+    return [
+      {
+        id: uid('tr'),
+        name: 'Modular Woodwork & Split-AC Top-Up Loan',
+        principal: 500000,
+        annualInterestRatePct: 9.75,
+        tenureMonths: 60,
+      },
+    ];
+  }
+  return [];
+}
+
+function buildPresetScheduledEvents(preset: BusinessPreset): ScheduledExpansionEvent[] {
+  if (preset === 'ai_saas') {
+    return [
+      {
+        id: uid('evt'),
+        month: 7,
+        title: 'Hire Enterprise AI Architect & Dedicated GPU Cluster',
+        oneTimeCapex: 180000,
+        monthlyRevenueBoost: 185000,
+        monthlyDirectCostDelta: 42000,
+        monthlyOpexDelta: 125000,
+      },
+      {
+        id: uid('evt'),
+        month: 15,
+        title: 'SOC2 Type II Certification & Global Outbound Push',
+        oneTimeCapex: 240000,
+        monthlyRevenueBoost: 295000,
+        monthlyDirectCostDelta: 65000,
+        monthlyOpexDelta: 95000,
+      },
+    ];
+  }
+  if (preset === 'cloud_kitchen_india') {
+    return [
+      {
+        id: uid('evt'),
+        month: 9,
+        title: 'Second Virtual Brand Launch (Late-Night Kathi Rolls)',
+        oneTimeCapex: 120000,
+        monthlyRevenueBoost: 120000,
+        monthlyDirectCostDelta: 58000,
+        monthlyOpexDelta: 18000,
+      },
+    ];
+  }
+  if (preset === 'software_agency') {
+    return [
+      {
+        id: uid('evt'),
+        month: 6,
+        title: 'Add 2 Senior Engineers & QA Pod for New Retainers',
+        oneTimeCapex: 160000,
+        monthlyRevenueBoost: 260000,
+        monthlyDirectCostDelta: 155000,
+        monthlyOpexDelta: 15000,
+      },
+    ];
+  }
+  if (preset === 'sample_d2c') {
+    return [
+      {
+        id: uid('evt'),
+        month: 10,
+        title: 'Quick-Commerce Channel Expansion (Blinkit / Zepto)',
+        oneTimeCapex: 160000,
+        monthlyRevenueBoost: 180000,
+        monthlyDirectCostDelta: 88000,
+        monthlyOpexDelta: 24000,
+      },
+    ];
+  }
+  return [];
+}
+
+export function createResidentialHousingRentalBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_housing_rental',
+    name: 'Skyline Apartments — 3 Residential Flats Rental (Sample)',
+    industry: 'Residential Housing & Flat Rental (India)',
+    description:
+      'Long-term residential apartment rental portfolio (INR ₹) covering two 2BHK flats + one 3BHK duplex, 15Y Home Loan + Interior Top-Up Tranche, Undivided Land Share separation, GST-exempt u/n 12/2017 & 10-year escalation.',
+    currency: { code: 'INR', symbol: '₹' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: [],
+    revenueLines: buildPresetRevenueLines('housing_rental'),
+    loanTranches: buildPresetLoanTranches('housing_rental'),
+    scheduledEvents: [],
+    sections: buildStandardSections('housing_rental'),
+    diligence: defaultDiligenceForPreset('housing_rental'),
+    taxConfig: defaultTaxConfigForPreset('housing_rental'),
+    assetGrowth: defaultAssetGrowthForPreset('housing_rental'),
+    scaleConfig: {
+      minCashReserveMonths: 3,
+      reinvestPercentOfSurplus: 30,
+      allocationGrowthAdsPct: 10,
+      allocationProductOpsPct: 25,
+      allocationDebtPrepayPct: 65,
+      cacInflationPct: 8,
+      economiesOfScalePct: 1,
+      projectionMonths: 24,
+    },
+  };
+}
+
+export function createAiSaasBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_ai_saas',
+    name: 'CopilotDesk AI — Vertical B2B AI SaaS (Sample)',
+    industry: 'AI-Native SaaS Product (India / Global)',
+    description:
+      'AI-generated & AI-powered B2B SaaS startup (INR ₹) covering Starter, Pro Team & Enterprise tiers, LLM token + vector DB inference COGS, 4-person lean AI team, scheduled H100/SOC2 expansion tranches & 18% GST + 80% ITC.',
+    currency: { code: 'INR', symbol: '₹' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: buildPresetEmployees('ai_saas'),
+    revenueLines: buildPresetRevenueLines('ai_saas'),
+    loanTranches: [],
+    scheduledEvents: buildPresetScheduledEvents('ai_saas'),
+    sections: buildStandardSections('ai_saas'),
+    diligence: defaultDiligenceForPreset('ai_saas'),
+    taxConfig: defaultTaxConfigForPreset('ai_saas'),
+    assetGrowth: defaultAssetGrowthForPreset('ai_saas'),
+    scaleConfig: {
+      minCashReserveMonths: 3,
+      reinvestPercentOfSurplus: 55,
+      allocationGrowthAdsPct: 65,
+      allocationProductOpsPct: 35,
+      allocationDebtPrepayPct: 0,
+      cacInflationPct: 18,
+      economiesOfScalePct: 3,
+      projectionMonths: 24,
+    },
+  };
+}
+
 export function createPgHouseRentalBusiness(): BusinessModel {
   const now = new Date().toISOString();
   return {
@@ -2747,12 +3600,15 @@ export function createPgHouseRentalBusiness(): BusinessModel {
     name: 'UrbanNest PG & House Rooms — 12 Beds (Sample)',
     industry: 'Residential PG & Room Rental (India)',
     description:
-      'Indian residential house/PG rental model (INR ₹) covering 12 beds, ₹10,500/bed rent, caretaker/cook payroll, master house lease, GST-exempt residential math & 10-year rent growth.',
+      'Indian residential house/PG rental model (INR ₹) covering 8 twin-sharing beds + 3 single studio rooms, caretaker/cook payroll, master house lease, GST-exempt residential math & 10-year rent growth.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('pg_house_rental'),
+    revenueLines: buildPresetRevenueLines('pg_house_rental'),
+    loanTranches: [],
+    scheduledEvents: [],
     sections: buildStandardSections('pg_house_rental'),
     diligence: defaultDiligenceForPreset('pg_house_rental'),
     taxConfig: defaultTaxConfigForPreset('pg_house_rental'),
@@ -2778,12 +3634,15 @@ export function createCommercialShopRentalBusiness(): BusinessModel {
     name: 'MetroPlaza Commercial Shops — Land + Build (Sample)',
     industry: 'Commercial Real Estate & Shop Rental (India)',
     description:
-      'Commercial retail shop development (INR ₹) separating ₹45L non-depreciating Land Cost + ₹32L Construction CapEx, 10-year bank loan, 4 leased shops, 18% GST + ITC, rental yield & 10-year appreciation.',
+      'Commercial retail shop development (INR ₹) separating ₹45L non-depreciating Land Cost + ₹32L Construction CapEx, 10-year bank loan, 2 ground shops + 2 first-floor suites, 18% GST + ITC, rental yield & 10-year appreciation.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: [],
+    revenueLines: buildPresetRevenueLines('commercial_shop_rental'),
+    loanTranches: [],
+    scheduledEvents: [],
     sections: buildStandardSections('commercial_shop_rental'),
     diligence: defaultDiligenceForPreset('commercial_shop_rental'),
     taxConfig: defaultTaxConfigForPreset('commercial_shop_rental'),
@@ -2809,12 +3668,15 @@ export function createInheritedFarmlandLeaseBusiness(): BusinessModel {
     name: 'GreenAcres Inherited Farmland Lease — 10 Acres (Sample)',
     industry: 'Inherited Agricultural Land Leasing (India)',
     description:
-      'Inherited 10-acre Indian farmland leased out for farming (INR ₹) showing ₹1.5 Cr land valuation in ROAM, ₹0 income tax u/s 10(1), cash lease yield vs long-term land appreciation.',
+      'Inherited 10-acre Indian farmland (6 irrigated + 4 orchard/greenhouse acres) showing ₹1.5 Cr land asset balanced in Equity, ₹0 income tax u/s 10(1), harvest seasonality & 10-year land appreciation.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: [],
+    revenueLines: buildPresetRevenueLines('farmland_lease'),
+    loanTranches: [],
+    scheduledEvents: [],
     sections: buildStandardSections('farmland_lease'),
     diligence: defaultDiligenceForPreset('farmland_lease'),
     taxConfig: defaultTaxConfigForPreset('farmland_lease'),
@@ -2840,30 +3702,19 @@ export function createSampleBusiness(): BusinessModel {
     name: 'PulseRoast Coffee Co. — India D2C (Sample)',
     industry: 'D2C Specialty Coffee Subscription (India)',
     description:
-      'Indian D2C specialty coffee brand (INR ₹) covering ₹15L launch capital, estate coffee COGS, Shiprocket courier, Meta/creator CAC, roastery payroll, EBITDA, ROAM & scale.',
+      'Indian D2C specialty coffee brand (INR ₹) covering ₹15L launch capital, 3 coffee SKUs, Shiprocket courier, festive seasonality, quick-commerce launch, roastery payroll, EBITDA & ROAM.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('sample_d2c'),
+    revenueLines: buildPresetRevenueLines('sample_d2c'),
+    loanTranches: [],
+    scheduledEvents: buildPresetScheduledEvents('sample_d2c'),
     sections: buildStandardSections('sample_d2c'),
-    diligence: {
-      archetype: 'retail_fb',
-      rampUpMonths: 4,
-      startingVolumePct: 45,
-      arDays: 7,
-      inventoryDays: 25,
-      apDays: 15,
-      maxMonthlyCapacityUnits: 2500,
-      ordersPerCustomerPerMonth: 1.3,
-      discountRateAnnualPct: 14,
-    },
-    taxConfig: {
-      gstEnabled: true,
-      gstRatePct: 12,
-      gstInputCreditPct: 75,
-      incomeTaxEnabled: true,
-    },
+    diligence: defaultDiligenceForPreset('sample_d2c'),
+    taxConfig: defaultTaxConfigForPreset('sample_d2c'),
+    assetGrowth: defaultAssetGrowthForPreset('sample_d2c'),
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 50,
@@ -2885,30 +3736,19 @@ export function createAirbnbHostBusiness(): BusinessModel {
     name: 'HavenStay Airbnb Hosting — 3 Units (Sample)',
     industry: 'Short-Term Rental / Airbnb Hospitality (India)',
     description:
-      '3-unit Indian Airbnb hosting portfolio (INR ₹) covering ₹13.5L furnishing/deposit CapEx, setup loan, ₹4,800 nightly ADR, turnover cleaning, Airbnb fees, caretaker/co-host payroll, and ₹95K lease rent.',
+      '3-unit Indian Airbnb hosting portfolio (INR ₹) covering two 1BHK lofts + 2BHK terrace penthouse, peak winter seasonality, setup loan, turnover cleaning, co-host payroll, & 10-year escalation.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('airbnb_host'),
+    revenueLines: buildPresetRevenueLines('airbnb_host'),
+    loanTranches: [],
+    scheduledEvents: [],
     sections: buildStandardSections('airbnb_host'),
-    diligence: {
-      archetype: 'hospitality',
-      rampUpMonths: 3,
-      startingVolumePct: 55,
-      arDays: 5,
-      inventoryDays: 3,
-      apDays: 10,
-      maxMonthlyCapacityUnits: 90,
-      ordersPerCustomerPerMonth: 1.0,
-      discountRateAnnualPct: 14,
-    },
-    taxConfig: {
-      gstEnabled: true,
-      gstRatePct: 12,
-      gstInputCreditPct: 65,
-      incomeTaxEnabled: true,
-    },
+    diligence: defaultDiligenceForPreset('airbnb_host'),
+    taxConfig: defaultTaxConfigForPreset('airbnb_host'),
+    assetGrowth: defaultAssetGrowthForPreset('airbnb_host'),
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2930,30 +3770,19 @@ export function createSoftwareAgencyBusiness(): BusinessModel {
     name: 'PixelForge Software Agency (Sample)',
     industry: 'B2B Software & Product Studio (India)',
     description:
-      'Indian B2B software agency model (INR ₹) covering sprint retainers, AMC/DevOps recurring revenue, developer/designer COGS payroll, LinkedIn/Clutch outbound CAC, and agency OpEx.',
+      'Indian B2B software agency model (INR ₹) covering sprint retainers + AI/Cloud pods, Net-35 receivable runway funding, Month-6 pod expansion, developer COGS payroll, and agency OpEx.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('software_agency'),
+    revenueLines: buildPresetRevenueLines('software_agency'),
+    loanTranches: [],
+    scheduledEvents: buildPresetScheduledEvents('software_agency'),
     sections: buildStandardSections('software_agency'),
-    diligence: {
-      archetype: 'services',
-      rampUpMonths: 4,
-      startingVolumePct: 50,
-      arDays: 35,
-      inventoryDays: 0,
-      apDays: 10,
-      maxMonthlyCapacityUnits: 12,
-      ordersPerCustomerPerMonth: 1.0,
-      discountRateAnnualPct: 15,
-    },
-    taxConfig: {
-      gstEnabled: true,
-      gstRatePct: 18,
-      gstInputCreditPct: 75,
-      incomeTaxEnabled: true,
-    },
+    diligence: defaultDiligenceForPreset('software_agency'),
+    taxConfig: defaultTaxConfigForPreset('software_agency'),
+    assetGrowth: defaultAssetGrowthForPreset('software_agency'),
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2975,30 +3804,19 @@ export function createMusicStudioBusiness(): BusinessModel {
     name: 'SonicVault Music Production Studio (Sample)',
     industry: 'Music Production & Recording Studio (India)',
     description:
-      'Recording, mixing & mastering studio (INR ₹) covering acoustic buildout CapEx, gear loan EMI, song packages, hourly booth hire, audio engineer salaries, and artist ad acquisition.',
+      'Recording, mixing & mastering studio (INR ₹) covering full track production, Atmos mix/master, podcast bundles, festive ad-jingle seasonality, acoustic CapEx, and audio engineer payroll.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('music_studio'),
+    revenueLines: buildPresetRevenueLines('music_studio'),
+    loanTranches: [],
+    scheduledEvents: [],
     sections: buildStandardSections('music_studio'),
-    diligence: {
-      archetype: 'services',
-      rampUpMonths: 4,
-      startingVolumePct: 45,
-      arDays: 10,
-      inventoryDays: 0,
-      apDays: 7,
-      maxMonthlyCapacityUnits: 32,
-      ordersPerCustomerPerMonth: 1.2,
-      discountRateAnnualPct: 14,
-    },
-    taxConfig: {
-      gstEnabled: true,
-      gstRatePct: 18,
-      gstInputCreditPct: 75,
-      incomeTaxEnabled: true,
-    },
+    diligence: defaultDiligenceForPreset('music_studio'),
+    taxConfig: defaultTaxConfigForPreset('music_studio'),
+    assetGrowth: defaultAssetGrowthForPreset('music_studio'),
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -3020,30 +3838,19 @@ export function createWellnessStudioBusiness(): BusinessModel {
     name: 'AuraGlow Pilates & Wellness Studio (Sample)',
     industry: 'Boutique Fitness & Pilates Studio (India)',
     description:
-      'Indian boutique Reformer Pilates studio (INR ₹) covering ₹18L equipment/buildout CapEx, ₹6,500/mo memberships, instructor payroll in COGS, retail add-ons, and ₹1.65L studio rent.',
+      'Indian boutique Reformer Pilates studio (INR ₹) covering ₹18L equipment/buildout CapEx, Unlimited Reformer, Off-Peak & 1:1 Rehab packs, peak fitness seasonality & instructor payroll.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('wellness_studio'),
+    revenueLines: buildPresetRevenueLines('wellness_studio'),
+    loanTranches: [],
+    scheduledEvents: [],
     sections: buildStandardSections('wellness_studio'),
-    diligence: {
-      archetype: 'hospitality',
-      rampUpMonths: 5,
-      startingVolumePct: 40,
-      arDays: 2,
-      inventoryDays: 5,
-      apDays: 10,
-      maxMonthlyCapacityUnits: 180,
-      ordersPerCustomerPerMonth: 1.0,
-      discountRateAnnualPct: 14,
-    },
-    taxConfig: {
-      gstEnabled: true,
-      gstRatePct: 18,
-      gstInputCreditPct: 65,
-      incomeTaxEnabled: true,
-    },
+    diligence: defaultDiligenceForPreset('wellness_studio'),
+    taxConfig: defaultTaxConfigForPreset('wellness_studio'),
+    assetGrowth: defaultAssetGrowthForPreset('wellness_studio'),
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -3065,30 +3872,19 @@ export function createCloudKitchenIndiaBusiness(): BusinessModel {
     name: 'SpiceCraft Cloud Kitchen — India (Sample)',
     industry: 'Cloud Kitchen / Food Delivery (India)',
     description:
-      'Prefilled Indian cloud kitchen model (INR ₹) covering ₹10L startup capital (equity + Mudra loan), kitchen CapEx, Swiggy/Zomato ticket pricing & commissions, food cost, packaging, chef/cook payroll, rent, LPG/utilities, EBITDA, ROAM & scale.',
+      'Prefilled Indian cloud kitchen model (INR ₹) covering ₹10L startup capital, Signature Combos + Direct ONDC Bowls + Party Packs, 5% restaurant GST, festive curve & Month-9 second brand launch.',
     currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: true,
     employees: buildPresetEmployees('cloud_kitchen_india'),
+    revenueLines: buildPresetRevenueLines('cloud_kitchen_india'),
+    loanTranches: [],
+    scheduledEvents: buildPresetScheduledEvents('cloud_kitchen_india'),
     sections: buildStandardSections('cloud_kitchen_india'),
-    diligence: {
-      archetype: 'retail_fb',
-      rampUpMonths: 3,
-      startingVolumePct: 55,
-      arDays: 7,
-      inventoryDays: 6,
-      apDays: 10,
-      maxMonthlyCapacityUnits: 2400,
-      ordersPerCustomerPerMonth: 2.2,
-      discountRateAnnualPct: 14,
-    },
-    taxConfig: {
-      gstEnabled: true,
-      gstRatePct: 5,
-      gstInputCreditPct: 0,
-      incomeTaxEnabled: true,
-    },
+    diligence: defaultDiligenceForPreset('cloud_kitchen_india'),
+    taxConfig: defaultTaxConfigForPreset('cloud_kitchen_india'),
+    assetGrowth: defaultAssetGrowthForPreset('cloud_kitchen_india'),
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 50,
@@ -3106,6 +3902,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
   const map: Record<BusinessPreset, DiligenceAssumptions> = {
     saas: {
       archetype: 'saas',
+      seasonalityProfile: 'flat',
       rampUpMonths: 5,
       startingVolumePct: 35,
       arDays: 7,
@@ -3115,8 +3912,21 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 15,
     },
+    ai_saas: {
+      archetype: 'saas',
+      seasonalityProfile: 'flat',
+      rampUpMonths: 5,
+      startingVolumePct: 45,
+      arDays: 5,
+      inventoryDays: 0,
+      apDays: 15,
+      maxMonthlyCapacityUnits: 0,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 16,
+    },
     service: {
       archetype: 'services',
+      seasonalityProfile: 'flat',
       rampUpMonths: 3,
       startingVolumePct: 50,
       arDays: 25,
@@ -3128,6 +3938,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     sample_d2c: {
       archetype: 'retail_fb',
+      seasonalityProfile: 'retail_festive',
       rampUpMonths: 4,
       startingVolumePct: 45,
       arDays: 7,
@@ -3139,6 +3950,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     cloud_kitchen_india: {
       archetype: 'retail_fb',
+      seasonalityProfile: 'retail_festive',
       rampUpMonths: 3,
       startingVolumePct: 55,
       arDays: 7,
@@ -3150,6 +3962,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     airbnb_host: {
       archetype: 'hospitality',
+      seasonalityProfile: 'hospitality_peak',
       rampUpMonths: 3,
       startingVolumePct: 55,
       arDays: 5,
@@ -3161,6 +3974,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     software_agency: {
       archetype: 'services',
+      seasonalityProfile: 'flat',
       rampUpMonths: 4,
       startingVolumePct: 50,
       arDays: 35,
@@ -3172,28 +3986,31 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     music_studio: {
       archetype: 'services',
+      seasonalityProfile: 'retail_festive',
       rampUpMonths: 4,
       startingVolumePct: 45,
       arDays: 10,
       inventoryDays: 0,
       apDays: 7,
-      maxMonthlyCapacityUnits: 32,
+      maxMonthlyCapacityUnits: 45,
       ordersPerCustomerPerMonth: 1.2,
       discountRateAnnualPct: 14,
     },
     wellness_studio: {
       archetype: 'hospitality',
+      seasonalityProfile: 'hospitality_peak',
       rampUpMonths: 5,
-      startingVolumePct: 40,
+      startingVolumePct: 45,
       arDays: 2,
       inventoryDays: 5,
       apDays: 10,
-      maxMonthlyCapacityUnits: 180,
+      maxMonthlyCapacityUnits: 140,
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 14,
     },
     pg_house_rental: {
       archetype: 'hospitality',
+      seasonalityProfile: 'flat',
       rampUpMonths: 3,
       startingVolumePct: 50,
       arDays: 3,
@@ -3203,8 +4020,21 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 14,
     },
+    housing_rental: {
+      archetype: 'hospitality',
+      seasonalityProfile: 'flat',
+      rampUpMonths: 2,
+      startingVolumePct: 67,
+      arDays: 5,
+      inventoryDays: 0,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 6,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 11,
+    },
     commercial_shop_rental: {
       archetype: 'hospitality',
+      seasonalityProfile: 'flat',
       rampUpMonths: 4,
       startingVolumePct: 50,
       arDays: 7,
@@ -3216,6 +4046,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     farmland_lease: {
       archetype: 'general',
+      seasonalityProfile: 'agri_harvest',
       rampUpMonths: 0,
       startingVolumePct: 100,
       arDays: 15,
@@ -3227,6 +4058,7 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
     },
     blank: {
       archetype: 'general',
+      seasonalityProfile: 'flat',
       rampUpMonths: 3,
       startingVolumePct: 50,
       arDays: 10,
@@ -3242,9 +4074,9 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
 
 export function inferArchetypeFromIndustry(industry: string): BusinessArchetype {
   const s = (industry || '').toLowerCase();
-  if (/saas|software\s*product|subscription|app/.test(s)) return 'saas';
+  if (/saas|software\s*product|subscription|app|ai/.test(s)) return 'saas';
   if (/agency|studio|consult|legal|design|service/.test(s)) return 'services';
-  if (/airbnb|rental|hotel|pilates|gym|salon|clinic|hospitality|wellness/.test(s)) return 'hospitality';
+  if (/airbnb|rental|housing|apartment|flat|hotel|pilates|gym|salon|clinic|hospitality|wellness/.test(s)) return 'hospitality';
   if (/marketplace|platform|aggregator/.test(s)) return 'marketplace';
   if (/kitchen|food|coffee|d2c|retail|ecommerce|e-commerce|bakery|store/.test(s)) return 'retail_fb';
   return 'general';
@@ -3254,7 +4086,7 @@ export function defaultTaxConfigForPreset(preset: BusinessPreset): BusinessTaxCo
   if (preset === 'cloud_kitchen_india') {
     return { gstEnabled: true, gstRatePct: 5, gstInputCreditPct: 0, incomeTaxEnabled: true };
   }
-  if (preset === 'pg_house_rental') {
+  if (preset === 'pg_house_rental' || preset === 'housing_rental') {
     return { gstEnabled: false, gstRatePct: 0, gstInputCreditPct: 0, incomeTaxEnabled: true };
   }
   if (preset === 'farmland_lease') {
@@ -3262,6 +4094,9 @@ export function defaultTaxConfigForPreset(preset: BusinessPreset): BusinessTaxCo
   }
   if (preset === 'airbnb_host' || preset === 'sample_d2c') {
     return { gstEnabled: true, gstRatePct: 12, gstInputCreditPct: 70, incomeTaxEnabled: true };
+  }
+  if (preset === 'ai_saas') {
+    return { gstEnabled: true, gstRatePct: 18, gstInputCreditPct: 80, incomeTaxEnabled: true };
   }
   return { gstEnabled: true, gstRatePct: 18, gstInputCreditPct: 75, incomeTaxEnabled: true };
 }
@@ -3272,6 +4107,15 @@ export function defaultAssetGrowthForPreset(preset: BusinessPreset): AssetGrowth
       enabled: true,
       annualRentEscalationPct: 6,
       annualPropertyAppreciationPct: 8,
+      annualOpexInflationPct: 4,
+      horizonYears: 10,
+    };
+  }
+  if (preset === 'housing_rental') {
+    return {
+      enabled: true,
+      annualRentEscalationPct: 7,
+      annualPropertyAppreciationPct: 6.5,
       annualOpexInflationPct: 4,
       horizonYears: 10,
     };
@@ -3324,6 +4168,9 @@ export function createBusinessFromTemplate(params: {
     updatedAt: now,
     isSample: false,
     employees: buildPresetEmployees(params.preset),
+    revenueLines: buildPresetRevenueLines(params.preset),
+    loanTranches: buildPresetLoanTranches(params.preset),
+    scheduledEvents: buildPresetScheduledEvents(params.preset),
     sections: buildStandardSections(params.preset),
     diligence: defaultDiligenceForPreset(params.preset),
     taxConfig: { ...baseTax, ...(params.taxConfig ?? {}) },

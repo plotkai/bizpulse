@@ -153,16 +153,18 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
             <div className="mt-1.5 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto pr-1">
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
-                { id: 'pg_house_rental', title: 'PG / House Rooms (₹)', desc: '10 beds, caretaker, GST-exempt' },
+                { id: 'ai_saas', title: 'AI SaaS Product (₹)', desc: 'Starter/Pro/Ent tiers, LLM COGS, 18% GST' },
+                { id: 'housing_rental', title: 'Housing Rental (₹)', desc: '2BHK/3BHK flats, UDS land, 15Y loan' },
+                { id: 'pg_house_rental', title: 'PG / House Rooms (₹)', desc: '12 beds, caretaker, GST-exempt' },
                 { id: 'commercial_shop_rental', title: 'Commercial Shops (₹)', desc: 'Land + Build CapEx, 10Y growth' },
                 { id: 'farmland_lease', title: 'Inherited Farmland (₹)', desc: '10 acres leased, ₹0 tax, land growth' },
                 { id: 'cloud_kitchen_india', title: 'Cloud Kitchen (₹)', desc: 'Swiggy/Zomato, food COGS, chefs' },
-                { id: 'airbnb_host', title: 'Airbnb Hosting (₹)', desc: 'ADR, occupancy, cleaning & lease' },
-                { id: 'software_agency', title: 'Software Agency (₹)', desc: 'Sprint retainers, dev COGS, BD' },
+                { id: 'airbnb_host', title: 'Airbnb Hosting (₹)', desc: 'Lofts + Penthouse, cleaning & lease' },
+                { id: 'software_agency', title: 'Software Agency (₹)', desc: 'Sprint & AI pods, dev COGS, BD' },
                 { id: 'music_studio', title: 'Music Studio (₹)', desc: 'Acoustic CapEx, tracks, engineers' },
                 { id: 'wellness_studio', title: 'Pilates / Wellness (₹)', desc: 'Memberships, instructors, lease' },
                 { id: 'saas', title: 'B2B SaaS Preset (₹)', desc: 'Recurring ARPA, cloud COGS, LTV' },
-                { id: 'sample_d2c', title: 'D2C Coffee Brand (₹)', desc: 'Inventory, AOV, ads & courier' },
+                { id: 'sample_d2c', title: 'D2C Coffee Brand (₹)', desc: '3 SKUs, courier, ads & quick-comm' },
               ].map((opt) => (
                 <button
                   key={opt.id}
