@@ -382,15 +382,38 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                 onChange={onChangeDiligence}
               />
             )}
-            {section.kind === 'revenue' && onChangeRevenueLines && (
-              <RevenueMixPanel
-                revenueLines={revenueLines}
-                currency={currency}
-                multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
-                multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
-                onChangeRevenueLines={onChangeRevenueLines}
-              />
-            )}
+            {section.kind === 'revenue' && onChangeRevenueLines && (() => {
+              const primaryPriceField = section.fields.find(
+                (f) => f.bucket === 'revenue_price'
+              );
+              const primaryVolField = section.fields.find(
+                (f) => f.bucket === 'revenue_volume'
+              );
+              const primaryOffer =
+                primaryPriceField && primaryVolField
+                  ? {
+                      priceLabel: primaryPriceField.label,
+                      priceValue: primaryPriceField.value,
+                      volumeLabel: primaryVolField.label,
+                      volumeValue: primaryVolField.value,
+                      onUpdatePrice: (val: number) =>
+                        onUpdateFieldValue(section.id, primaryPriceField.id, val),
+                      onUpdateVolume: (val: number) =>
+                        onUpdateFieldValue(section.id, primaryVolField.id, val),
+                    }
+                  : undefined;
+
+              return (
+                <RevenueMixPanel
+                  revenueLines={revenueLines}
+                  currency={currency}
+                  multiSkuRevenueMonthly={evaluation?.multiSkuRevenueMonthly ?? 0}
+                  multiSkuUnitsMonthly={evaluation?.multiSkuUnitsMonthly ?? 0}
+                  primaryOffer={primaryOffer}
+                  onChangeRevenueLines={onChangeRevenueLines}
+                />
+              );
+            })()}
           </div>
 
           {/* Frozen Section Calculations Column */}
