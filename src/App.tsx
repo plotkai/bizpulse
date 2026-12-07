@@ -55,7 +55,6 @@ export function App() {
   const [store, setStore] = useState(() => loadStore());
   const [activeTab, setActiveTab] = useState<ActiveTab>('sections');
   const [selectedSectionId, setSelectedSectionId] = useState<string>('');
-  const [sectionViewMode, setSectionViewMode] = useState<'focused' | 'all'>('focused');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNotebookOpen, setMobileNotebookOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
@@ -291,15 +290,9 @@ export function App() {
     setSelectedSectionId(id);
     setActiveTab('sections');
     setMobileNavOpen(false);
-    if (sectionViewMode === 'focused') {
-      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      if (window.innerWidth < 1024) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    } else {
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 30);
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    if (window.innerWidth < 1024) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -363,38 +356,12 @@ export function App() {
         </nav>
       </div>
 
-      {/* Sections Jump / Focus List */}
+      {/* Sections Navigation List */}
       <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
         <div className="mb-2 flex items-center justify-between px-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Model Sections
           </span>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold dark:border-slate-700 dark:bg-slate-800">
-            <button
-              type="button"
-              onClick={() => setSectionViewMode('focused')}
-              className={`rounded-md px-1.5 py-0.5 cursor-pointer ${
-                sectionViewMode === 'focused'
-                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-              title="Show one section at a time (no long scrolling)"
-            >
-              Focused
-            </button>
-            <button
-              type="button"
-              onClick={() => setSectionViewMode('all')}
-              className={`rounded-md px-1.5 py-0.5 cursor-pointer ${
-                sectionViewMode === 'all'
-                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-              title="Show all sections stacked"
-            >
-              All
-            </button>
-          </div>
         </div>
 
         <div className="space-y-1">
@@ -698,7 +665,7 @@ export function App() {
           >
 
           {/* Tab Views */}
-          {activeTab === 'sections' && sectionViewMode === 'focused' && (
+          {activeTab === 'sections' && (
             <div className="space-y-4">
               {activeSectionId === 'sec_scale' ? (
                 <ScaleSection
@@ -778,49 +745,6 @@ export function App() {
                   </button>
                 )}
               </div>
-            </div>
-          )}
-
-          {activeTab === 'sections' && sectionViewMode === 'all' && (
-            <div className="space-y-6">
-              {activeBusiness.sections.map((section) => (
-                <SectionCard
-                  key={section.id}
-                  section={section}
-                  calculation={evaluation.sectionResults[section.id]}
-                  evaluation={evaluation}
-                  currency={activeBusiness.currency}
-                  employees={activeBusiness.employees ?? []}
-                  revenueLines={activeBusiness.revenueLines ?? []}
-                  totalPayrollMonthly={evaluation.totalPayrollMonthly}
-                  totalHeadcount={evaluation.totalHeadcount}
-                  onChangeEmployees={(next: EmployeeRole[]) =>
-                    updateActiveBusiness((biz) => ({ ...biz, employees: next }))
-                  }
-                  onChangeRevenueLines={(next: RevenueLineItem[]) =>
-                    updateActiveBusiness((biz) => ({ ...biz, revenueLines: next }))
-                  }
-                  onChangeDiligence={(patch: Partial<DiligenceAssumptions>) =>
-                    updateActiveBusiness((biz) => ({
-                      ...biz,
-                      diligence: { ...(biz.diligence ?? {}), ...patch },
-                    }))
-                  }
-                  onUpdateFieldValue={handleUpdateFieldValue}
-                  onUpsertField={handleUpsertField}
-                  onDeleteField={handleDeleteField}
-                  onDeleteSection={
-                    section.kind === 'custom' ? handleDeleteSection : undefined
-                  }
-                />
-              ))}
-
-              <ScaleSection
-                evaluation={evaluation}
-                scaleConfig={activeBusiness.scaleConfig}
-                currency={activeBusiness.currency}
-                onUpdateScaleConfig={handleUpdateScaleConfig}
-              />
             </div>
           )}
 
