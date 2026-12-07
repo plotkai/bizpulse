@@ -159,11 +159,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
           <div className="flex items-center gap-2">
             <FileBarChart2 className="h-5 w-5 text-indigo-600" />
             <h2 className="text-lg font-extrabold text-slate-900">
-              Business Financial Prediction Report — {business.name}
+              Business Financial Projection &amp; Scenario Report — {business.name}
             </h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Generated offline from live model inputs · {business.industry} ·{' '}
+            Scenario projection from live model assumptions · {business.industry} ·{' '}
             {business.currency.code} · Model Completeness:{' '}
             <span className="font-bold text-slate-800">
               {report.completenessPct}%
@@ -217,6 +217,12 @@ export const ReportView: React.FC<ReportViewProps> = ({
       </div>
 
       {/* Data Completeness Checklist */}
+      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-[11px] leading-relaxed text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+        <strong className="font-bold">Methodology &amp; Planning Notice:</strong>{' '}
+        These charts show deterministic scenario projections computed from your pricing, cost, ramp-up, and growth inputs (not external demand predictions). GST ({ev.gstEnabled ? `${ev.gstRatePct}% blended, ${ev.gstInputCreditPct}% ITC` : 'Off'}), straight-line D&amp;A, and Income Tax ({ev.incomeTaxEnabled ? `${ev.taxRatePct}% flat on EBT` : 'Off'}) are planning estimates;{' '}
+        <strong>ROAM</strong> divides Annual Net Profit by Managed Assets ({formatCurrency(ev.totalManagedAssets > 0 ? ev.totalManagedAssets : ev.totalFunding, currency)}, distinct from GAAP ROA/ROIC). Confirm final HSN slabs, Income Tax Act WDV depreciation, and bank CMA schedules with your CA.
+      </div>
+
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

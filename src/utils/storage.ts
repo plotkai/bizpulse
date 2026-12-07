@@ -359,3 +359,67 @@ export function parseImportedBusinessesJson(rawText: string): {
     };
   }
 }
+
+/* ---------------- LOCAL VERSION SNAPSHOTS ---------------- */
+
+const SNAPSHOTS_STORAGE_KEY = 'bizpulse_snapshots_v1';
+const MAX_SNAPSHOTS = 30;
+
+export interface BusinessSnapshot {
+  id: string;
+  businessId: string;
+  businessName: string;
+  label: string;
+  savedAt: string;
+  netRevenueMonthly: number;
+  netProfitMonthly: number;
+  model: BusinessModel;
+}
+
+export function loadSnapshots(): BusinessSnapshot[] {
+  try {
+    const raw = localStorage.getItem(SNAPSHOTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as BusinessSnapshot[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveBusinessSnapshot(
+  model: BusinessModel,
+  netRevenueMonthly: number,
+  netProfitMonthly: number,
+  label?: string
+): BusinessSnapshot[] {
+  const existing = loadSnapshots();
+  const clonedModel = JSON.parse(JSON.stringify(model)) as BusinessModel;
+  const snap: BusinessSnapshot = {
+    id: uid('snap'),
+    businessId: model.id,
+    businessName: model.name,
+    label: label?.trim() || 'Checkpoint',
+    savedAt: new Date().toISOString(),
+    netRevenueMonthly: Math.round(netRevenueMonthly),
+    netProfitMonthly: Math.round(netProfitMonthly),
+    model: clonedModel,
+  };
+  const next = [snap, ...existing].slice(0, MAX_SNAPSHOTS);
+  try {
+    localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(next));
+  } catch (err) {
+    console.error('Failed to persist snapshot to localStorage', err);
+  }
+  return next;
+}
+
+export function deleteBusinessSnapshot(snapshotId: string): BusinessSnapshot[] {
+  const next = loadSnapshots().filter((s) => s.id !== snapshotId);
+  try {
+    localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+  return next;
+}

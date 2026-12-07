@@ -1470,7 +1470,7 @@ function evaluateDiligence36m(p: {
       if (assumptions.rampUpMonths === 1) {
         rampPct = start;
       } else {
-        rampPct = start + (1 - start) * ((m - 1) / assumptions.rampUpMonths);
+        rampPct = start + (1 - start) * ((m - 1) / (assumptions.rampUpMonths - 1));
       }
     }
 
@@ -2240,7 +2240,7 @@ function buildSectionCalculations(
     }
     if (ctx.multipleRevenuePriceWarning) {
       warnings.push(
-        'Multiple Ticket Price/Volume fields detected: use the Multi-SKU Offerings table below for exact per-product pricing instead of stacking multiple prices.'
+        'Multiple Ticket Price/Volume fields detected: positional array pairing is only a fallback and can mismatch if reordered. Move extra offers into ID-backed "All Products, Plans & Tiers" instead.'
       );
     }
     if (ctx.capacityUtilizationPct !== null && ctx.capacityUtilizationPct > 100) {

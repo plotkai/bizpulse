@@ -15,6 +15,8 @@ import {
   BriefcaseBusiness,
   Sun,
   Moon,
+  GitCompareArrows,
+  BookmarkPlus,
 } from 'lucide-react';
 import {
   AssetGrowthConfig,
@@ -36,7 +38,11 @@ import {
   createSampleBusiness,
 } from './data/sampleBusinesses';
 import {
+  BusinessSnapshot,
+  deleteBusinessSnapshot,
+  loadSnapshots,
   loadStore,
+  saveBusinessSnapshot,
   saveStore,
 } from './utils/storage';
 import { formatMetric, uid } from './utils/format';
@@ -46,6 +52,7 @@ import { PnlWaterfallView } from './components/PnlWaterfallView';
 import { ScaleSection } from './components/ScaleSection';
 import { GlossaryView } from './components/GlossaryView';
 import { ReportView } from './components/ReportView';
+import { CompareModelsView } from './components/CompareModelsView';
 import { NotebookSummaryPanel } from './components/NotebookSummaryPanel';
 import {
   ManageBusinessesModal,
@@ -53,7 +60,7 @@ import {
   NewSectionModal,
 } from './components/BusinessModals';
 
-type ActiveTab = 'sections' | 'waterfall' | 'scale' | 'report' | 'glossary';
+type ActiveTab = 'sections' | 'waterfall' | 'scale' | 'report' | 'compare' | 'glossary';
 
 export function App() {
   const [store, setStore] = useState(() => loadStore());
@@ -66,6 +73,7 @@ export function App() {
   const [showNewBizModal, setShowNewBizModal] = useState(false);
   const [showManageBizModal, setShowManageBizModal] = useState(false);
   const [showNewSecModal, setShowNewSecModal] = useState(false);
+  const [snapshots, setSnapshots] = useState<BusinessSnapshot[]>(() => loadSnapshots());
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem('bizpulse_theme_v1') === 'dark';
@@ -300,6 +308,77 @@ export function App() {
     notify('Added fresh sample business');
   };
 
+  const handleSaveSnapshot = (label?: string) => {
+    const next = saveBusinessSnapshot(
+      activeBusiness,
+      evaluation.netRevenueMonthly,
+      evaluation.netProfitMonthly,
+      label
+    );
+    setSnapshots(next);
+    notify(`Saved local snapshot${label ? `: ${label}` : ''}`);
+  };
+
+  const handleRestoreSnapshot = (
+    snap: BusinessSnapshot,
+    mode: 'overwrite' | 'clone'
+  ) => {
+    const clonedModel = JSON.parse(JSON.stringify(snap.model)) as BusinessModel;
+    const now = new Date().toISOString();
+    if (mode === 'overwrite') {
+      setStore((prev) => ({
+        ...prev,
+        activeBusinessId: snap.businessId,
+        businesses: prev.businesses.map((b) =>
+          b.id === snap.businessId
+            ? { ...clonedModel, id: snap.businessId, updatedAt: now }
+            : b
+        ),
+      }));
+      setSelectedSectionId('');
+      notify(`Restored "${snap.label}" onto "${snap.businessName}"`);
+    } else {
+      const copy: BusinessModel = {
+        ...clonedModel,
+        id: uid('biz'),
+        name: `${snap.businessName} (${snap.label})`,
+        isSample: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setStore((prev) => ({
+        ...prev,
+        activeBusinessId: copy.id,
+        businesses: [...prev.businesses, copy],
+      }));
+      setSelectedSectionId('');
+      notify(`Opened clone "${copy.name}"`);
+    }
+  };
+
+  const handleDeleteSnapshot = (snapshotId: string) => {
+    setSnapshots(deleteBusinessSnapshot(snapshotId));
+    notify('Deleted local snapshot');
+  };
+
+  const handleCloneModelForCompare = (source: BusinessModel) => {
+    const copy = JSON.parse(JSON.stringify(source)) as BusinessModel;
+    const now = new Date().toISOString();
+    const cloned: BusinessModel = {
+      ...copy,
+      id: uid('biz'),
+      name: `${source.name.replace(/\s*\(Sample\)\s*$/i, '')} — What-If Copy`,
+      isSample: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setStore((prev) => ({
+      ...prev,
+      businesses: [...prev.businesses, cloned],
+    }));
+    notify(`Cloned "${cloned.name}" — pick it in Model B to compare`);
+  };
+
   const selectSection = (id: string) => {
     setSelectedSectionId(id);
     setActiveTab('sections');
@@ -333,7 +412,8 @@ export function App() {
     { id: 'sections', label: 'Model Sections', icon: Calculator },
     { id: 'waterfall', label: 'P&L Waterfall & ROAM', icon: Layers },
     { id: 'scale', label: 'Scale & Reinvestment', icon: Rocket },
-    { id: 'report', label: 'Prediction Report', icon: FileBarChart2 },
+    { id: 'report', label: 'Projection Report', icon: FileBarChart2 },
+    { id: 'compare', label: 'Compare Models', icon: GitCompareArrows },
     { id: 'glossary', label: 'Keywords & Formulas', icon: BookOpen },
   ];
 
@@ -442,16 +522,31 @@ export function App() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setShowNewSecModal(true);
-            setMobileNavOpen(false);
-          }}
-          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100/70 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300 dark:hover:bg-indigo-950/60 cursor-pointer"
-        >
-          <FolderPlus className="h-3.5 w-3.5" /> Add Custom Section
-        </button>
+        <div className="mt-3 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              setShowNewSecModal(true);
+              setMobileNavOpen(false);
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100/70 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300 dark:hover:bg-indigo-950/60 cursor-pointer"
+          >
+            <FolderPlus className="h-3.5 w-3.5" /> Add Custom Section
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              handleSaveSnapshot();
+              setMobileNavOpen(false);
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            title="Save an instant offline version checkpoint before making edits"
+          >
+            <BookmarkPlus className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            Save Snapshot ({snapshots.length})
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -786,7 +881,7 @@ export function App() {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
                   >
-                    <FileBarChart2 className="h-4 w-4" /> Generate Prediction Report →
+                    <FileBarChart2 className="h-4 w-4" /> Generate Projection Report →
                   </button>
                 )}
               </div>
@@ -823,6 +918,19 @@ export function App() {
             />
           )}
 
+          {activeTab === 'compare' && (
+            <CompareModelsView
+              businesses={store.businesses}
+              activeBusinessId={activeBusiness.id}
+              onCloneModel={handleCloneModelForCompare}
+              onSelectActive={(id) => {
+                setStore((prev) => ({ ...prev, activeBusinessId: id }));
+                setSelectedSectionId('');
+                setActiveTab('sections');
+              }}
+            />
+          )}
+
           {activeTab === 'glossary' && (
             <GlossaryView
               evaluation={evaluation}
@@ -851,6 +959,10 @@ export function App() {
         <ManageBusinessesModal
           businesses={store.businesses}
           activeBusinessId={activeBusiness.id}
+          snapshots={snapshots}
+          onSaveSnapshot={handleSaveSnapshot}
+          onRestoreSnapshot={handleRestoreSnapshot}
+          onDeleteSnapshot={handleDeleteSnapshot}
           onSelect={(bizId) => {
             setStore((prev) => ({
               ...prev,

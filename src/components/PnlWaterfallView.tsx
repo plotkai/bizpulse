@@ -24,7 +24,7 @@ export const PnlWaterfallView: React.FC<PnlWaterfallViewProps> = ({
             <Gauge className="h-4 w-4" /> ROAM & Capital Efficiency
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Return on Assets Managed = Net Profit Margin × Asset Turnover
+            ROAM = Annual Net Profit ÷ Managed Assets (Setup CapEx + Working Capital/Land base — distinct from GAAP ROA or ROIC)
           </p>
 
           <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">

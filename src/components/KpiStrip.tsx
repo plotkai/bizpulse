@@ -132,7 +132,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           : undefined,
     },
     {
-      label: 'ROAM (Asset Return)',
+      label: 'ROAM (Managed Assets)',
       value: `${e.roamPct.toFixed(1)}%`,
       sub:
         e.diligence.irrAnnualPct !== null
@@ -140,9 +140,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           : `Turn ${e.assetTurnoverAnnual.toFixed(2)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
       tone: e.roamPct >= 15 ? 'positive' : e.roamPct > 0 ? 'warn' : 'negative',
       icon: Activity,
-      helpTitle: 'ROAM (Return on Assets Managed)',
-      helpBody: 'Measures how efficiently your setup costs, machines, and working capital generate annual net profit.',
-      helpTip: 'Aim for > 15%–25% (higher than safe bank FD returns).',
+      helpTitle: 'ROAM = Annual Net Profit ÷ Managed Assets',
+      helpBody:
+        'Measures annual net profit divided by your Managed Assets (One-Time Setup CapEx + Working Capital / Land Reserve, falling back to Total Funding). Because Managed Assets uses gross setup capital rather than depreciated GAAP Total Assets, ROAM differs from accounting ROA and ROIC.',
+      helpTip: 'Aim for > 15%–25% (or compare against ROI on Equity & ROIC in P&L Waterfall).',
     },
     {
       label: 'Unit Econ (LTV:CAC)',

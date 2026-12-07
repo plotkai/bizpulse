@@ -208,7 +208,7 @@ export const DiligenceAssumptionsPanel: React.FC<DiligenceAssumptionsPanelProps>
                 <span>Ramp-Up (Mo)</span>
                 <HelpTooltip
                   title="Startup Ramp-Up Time"
-                  body="Months after opening to reach 100% of steady-state demand. 0 means full sales from Month 1."
+                  body="Month in which sales reach 100% of steady-state demand (e.g. 3 months starting at 50% = 50% M1 → 75% M2 → 100% M3; 0 means 100% in M1)."
                   align="left"
                 />
               </label>

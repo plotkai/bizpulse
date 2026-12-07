@@ -17,6 +17,11 @@ import {
 import { evaluateBusinessModel } from '../src/engine/evaluator';
 import { generatePredictionReport } from '../src/engine/predictor';
 import { buildCmaExcelWorkbookXml } from '../src/utils/excelExport';
+import {
+  deleteBusinessSnapshot,
+  loadSnapshots,
+  saveBusinessSnapshot,
+} from '../src/utils/storage';
 
 test('Multi-SKU revenue adds P_i * Q_i independently without cross-multiplying', () => {
   const biz = { ...createAirbnbHostBusiness(), revenueLines: [] };
@@ -215,4 +220,123 @@ test('Housing Rental and AI SaaS new presets exercise multi-tranche debt, GST ex
   const m6 = aiEv.diligence.diligenceSchedule36m[5];
   const m16 = aiEv.diligence.diligenceSchedule36m[15];
   assert.ok(m16.netRevenue > m6.netRevenue);
+});
+
+test('Startup ramp reaches 100% by configured rampUpMonths endpoint (50% -> 75% -> 100%)', () => {
+  const biz = createBusinessFromTemplate({
+    name: 'Ramp Check Co',
+    industry: 'SaaS',
+    description: '',
+    preset: 'ai_saas',
+  });
+  biz.diligence = {
+    ...(biz.diligence ?? {}),
+    seasonalityProfile: 'flat',
+    rampUpMonths: 3,
+    startingVolumePct: 50,
+  };
+  const ev = evaluateBusinessModel(biz);
+  const s = ev.diligence.diligenceSchedule36m;
+  assert.equal(Math.round(s[0].rampPct), 50);
+  assert.equal(Math.round(s[1].rampPct), 75);
+  assert.equal(Math.round(s[2].rampPct), 100);
+  assert.equal(Math.round(s[3].rampPct), 100);
+});
+
+test('Steady-state P&L and 36-month cash/debt ledger reconcile cleanly across all 36 months', () => {
+  const models = [
+    createResidentialHousingRentalBusiness(),
+    createAiSaasBusiness(),
+    createCloudKitchenIndiaBusiness(),
+  ];
+
+  for (const biz of models) {
+    const ev = evaluateBusinessModel(biz);
+
+    // P&L waterfall identities
+    assert.ok(
+      Math.abs(ev.grossProfitMonthly - (ev.netRevenueMonthly - ev.totalCogsMonthly)) < 0.01,
+      `${biz.id} Gross Profit identity`
+    );
+    assert.ok(
+      Math.abs(
+        ev.ebitdaMonthly -
+          (ev.grossProfitMonthly - ev.totalMarketingMonthly - ev.totalOpexMonthly)
+      ) < 0.01,
+      `${biz.id} EBITDA identity`
+    );
+    assert.ok(
+      Math.abs(ev.ebitMonthly - (ev.ebitdaMonthly - ev.depreciationMonthly)) < 0.01,
+      `${biz.id} EBIT identity`
+    );
+    assert.ok(
+      Math.abs(
+        ev.netProfitMonthly -
+          (ev.ebitMonthly - ev.monthlyLoanInterestAvg - ev.taxMonthly)
+      ) < 0.01,
+      `${biz.id} Net Profit identity`
+    );
+
+    // 36-month rolling cash & debt reconciliation
+    let prevCash = ev.day1CashAfterCapexGst;
+    let prevDebt = ev.loanPrincipal;
+    for (const row of ev.diligence.diligenceSchedule36m) {
+      assert.ok(
+        Math.abs(
+          row.ebitda - (row.netRevenue - row.cogs - row.marketing - row.opex)
+        ) < 0.01,
+        `${biz.id} M${row.month} EBITDA mismatch`
+      );
+      assert.ok(
+        Math.abs(row.ebit - (row.ebitda - row.depreciation)) < 0.01,
+        `${biz.id} M${row.month} EBIT mismatch`
+      );
+      assert.ok(
+        Math.abs(
+          row.netProfit - (row.ebit - row.loanInterest - row.taxPaid)
+        ) < 0.01,
+        `${biz.id} M${row.month} Net Profit mismatch`
+      );
+      assert.ok(
+        Math.abs(
+          row.endingCashBalance - (prevCash + row.freeCashFlowAfterDebt)
+        ) < 0.01,
+        `${biz.id} M${row.month} cash roll-forward mismatch`
+      );
+      assert.ok(
+        Math.abs(row.endingLoanBalance - (prevDebt - row.loanPrincipal)) < 0.01,
+        `${biz.id} M${row.month} debt balance mismatch`
+      );
+      prevCash = row.endingCashBalance;
+      prevDebt = row.endingLoanBalance;
+    }
+  }
+});
+
+test('Local version snapshots persist deep clones and delete cleanly', () => {
+  const mem = new Map<string, string>();
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+    clear: () => mem.clear(),
+    key: (i: number) => Array.from(mem.keys())[i] ?? null,
+    get length() {
+      return mem.size;
+    },
+  };
+
+  const biz = createAiSaasBusiness();
+  const ev = evaluateBusinessModel(biz);
+  const saved = saveBusinessSnapshot(biz, ev.netRevenueMonthly, ev.netProfitMonthly, 'Before price change');
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].label, 'Before price change');
+
+  // Mutating original model must not mutate saved snapshot clone
+  biz.name = 'Mutated';
+  const loaded = loadSnapshots();
+  assert.equal(loaded[0].model.name, 'CopilotDesk AI — Vertical B2B AI SaaS (Sample)');
+
+  const remaining = deleteBusinessSnapshot(saved[0].id);
+  assert.equal(remaining.length, 0);
 });

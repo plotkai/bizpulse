@@ -67,8 +67,9 @@ export function buildCmaExcelWorkbookXml(
     ['Peak Total Capital Required (Valley of Death)', { v: Math.round(dil.peakTotalCapitalRequired), style: 'Currency' }, dil.fundingGap > 0 ? `Shortfall Rs ${Math.round(dil.fundingGap).toLocaleString('en-IN')}` : 'Fully Funded'],
     ['36-Month Equity Payback Month', dil.equityPaybackMonth36 ?? '> 36 mo', `36M NPV: Rs ${Math.round(dil.npv36m).toLocaleString('en-IN')}`],
     ['36-Month Annualized IRR (%)', dil.irrAnnualPct !== null ? `${dil.irrAnnualPct.toFixed(1)}%` : 'N/A', `Hurdle Rate: ${dil.assumptions.discountRateAnnualPct}%`],
-    ['ROAM (Return on Assets Managed %)', `${ev.roamPct.toFixed(1)}%`, `Asset Turnover: ${ev.assetTurnoverAnnual.toFixed(2)}x`],
+    ['ROAM (Return on Managed Assets %)', `${ev.roamPct.toFixed(1)}%`, `Denominator: Setup CapEx + Working/Land Reserve (Asset Turn ${ev.assetTurnoverAnnual.toFixed(2)}x; distinct from GAAP ROA)`],
     ['Gross / Net Rental Yield (%)', `${ag.grossRentalYieldPct.toFixed(1)}% / ${ag.netRentalYieldPct.toFixed(1)}%`, `${ag.config.horizonYears}Y CAGR: ${ag.totalReturnCagrPct.toFixed(1)}%`],
+    ['Planning Methodology Note', 'Scenario Projection', 'Assumes user inputs; GST & tax use blended estimates & straight-line D&A (verify statutory filings with CA)'],
   ];
 
   // SHEET 2: P&L Waterfall & Line Items
