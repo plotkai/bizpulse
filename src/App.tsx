@@ -54,6 +54,7 @@ import { GlossaryView } from './components/GlossaryView';
 import { ReportView } from './components/ReportView';
 import { CompareModelsView } from './components/CompareModelsView';
 import { NotebookSummaryPanel } from './components/NotebookSummaryPanel';
+import { BizPulseLogo } from './components/BrandLogo';
 import {
   ManageBusinessesModal,
   NewBusinessModal,
@@ -567,16 +568,19 @@ export function App() {
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
 
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">
-              BP
-            </div>
+            <BizPulseLogo className="h-9 w-9 shrink-0 shadow-sm" />
 
             <div className="hidden leading-tight md:block">
-              <div className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                BizPulse
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  BizPulse
+                </span>
+                <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                  by Plotkai Interactive
+                </span>
               </div>
               <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                By Plotkai Interactive
+                Offline financial business model evaluator
               </div>
             </div>
 
@@ -667,6 +671,30 @@ export function App() {
             onClick={() => setMobileNavOpen(false)}
           />
           <aside className="relative z-50 h-dvh w-76 max-w-[85vw] overflow-y-auto overscroll-contain bg-white p-4 pb-8 shadow-xl dark:bg-slate-900">
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <BizPulseLogo className="h-8 w-8 shrink-0" />
+                <div className="min-w-0 leading-tight">
+                  <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                    BizPulse
+                  </div>
+                  <div className="truncate text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                    by Plotkai Interactive
+                  </div>
+                  <div className="truncate text-[9px] font-medium text-slate-500 dark:text-slate-400">
+                    Offline financial business model evaluator
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close navigation"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             {sidebarContent}
           </aside>
         </div>
