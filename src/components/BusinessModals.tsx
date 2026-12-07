@@ -13,13 +13,15 @@ import {
   Trash2,
   Code2,
 } from 'lucide-react';
-import { BusinessModel, CurrencyConfig } from '../types/model';
-import { BusinessPreset } from '../data/sampleBusinesses';
-import { CURRENCY_OPTIONS } from '../utils/format';
+import { BusinessModel, BusinessTaxConfig, CurrencyConfig } from '../types/model';
+import { BusinessPreset, defaultTaxConfigForPreset } from '../data/sampleBusinesses';
 import {
   downloadJsonFile,
   parseImportedBusinessesJson,
 } from '../utils/storage';
+import { resolveTaxConfig } from '../engine/evaluator';
+
+const FIXED_INR: CurrencyConfig = { code: 'INR', symbol: '₹' };
 
 /* ---------------- NEW BUSINESS MODAL ---------------- */
 
@@ -29,6 +31,7 @@ interface NewBusinessModalProps {
     industry: string;
     description: string;
     currency: CurrencyConfig;
+    taxConfig: BusinessTaxConfig;
     preset: BusinessPreset;
   }) => void;
   onClose: () => void;
@@ -41,18 +44,25 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
   const [name, setName] = useState('');
   const [industry, setIndustry] = useState('');
   const [description, setDescription] = useState('');
-  const [currencyCode, setCurrencyCode] = useState('INR');
   const [preset, setPreset] = useState<BusinessPreset>('blank');
+  const [gstEnabled, setGstEnabled] = useState(true);
+  const [gstRatePct, setGstRatePct] = useState(18);
+  const [gstInputCreditPct, setGstInputCreditPct] = useState(75);
+  const [incomeTaxEnabled, setIncomeTaxEnabled] = useState(true);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const currency =
-      CURRENCY_OPTIONS.find((c) => c.code === currencyCode) ?? CURRENCY_OPTIONS[0];
     onCreate({
       name: name.trim() || 'My Business Model',
       industry: industry.trim() || 'General',
       description,
-      currency,
+      currency: FIXED_INR,
+      taxConfig: {
+        gstEnabled,
+        gstRatePct,
+        gstInputCreditPct,
+        incomeTaxEnabled,
+      },
       preset,
     });
   };
@@ -91,7 +101,7 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-slate-700">
                 Industry / Model
@@ -107,19 +117,32 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700">
-                Currency
+                Taxes (INR ₹)
               </label>
-              <select
-                value={currencyCode}
-                onChange={(e) => setCurrencyCode(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              >
-                {CURRENCY_OPTIONS.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} ({c.symbol.trim()})
-                  </option>
-                ))}
-              </select>
+              <div className="mt-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGstEnabled((v) => !v)}
+                  className={`flex-1 rounded-lg border px-2.5 py-2 text-xs font-bold cursor-pointer ${
+                    gstEnabled
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                      : 'border-slate-200 bg-slate-50 text-slate-500'
+                  }`}
+                >
+                  GST: {gstEnabled ? `ON (${gstRatePct}%)` : 'OFF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIncomeTaxEnabled((v) => !v)}
+                  className={`flex-1 rounded-lg border px-2.5 py-2 text-xs font-bold cursor-pointer ${
+                    incomeTaxEnabled
+                      ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                      : 'border-slate-200 bg-slate-50 text-slate-500'
+                  }`}
+                >
+                  Income Tax: {incomeTaxEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -143,8 +166,12 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
                   type="button"
                   onClick={() => {
                     const nextPreset = opt.id as BusinessPreset;
+                    const t = defaultTaxConfigForPreset(nextPreset);
                     setPreset(nextPreset);
-                    setCurrencyCode('INR');
+                    setGstEnabled(t.gstEnabled);
+                    setGstRatePct(t.gstRatePct);
+                    setGstInputCreditPct(t.gstInputCreditPct);
+                    setIncomeTaxEnabled(t.incomeTaxEnabled);
                   }}
                   className={`rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                     preset === opt.id
@@ -528,6 +555,7 @@ interface ManageBusinessesModalProps {
       industry?: string;
       description?: string;
       currency?: CurrencyConfig;
+      taxConfig?: Partial<BusinessTaxConfig>;
     }
   ) => void;
   onDeleteBusiness: (businessId: string) => void;
@@ -553,7 +581,10 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
   const [editName, setEditName] = useState('');
   const [editIndustry, setEditIndustry] = useState('');
   const [editDescription, setEditDescription] = useState('');
-  const [editCurrencyCode, setEditCurrencyCode] = useState('INR');
+  const [editGstEnabled, setEditGstEnabled] = useState(false);
+  const [editGstRatePct, setEditGstRatePct] = useState(18);
+  const [editGstItcPct, setEditGstItcPct] = useState(75);
+  const [editIncomeTaxEnabled, setEditIncomeTaxEnabled] = useState(true);
 
   const [showJsonTools, setShowJsonTools] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -564,22 +595,29 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
     businesses.find((b) => b.id === activeBusinessId) ?? businesses[0];
 
   const startEdit = (biz: BusinessModel) => {
+    const t = resolveTaxConfig(biz);
     setEditingId(biz.id);
     setEditName(biz.name);
     setEditIndustry(biz.industry);
     setEditDescription(biz.description);
-    setEditCurrencyCode(biz.currency.code);
+    setEditGstEnabled(t.gstEnabled);
+    setEditGstRatePct(t.gstRatePct);
+    setEditGstItcPct(t.gstInputCreditPct);
+    setEditIncomeTaxEnabled(t.incomeTaxEnabled);
   };
 
   const saveEdit = (bizId: string) => {
-    const currency =
-      CURRENCY_OPTIONS.find((c) => c.code === editCurrencyCode) ??
-      CURRENCY_OPTIONS[0];
     onUpdateBusiness(bizId, {
       name: editName.trim() || 'Untitled Business',
       industry: editIndustry.trim() || 'General',
       description: editDescription.trim(),
-      currency,
+      currency: FIXED_INR,
+      taxConfig: {
+        gstEnabled: editGstEnabled,
+        gstRatePct: Math.max(0, Math.min(28, Number(editGstRatePct) || 0)),
+        gstInputCreditPct: Math.max(0, Math.min(100, Number(editGstItcPct) || 0)),
+        incomeTaxEnabled: editIncomeTaxEnabled,
+      },
     });
     setEditingId(null);
   };
@@ -634,7 +672,7 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
                 Manage & Switch Businesses
               </h3>
               <p className="text-xs text-slate-500">
-                Switch active model, edit details & currency, import, export, or delete ({businesses.length} saved)
+                Switch active model, toggle GST & Income Tax, edit details, import, export, or delete ({businesses.length} saved · INR ₹)
               </p>
             </div>
           </div>
@@ -772,6 +810,7 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
           {businesses.map((biz) => {
             const isActive = biz.id === activeBusinessId;
             const isEditing = editingId === biz.id;
+            const tCfg = resolveTaxConfig(biz);
 
             if (isEditing) {
               return (
@@ -781,12 +820,12 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                      Edit Business Details
+                      Edit Business Details (INR ₹)
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="sm:col-span-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
                       <label className="block text-[11px] font-semibold text-slate-600">
                         Business Name
                       </label>
@@ -799,32 +838,86 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
                     </div>
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600">
-                        Currency
+                        Industry / Type Subtext
                       </label>
-                      <select
-                        value={editCurrencyCode}
-                        onChange={(e) => setEditCurrencyCode(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none"
-                      >
-                        {CURRENCY_OPTIONS.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.symbol.trim()} {c.code}
-                          </option>
-                        ))}
-                      </select>
+                      <input
+                        type="text"
+                        value={editIndustry}
+                        onChange={(e) => setEditIndustry(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                      />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600">
-                      Industry / Type Subtext
-                    </label>
-                    <input
-                      type="text"
-                      value={editIndustry}
-                      onChange={(e) => setEditIndustry(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                    />
+                  {/* GST & Income Tax Controls */}
+                  <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-indigo-200 bg-white p-3 sm:grid-cols-4">
+                    <div className="flex items-center justify-between sm:block">
+                      <span className="block text-[10px] font-bold uppercase text-slate-500">
+                        GST Applied
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditGstEnabled((v) => !v)}
+                        className={`mt-1 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                          editGstEnabled
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                            : 'border-slate-200 bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {editGstEnabled ? 'GST: ON' : 'GST: OFF'}
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500">
+                        GST Slab %
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="28"
+                        disabled={!editGstEnabled}
+                        value={editGstRatePct}
+                        onChange={(e) =>
+                          setEditGstRatePct(Math.max(0, Math.min(28, Number(e.target.value) || 0)))
+                        }
+                        className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500">
+                        Input Credit (ITC %)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        disabled={!editGstEnabled}
+                        value={editGstItcPct}
+                        onChange={(e) =>
+                          setEditGstItcPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
+                        }
+                        className="mono-num mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between sm:block">
+                      <span className="block text-[10px] font-bold uppercase text-slate-500">
+                        Income Tax
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditIncomeTaxEnabled((v) => !v)}
+                        className={`mt-1 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                          editIncomeTaxEnabled
+                            ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                            : 'border-slate-200 bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {editIncomeTaxEnabled ? 'Tax: ON' : 'Tax: OFF'}
+                      </button>
+                    </div>
                   </div>
 
                   <div>
@@ -904,33 +997,77 @@ export const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
                     )}
                   </button>
 
-                  {/* Per-Business Management Actions: Currency, Edit, Export, Delete */}
+                  {/* Per-Business Management Actions: GST & Tax Toggles, Edit, Export, Delete */}
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <select
-                      value={biz.currency.code}
-                      onChange={(e) => {
-                        const found = CURRENCY_OPTIONS.find(
-                          (c) => c.code === e.target.value
-                        );
-                        if (found) {
-                          onUpdateBusiness(biz.id, { currency: found });
-                        }
-                      }}
-                      aria-label={`Currency for ${biz.name}`}
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:border-indigo-500 focus:outline-none cursor-pointer"
+                    {/* Quick GST Toggle */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateBusiness(biz.id, {
+                          taxConfig: { ...tCfg, gstEnabled: !tCfg.gstEnabled },
+                        })
+                      }
+                      title="Toggle GST on/off across all revenue, CapEx ITC, COGS, OpEx & 36M cash calculations"
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                        tCfg.gstEnabled
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                          : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                      }`}
                     >
-                      {CURRENCY_OPTIONS.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.symbol.trim()} {c.code}
-                        </option>
-                      ))}
-                    </select>
+                      {tCfg.gstEnabled ? `GST ${tCfg.gstRatePct}%` : 'GST Off'}
+                    </button>
+
+                    {/* Quick GST Slab Selector when GST is ON */}
+                    {tCfg.gstEnabled && (
+                      <select
+                        value={`${tCfg.gstRatePct}:${tCfg.gstInputCreditPct}`}
+                        onChange={(e) => {
+                          const [r, itc] = e.target.value.split(':').map(Number);
+                          onUpdateBusiness(biz.id, {
+                            taxConfig: {
+                              ...tCfg,
+                              gstEnabled: true,
+                              gstRatePct: r,
+                              gstInputCreditPct: itc,
+                            },
+                          });
+                        }}
+                        aria-label={`GST slab for ${biz.name}`}
+                        className="rounded-lg border border-emerald-200 bg-white px-1.5 py-1 text-[11px] font-semibold text-emerald-800 focus:border-indigo-500 focus:outline-none cursor-pointer"
+                      >
+                        <option value="5:0">5% (No ITC)</option>
+                        <option value="12:70">12% + ITC</option>
+                        <option value="18:75">18% + ITC</option>
+                        <option value="28:80">28% + ITC</option>
+                      </select>
+                    )}
+
+                    {/* Quick Income Tax Toggle */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateBusiness(biz.id, {
+                          taxConfig: {
+                            ...tCfg,
+                            incomeTaxEnabled: !tCfg.incomeTaxEnabled,
+                          },
+                        })
+                      }
+                      title="Toggle Corporate/Business Income Tax on/off across Section 6, P&L Waterfall, Scale & 36M Report"
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                        tCfg.incomeTaxEnabled
+                          ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                          : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                      }`}
+                    >
+                      {tCfg.incomeTaxEnabled ? 'Tax ON' : 'Tax Off'}
+                    </button>
 
                     <button
                       type="button"
                       onClick={() => startEdit(biz)}
                       className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 cursor-pointer"
-                      title="Edit business name, type & currency"
+                      title="Edit business name, type & tax rules"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>

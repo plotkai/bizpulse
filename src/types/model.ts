@@ -171,6 +171,13 @@ export interface DiligenceSummary {
   diligenceSchedule36m: DiligenceMonthRow[];
 }
 
+export interface BusinessTaxConfig {
+  gstEnabled: boolean;
+  gstRatePct: number;
+  gstInputCreditPct: number;
+  incomeTaxEnabled: boolean;
+}
+
 export interface BusinessModel {
   schemaVersion: string;
   id: string;
@@ -178,6 +185,7 @@ export interface BusinessModel {
   industry: string;
   description: string;
   currency: CurrencyConfig;
+  taxConfig?: Partial<BusinessTaxConfig>;
   createdAt: string;
   updatedAt: string;
   isSample?: boolean;
@@ -334,6 +342,17 @@ export interface FinancialEvaluation {
   ebitMarginPct: number;
   ebtMonthly: number;
   taxRatePct: number;
+  configuredTaxRatePct: number;
+  incomeTaxEnabled: boolean;
+  gstEnabled: boolean;
+  gstRatePct: number;
+  gstInputCreditPct: number;
+  capexGstPaidDay0: number;
+  outputGstMonthly: number;
+  inputGstCreditMonthly: number;
+  netGstPayableMonthly: number;
+  grossCustomerBilledInclGstMonthly: number;
+  day1CashAfterCapexGst: number;
   taxMonthly: number;
   taxAnnual: number;
   netProfitMonthly: number;

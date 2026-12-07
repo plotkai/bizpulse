@@ -255,11 +255,24 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
           <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div className="flex justify-between">
-              <span>Wear & Tear + Interest + Tax</span>
+              <span>
+                Wear & Tear + Interest +{' '}
+                {e.incomeTaxEnabled ? `Tax (${e.taxRatePct}%)` : 'Tax (Off)'}
+              </span>
               <span className="mono-num text-rose-600 dark:text-rose-400">
                 −{formatCurrency(e.depreciationMonthly + e.monthlyLoanInterestAvg + e.taxMonthly, c)}
               </span>
             </div>
+            {e.gstEnabled && (
+              <div className="flex justify-between text-[10px] text-indigo-700 dark:text-indigo-300">
+                <span>
+                  GST Remittance ({e.gstRatePct}% · {e.gstInputCreditPct}% ITC)
+                </span>
+                <span className="mono-num font-semibold">
+                  {formatCurrency(e.netGstPayableMonthly, c)}/mo
+                </span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-indigo-200/70 pt-1 text-xs font-extrabold text-slate-900 dark:border-slate-700 dark:text-white">
               <span>= Final Net Profit / Mo</span>
               <span

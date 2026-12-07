@@ -1,6 +1,7 @@
 import {
   BusinessArchetype,
   BusinessModel,
+  BusinessTaxConfig,
   CalculationStep,
   DiligenceAssumptions,
   DiligenceMonthRow,
@@ -78,6 +79,16 @@ function inferArchetype(industry: string): BusinessArchetype {
   return 'general';
 }
 
+export function resolveTaxConfig(model: BusinessModel): BusinessTaxConfig {
+  const t = model.taxConfig ?? {};
+  return {
+    gstEnabled: Boolean(t.gstEnabled ?? false),
+    gstRatePct: Math.max(0, Math.min(28, t.gstRatePct ?? 18)),
+    gstInputCreditPct: Math.max(0, Math.min(100, t.gstInputCreditPct ?? 75)),
+    incomeTaxEnabled: t.incomeTaxEnabled !== undefined ? Boolean(t.incomeTaxEnabled) : true,
+  };
+}
+
 export function resolveDiligenceAssumptions(model: BusinessModel): DiligenceAssumptions {
   const archetype = model.diligence?.archetype ?? inferArchetype(model.industry);
   const d = model.diligence ?? {};
@@ -138,6 +149,7 @@ function solveMonthlyIrrPctAnnualized(cashFlows: number[]): number | null {
 export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation {
   const allFields = collectFields(model.sections);
   const assumptions = resolveDiligenceAssumptions(model);
+  const taxCfg = resolveTaxConfig(model);
 
   // 1. CAPITAL, SETUP & DEBT (Zero double-counting of Working Capital Reserve)
   const equityCapital = allFields
@@ -479,9 +491,35 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const ebitMarginPct = safeDiv(ebitMonthly, netRevenueMonthly, 0) * 100;
 
   const ebtMonthly = ebitMonthly - monthlyLoanInterestAvg;
-  const taxRatePct = Math.min(100, Math.max(0, sumRawBucket(allFields, 'tax_rate')));
+  const configuredTaxRatePct = Math.min(100, Math.max(0, sumRawBucket(allFields, 'tax_rate')));
+  const taxRatePct = taxCfg.incomeTaxEnabled ? configuredTaxRatePct : 0;
   const taxMonthly = ebtMonthly > 0 ? ebtMonthly * (taxRatePct / 100) : 0;
   const taxAnnual = taxMonthly * 12;
+
+  // GST compliance & Input Tax Credit (ITC) pass-through cash flows
+  const gstEnabled = taxCfg.gstEnabled;
+  const gstRatePct = gstEnabled ? taxCfg.gstRatePct : 0;
+  const gstInputCreditPct = gstEnabled ? taxCfg.gstInputCreditPct : 0;
+
+  const capexGstPaidDay0 = gstEnabled
+    ? oneTimeSetupCost * (gstRatePct / 100) * (gstInputCreditPct / 100)
+    : 0;
+  const day1CashAfterCapexGst = initialCashSurplus - capexGstPaidDay0;
+
+  const outputGstMonthly = gstEnabled ? netRevenueMonthly * (gstRatePct / 100) : 0;
+  const grossCustomerBilledInclGstMonthly = netRevenueMonthly + outputGstMonthly;
+
+  const gstEligibleExpensesMonthly =
+    directCogsMonthly +
+    variableFeeCogsMonthly +
+    adSpendMonthly +
+    Math.max(0, totalOpexMonthly - payrollOpexMonthly);
+  const inputGstCreditMonthly = gstEnabled
+    ? gstEligibleExpensesMonthly * (gstRatePct / 100) * (gstInputCreditPct / 100)
+    : 0;
+  const netGstPayableMonthly = gstEnabled
+    ? Math.max(0, outputGstMonthly - inputGstCreditMonthly)
+    : 0;
 
   const netProfitMonthly = ebtMonthly - taxMonthly;
   const netProfitAnnual = netProfitMonthly * 12;
@@ -494,10 +532,10 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
 
   const burnRateMonthly =
     freeCashFlowAfterDebtMonthly < 0 ? Math.abs(freeCashFlowAfterDebtMonthly) : 0;
-  // Use initialCashSurplus without adding workingCapitalReserve on top
+  // Use day1CashAfterCapexGst (net of Day-0 CapEx GST outflow if GST+ITC applies)
   const runwayMonths =
     burnRateMonthly > 0
-      ? Math.max(0, initialCashSurplus / burnRateMonthly)
+      ? Math.max(0, day1CashAfterCapexGst / burnRateMonthly)
       : null;
 
   // Recurring net contribution reduces fixed overhead before counting unit sales needed
@@ -572,7 +610,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       ? ((ebitAnnual * (1 - taxRatePct / 100)) / totalFunding) * 100
       : 0;
 
-  // 9. BANK-LOAN & INVESTOR DILIGENCE (36M Ramp + Working Capital CCC + Loss Carry-Forward + Reducing-Balance EMI)
+  // 9. BANK-LOAN & INVESTOR DILIGENCE (36M Ramp + Working Capital CCC + Loss Carry-Forward + Reducing-Balance EMI + GST ITC)
   const diligence = evaluateDiligence36m({
     assumptions,
     equityCapital,
@@ -580,6 +618,11 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     totalFunding,
     oneTimeSetupCost,
     initialCashSurplus,
+    day1CashAfterCapexGst,
+    capexGstPaidDay0,
+    gstEnabled,
+    gstRatePct,
+    gstInputCreditPct,
     annualInterestRatePct,
     loanTenureMonths,
     monthlyLoanEmi,
@@ -617,6 +660,17 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
       workingCapitalShortfall,
       totalManagedAssets: effectiveManagedAssets,
       initialCashSurplus,
+      day1CashAfterCapexGst,
+      capexGstPaidDay0,
+      gstEnabled,
+      gstRatePct,
+      gstInputCreditPct,
+      outputGstMonthly,
+      inputGstCreditMonthly,
+      netGstPayableMonthly,
+      grossCustomerBilledInclGstMonthly,
+      incomeTaxEnabled: taxCfg.incomeTaxEnabled,
+      configuredTaxRatePct,
       annualInterestRatePct,
       loanTenureMonths,
       monthlyLoanEmi,
@@ -842,15 +896,35 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     },
     {
       id: 'wf_tax',
-      label: 'Less: Corporate Income Tax',
+      label: taxCfg.incomeTaxEnabled
+        ? 'Less: Corporate Income Tax'
+        : 'Income Tax (Disabled in Manage Business)',
       keyword: 'Net Profit',
-      formula: 'Max(0, EBT) × Tax Rate %',
-      expression: `${sym}${Math.max(0, ebtMonthly).toFixed(0)} × ${taxRatePct.toFixed(1)}%`,
+      formula: 'Max(0, EBT) × Effective Tax Rate %',
+      expression: taxCfg.incomeTaxEnabled
+        ? `${sym}${Math.max(0, ebtMonthly).toFixed(0)} × ${taxRatePct.toFixed(1)}%`
+        : 'Income Tax toggle is OFF (0% applied)',
       result: -taxMonthly,
       unit: 'currency',
       highlight: taxMonthly > 0 ? 'negative' : 'neutral',
-      explanation: 'Estimated monthly income tax provision on positive pre-tax profit.',
+      explanation: taxCfg.incomeTaxEnabled
+        ? 'Estimated monthly income tax provision on positive pre-tax profit.'
+        : 'Enable Income Tax in Manage Businesses to apply Section 6 tax rate.',
     },
+    ...(gstEnabled
+      ? [
+          {
+            id: 'wf_gst_info',
+            label: `GST Pass-Through (${gstRatePct}% · ${gstInputCreditPct}% ITC)`,
+            formula: 'Output GST Collected − Input Tax Credit (Non-P&L Remittance)',
+            expression: `${sym}${outputGstMonthly.toFixed(0)} collected − ${sym}${inputGstCreditMonthly.toFixed(0)} ITC`,
+            result: netGstPayableMonthly,
+            unit: 'currency' as const,
+            highlight: 'neutral' as const,
+            explanation: `Customer invoice total incl. GST: ${sym}${grossCustomerBilledInclGstMonthly.toFixed(0)}/mo. Net GST remitted monthly after ITC (CapEx ITC ${sym}${capexGstPaidDay0.toFixed(0)} recovered in early months).`,
+          },
+        ]
+      : []),
     {
       id: 'wf_net_profit',
       label: 'Net Profit (Bottom Line)',
@@ -996,6 +1070,17 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     ebitMarginPct,
     ebtMonthly,
     taxRatePct,
+    configuredTaxRatePct,
+    incomeTaxEnabled: taxCfg.incomeTaxEnabled,
+    gstEnabled,
+    gstRatePct,
+    gstInputCreditPct,
+    capexGstPaidDay0,
+    outputGstMonthly,
+    inputGstCreditMonthly,
+    netGstPayableMonthly,
+    grossCustomerBilledInclGstMonthly,
+    day1CashAfterCapexGst,
     taxMonthly,
     taxAnnual,
     netProfitMonthly,
@@ -1030,6 +1115,11 @@ function evaluateDiligence36m(p: {
   totalFunding: number;
   oneTimeSetupCost: number;
   initialCashSurplus: number;
+  day1CashAfterCapexGst: number;
+  capexGstPaidDay0: number;
+  gstEnabled: boolean;
+  gstRatePct: number;
+  gstInputCreditPct: number;
   annualInterestRatePct: number;
   loanTenureMonths: number;
   monthlyLoanEmi: number;
@@ -1065,26 +1155,28 @@ function evaluateDiligence36m(p: {
       (p.cogsRatePct / 100);
   const steadyNetRev =
     p.netProductPricePerUnit * p.monthlyUnits + p.netRecurringRevenueMonthly;
-  const steadyAr = steadyNetRev * (assumptions.arDays / 30);
+  const steadyOutputGst = p.gstEnabled ? steadyNetRev * (p.gstRatePct / 100) : 0;
+  const steadyAr = (steadyNetRev + steadyOutputGst) * (assumptions.arDays / 30);
   const steadyInv = steadyVariableCogsAndOpex * (assumptions.inventoryDays / 30);
   const steadyAp =
     (steadyVariableCogsAndOpex + Math.max(0, p.totalOpexMonthly - p.payrollOpexMonthly)) *
     (assumptions.apDays / 30);
   const steadyStateWorkingCapitalTieUp = steadyAr + steadyInv - steadyAp;
 
-  // Simulate 36 months with startup ramp, reducing-balance EMI, working capital deltas, and tax loss carry-forward
+  // Simulate 36 months with startup ramp, reducing-balance EMI, working capital deltas, GST ITC recovery & tax loss carry-forward
   const schedule: DiligenceMonthRow[] = [];
   let remainingDebt = p.loanPrincipal;
   let lossCarryForward = 0;
   let prevWc = 0;
-  let cashFromZeroFunding = -p.oneTimeSetupCost;
-  let endingCash = p.initialCashSurplus;
+  let itcPool = p.capexGstPaidDay0;
+  let cashFromZeroFunding = -(p.oneTimeSetupCost + p.capexGstPaidDay0);
+  let endingCash = p.day1CashAfterCapexGst;
   let minZeroFundedCash = cashFromZeroFunding;
-  let valleyOfDeathMonth: number | null = p.initialCashSurplus < 0 ? 0 : null;
+  let valleyOfDeathMonth: number | null = p.day1CashAfterCapexGst < 0 ? 0 : null;
   let cashFlowPositiveMonth: number | null = null;
   let equityPaybackMonth36: number | null = p.equityCapital <= 0 ? 0 : null;
-  let cumulativeEquityCash = -p.equityCapital;
-  const equityCashFlows: number[] = [-p.equityCapital];
+  let cumulativeEquityCash = -p.equityCapital - p.capexGstPaidDay0;
+  const equityCashFlows: number[] = [-p.equityCapital - p.capexGstPaidDay0];
 
   for (let m = 1; m <= 36; m++) {
     let rampPct = 1;
@@ -1142,8 +1234,23 @@ function evaluateDiligence36m(p: {
 
     const netProfit = ebt - taxPaid;
 
-    // Working capital cash cycle delta
-    const ar = netRevenue * (assumptions.arDays / 30);
+    // Working capital cash cycle delta (includes Output GST billed on credit sales when GST is enabled)
+    const monthOutputGst = p.gstEnabled ? netRevenue * (p.gstRatePct / 100) : 0;
+    const monthInputGst = p.gstEnabled
+      ? (varCogs + p.adSpendMonthly + Math.max(0, opex - p.payrollOpexMonthly)) *
+        (p.gstRatePct / 100) *
+        (p.gstInputCreditPct / 100)
+      : 0;
+    let itcRecoveredThisMonth = 0;
+    const netGstLiability = monthOutputGst - monthInputGst;
+    if (netGstLiability < 0) {
+      itcPool += Math.abs(netGstLiability);
+    } else if (itcPool > 0) {
+      itcRecoveredThisMonth = Math.min(itcPool, netGstLiability);
+      itcPool -= itcRecoveredThisMonth;
+    }
+
+    const ar = (netRevenue + monthOutputGst) * (assumptions.arDays / 30);
     const inv = varCogs * (assumptions.inventoryDays / 30);
     const ap =
       (varCogs + Math.max(0, opex - p.payrollOpexMonthly)) *
@@ -1153,7 +1260,7 @@ function evaluateDiligence36m(p: {
     prevWc = netWc;
 
     const operatingCashFlow =
-      netProfit + p.depreciationMonthly - workingCapitalChange;
+      netProfit + p.depreciationMonthly - workingCapitalChange + itcRecoveredThisMonth;
     const freeCashFlowAfterDebt = operatingCashFlow - loanPrincipal;
 
     endingCash += freeCashFlowAfterDebt;
@@ -1207,7 +1314,7 @@ function evaluateDiligence36m(p: {
   const peakTotalCapitalRequired = Math.max(0, -minZeroFundedCash);
   const fundingGap = Math.max(0, peakTotalCapitalRequired - p.totalFunding);
   const minActualEndingCash = Math.min(
-    p.initialCashSurplus,
+    p.day1CashAfterCapexGst,
     ...schedule.map((r) => r.endingCashBalance)
   );
   const peakCashDeficit = minActualEndingCash < 0 ? Math.abs(minActualEndingCash) : 0;
@@ -1656,14 +1763,22 @@ function buildSectionCalculations(
       },
       {
         id: 'cap_surplus',
-        label: 'Day-1 Cash Remaining After Setup CapEx',
-        formula: 'Total Capital − One-Time Setup / CapEx',
-        expression: `${sym}${ctx.totalFunding.toFixed(0)} − ${sym}${ctx.oneTimeSetupCost.toFixed(0)}`,
-        result: ctx.initialCashSurplus,
+        label: ctx.gstEnabled && ctx.capexGstPaidDay0 > 0
+          ? 'Day-1 Cash Remaining (After CapEx & GST ITC)'
+          : 'Day-1 Cash Remaining After Setup CapEx',
+        formula: ctx.gstEnabled && ctx.capexGstPaidDay0 > 0
+          ? 'Total Capital − Setup CapEx − Upfront CapEx GST Paid'
+          : 'Total Capital − One-Time Setup / CapEx',
+        expression: ctx.gstEnabled && ctx.capexGstPaidDay0 > 0
+          ? `${sym}${ctx.totalFunding.toFixed(0)} − ${sym}${ctx.oneTimeSetupCost.toFixed(0)} − ${sym}${ctx.capexGstPaidDay0.toFixed(0)} GST`
+          : `${sym}${ctx.totalFunding.toFixed(0)} − ${sym}${ctx.oneTimeSetupCost.toFixed(0)}`,
+        result: ctx.gstEnabled && ctx.capexGstPaidDay0 > 0 ? ctx.day1CashAfterCapexGst : ctx.initialCashSurplus,
         unit: 'currency',
-        highlight: ctx.initialCashSurplus >= 0 ? 'positive' : 'negative',
+        highlight: ctx.day1CashAfterCapexGst >= 0 ? 'positive' : 'negative',
         explanation:
-          ctx.workingCapitalReserve > 0
+          ctx.gstEnabled && ctx.capexGstPaidDay0 > 0
+            ? `Upfront CapEx GST (${sym}${ctx.capexGstPaidDay0.toFixed(0)}) enters your Input Tax Credit pool and lowers cash paid to Govt in early months.`
+            : ctx.workingCapitalReserve > 0
             ? `Includes ${sym}${ctx.workingCapitalReserve.toFixed(0)} earmarked for stock/deposits (${sym}${ctx.unallocatedCashBuffer.toFixed(0)} unallocated float).`
             : 'Remaining liquid cash on Day 1 after paying one-time setup expenses.',
       },
@@ -1743,15 +1858,31 @@ function buildSectionCalculations(
       },
       {
         id: 'rev_net',
-        label: 'Net Monthly Revenue',
+        label: ctx.gstEnabled ? 'Net Monthly Revenue (Ex-GST)' : 'Net Monthly Revenue',
         keyword: 'Net Revenue',
         formula: 'Gross Revenue × (1 − Discount/Refund %)',
         expression: `${sym}${ctx.totalGrossRevenueMonthly.toFixed(0)} × (1 − ${ctx.discountRefundRatePct}%)`,
         result: ctx.netRevenueMonthly,
         unit: 'currency',
         highlight: 'accent',
-        explanation: 'Realized monthly top-line revenue.',
+        explanation: ctx.gstEnabled
+          ? `Realized P&L revenue before GST. Customer invoices total ${sym}${ctx.grossCustomerBilledInclGstMonthly.toFixed(0)}/mo incl. ${ctx.gstRatePct}% Output GST (${sym}${ctx.outputGstMonthly.toFixed(0)}).`
+          : 'Realized monthly top-line revenue.',
       },
+      ...(ctx.gstEnabled
+        ? [
+            {
+              id: 'rev_gst_billed',
+              label: `Customer Invoice Total (Incl. ${ctx.gstRatePct}% GST)`,
+              formula: 'Net Revenue + Output GST Collected',
+              expression: `${sym}${ctx.netRevenueMonthly.toFixed(0)} + ${sym}${ctx.outputGstMonthly.toFixed(0)} GST`,
+              result: ctx.grossCustomerBilledInclGstMonthly,
+              unit: 'currency' as const,
+              highlight: 'neutral' as const,
+              explanation: `GST collected from customers goes to the government (after subtracting Input Tax Credit) and is excluded from business revenue.`,
+            },
+          ]
+        : []),
       {
         id: 'rev_annual',
         label: 'Annualized Run-Rate Revenue (ARR)',
@@ -1813,7 +1944,11 @@ function buildSectionCalculations(
         result: ctx.totalCogsMonthly,
         unit: 'currency',
         highlight: 'negative',
-        explanation: `True variable cost/unit is ${sym}${ctx.variableCostPerUnit.toFixed(2)}; blended with delivery payroll it is ${sym}${ctx.cogsPerUnit.toFixed(2)}/unit.`,
+        explanation: ctx.gstEnabled
+          ? ctx.gstInputCreditPct > 0
+            ? `True variable cost/unit: ${sym}${ctx.variableCostPerUnit.toFixed(2)}. Variable COGS unlocks ~${sym}${((ctx.directCogsMonthly + ctx.variableFeeCogsMonthly) * (ctx.gstRatePct / 100) * (ctx.gstInputCreditPct / 100)).toFixed(0)}/mo Input GST Credit (ITC).`
+            : `True variable cost/unit: ${sym}${ctx.variableCostPerUnit.toFixed(2)}. (Under 5% GST w/o ITC, input GST is not credited.)`
+          : `True variable cost/unit is ${sym}${ctx.variableCostPerUnit.toFixed(2)}; blended with delivery payroll it is ${sym}${ctx.cogsPerUnit.toFixed(2)}/unit.`,
       },
       {
         id: 'cogs_gp',
@@ -1962,7 +2097,10 @@ function buildSectionCalculations(
         result: ctx.totalOpexMonthly,
         unit: 'currency',
         highlight: 'negative',
-        explanation: `Annualized OpEx is ${sym}${ctx.totalOpexAnnual.toFixed(0)}.`,
+        explanation:
+          ctx.gstEnabled && ctx.gstInputCreditPct > 0
+            ? `Annualized OpEx: ${sym}${ctx.totalOpexAnnual.toFixed(0)}. Non-payroll bills generate ~${sym}${(Math.max(0, ctx.totalOpexMonthly - ctx.payrollOpexMonthly) * (ctx.gstRatePct / 100) * (ctx.gstInputCreditPct / 100)).toFixed(0)}/mo GST ITC (salaries attract 0% GST).`
+            : `Annualized OpEx is ${sym}${ctx.totalOpexAnnual.toFixed(0)}.`,
       },
       {
         id: 'opex_ebitda',
@@ -2028,15 +2166,36 @@ function buildSectionCalculations(
       },
       {
         id: 'tax_net',
-        label: 'Monthly Net Profit (After Interest & Tax)',
+        label: ctx.incomeTaxEnabled
+          ? 'Monthly Net Profit (After Interest & Tax)'
+          : 'Monthly Net Profit (Income Tax Disabled)',
         keyword: 'Net Profit',
         formula: '(EBIT − Interest) − Corporate Tax',
-        expression: `${sym}${ctx.ebtMonthly.toFixed(0)} − ${sym}${ctx.taxMonthly.toFixed(0)} (${ctx.taxRatePct}%)`,
+        expression: ctx.incomeTaxEnabled
+          ? `${sym}${ctx.ebtMonthly.toFixed(0)} − ${sym}${ctx.taxMonthly.toFixed(0)} (${ctx.taxRatePct}%)`
+          : `${sym}${ctx.ebtMonthly.toFixed(0)} − ${sym}0 (Income Tax OFF in Manage Business)`,
         result: ctx.netProfitMonthly,
         unit: 'currency',
         highlight: ctx.netProfitMonthly >= 0 ? 'positive' : 'negative',
         explanation: `Net Profit Margin is ${ctx.netProfitMarginPct.toFixed(1)}% | Annual Net Profit: ${sym}${ctx.netProfitAnnual.toFixed(0)}.`,
       },
+      ...(ctx.gstEnabled
+        ? [
+            {
+              id: 'tax_gst_net',
+              label: `Monthly Net GST Payable (${ctx.gstRatePct}% · ${ctx.gstInputCreditPct}% ITC)`,
+              formula: 'Output GST Collected − Input GST Credit (Expenses)',
+              expression: `${sym}${ctx.outputGstMonthly.toFixed(0)} Output − ${sym}${ctx.inputGstCreditMonthly.toFixed(0)} ITC`,
+              result: ctx.netGstPayableMonthly,
+              unit: 'currency' as const,
+              highlight: 'neutral' as const,
+              explanation:
+                ctx.capexGstPaidDay0 > 0
+                  ? `Remitted to Govt monthly after using up your ${sym}${ctx.capexGstPaidDay0.toFixed(0)} Day-0 CapEx GST credit.`
+                  : 'Net GST collected and remitted to Govt monthly (excluded from P&L revenue/profit).',
+            },
+          ]
+        : []),
       {
         id: 'tax_roam',
         label: 'ROAM (Return on Assets Managed)',

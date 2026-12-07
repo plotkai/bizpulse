@@ -1,6 +1,7 @@
 import {
   BusinessArchetype,
   BusinessModel,
+  BusinessTaxConfig,
   CurrencyConfig,
   DiligenceAssumptions,
   EmployeeRole,
@@ -2102,6 +2103,12 @@ export function createSampleBusiness(): BusinessModel {
       ordersPerCustomerPerMonth: 1.3,
       discountRateAnnualPct: 14,
     },
+    taxConfig: {
+      gstEnabled: true,
+      gstRatePct: 12,
+      gstInputCreditPct: 75,
+      incomeTaxEnabled: true,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 50,
@@ -2140,6 +2147,12 @@ export function createAirbnbHostBusiness(): BusinessModel {
       maxMonthlyCapacityUnits: 90,
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 14,
+    },
+    taxConfig: {
+      gstEnabled: true,
+      gstRatePct: 12,
+      gstInputCreditPct: 65,
+      incomeTaxEnabled: true,
     },
     scaleConfig: {
       minCashReserveMonths: 2,
@@ -2180,6 +2193,12 @@ export function createSoftwareAgencyBusiness(): BusinessModel {
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 15,
     },
+    taxConfig: {
+      gstEnabled: true,
+      gstRatePct: 18,
+      gstInputCreditPct: 75,
+      incomeTaxEnabled: true,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2218,6 +2237,12 @@ export function createMusicStudioBusiness(): BusinessModel {
       maxMonthlyCapacityUnits: 32,
       ordersPerCustomerPerMonth: 1.2,
       discountRateAnnualPct: 14,
+    },
+    taxConfig: {
+      gstEnabled: true,
+      gstRatePct: 18,
+      gstInputCreditPct: 75,
+      incomeTaxEnabled: true,
     },
     scaleConfig: {
       minCashReserveMonths: 2,
@@ -2258,6 +2283,12 @@ export function createWellnessStudioBusiness(): BusinessModel {
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 14,
     },
+    taxConfig: {
+      gstEnabled: true,
+      gstRatePct: 18,
+      gstInputCreditPct: 65,
+      incomeTaxEnabled: true,
+    },
     scaleConfig: {
       minCashReserveMonths: 2,
       reinvestPercentOfSurplus: 45,
@@ -2296,6 +2327,12 @@ export function createCloudKitchenIndiaBusiness(): BusinessModel {
       maxMonthlyCapacityUnits: 2400,
       ordersPerCustomerPerMonth: 2.2,
       discountRateAnnualPct: 14,
+    },
+    taxConfig: {
+      gstEnabled: true,
+      gstRatePct: 5,
+      gstInputCreditPct: 0,
+      incomeTaxEnabled: true,
     },
     scaleConfig: {
       minCashReserveMonths: 2,
@@ -2425,27 +2462,40 @@ export function inferArchetypeFromIndustry(industry: string): BusinessArchetype 
   return 'general';
 }
 
+export function defaultTaxConfigForPreset(preset: BusinessPreset): BusinessTaxConfig {
+  if (preset === 'cloud_kitchen_india') {
+    return { gstEnabled: true, gstRatePct: 5, gstInputCreditPct: 0, incomeTaxEnabled: true };
+  }
+  if (preset === 'airbnb_host' || preset === 'sample_d2c') {
+    return { gstEnabled: true, gstRatePct: 12, gstInputCreditPct: 70, incomeTaxEnabled: true };
+  }
+  return { gstEnabled: true, gstRatePct: 18, gstInputCreditPct: 75, incomeTaxEnabled: true };
+}
+
 export function createBusinessFromTemplate(params: {
   name: string;
   industry: string;
   description: string;
-  currency: CurrencyConfig;
+  currency?: CurrencyConfig;
+  taxConfig?: Partial<BusinessTaxConfig>;
   preset: BusinessPreset;
 }): BusinessModel {
   const now = new Date().toISOString();
+  const baseTax = defaultTaxConfigForPreset(params.preset);
   return {
     schemaVersion: '1.0.0',
     id: uid('biz'),
     name: params.name.trim() || 'Untitled Business',
     industry: params.industry.trim() || 'General',
     description: params.description.trim(),
-    currency: params.currency,
+    currency: { code: 'INR', symbol: '₹' },
     createdAt: now,
     updatedAt: now,
     isSample: false,
     employees: buildPresetEmployees(params.preset),
     sections: buildStandardSections(params.preset),
     diligence: defaultDiligenceForPreset(params.preset),
+    taxConfig: { ...baseTax, ...(params.taxConfig ?? {}) },
     scaleConfig: {
       minCashReserveMonths: 3,
       reinvestPercentOfSurplus: 45,

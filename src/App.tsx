@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   BusinessModel,
+  BusinessTaxConfig,
   CurrencyConfig,
   DiligenceAssumptions,
   EmployeeRole,
@@ -207,6 +208,7 @@ export function App() {
     industry: string;
     description: string;
     currency: CurrencyConfig;
+    taxConfig?: Partial<BusinessTaxConfig>;
     preset: BusinessPreset;
   }) => {
     const created = createBusinessFromTemplate(params);
@@ -249,17 +251,26 @@ export function App() {
       industry?: string;
       description?: string;
       currency?: CurrencyConfig;
+      taxConfig?: Partial<BusinessTaxConfig>;
     }
   ) => {
     setStore((prev) => ({
       ...prev,
       businesses: prev.businesses.map((b) =>
         b.id === businessId
-          ? { ...b, ...patch, updatedAt: new Date().toISOString() }
+          ? {
+              ...b,
+              ...patch,
+              currency: { code: 'INR', symbol: '₹' },
+              taxConfig: patch.taxConfig
+                ? { ...(b.taxConfig ?? {}), ...patch.taxConfig }
+                : b.taxConfig,
+              updatedAt: new Date().toISOString(),
+            }
           : b
       ),
     }));
-    notify('Updated business details');
+    notify('Updated business settings');
   };
 
   const handleImportBusinesses = (imported: BusinessModel[]) => {
@@ -489,8 +500,14 @@ export function App() {
               <h1 className="truncate bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-700 bg-clip-text text-lg font-black tracking-tight text-transparent dark:from-white dark:via-indigo-200 dark:to-slate-300 sm:text-xl">
                 {activeBusiness.name}
               </h1>
-              <div className="truncate text-[11px] font-medium tracking-wide text-slate-500 dark:text-slate-400">
-                {activeBusiness.industry}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tracking-wide text-slate-500 dark:text-slate-400">
+                <span className="truncate">{activeBusiness.industry}</span>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {evaluation.gstEnabled ? `GST ${evaluation.gstRatePct}%` : 'GST Off'}
+                </span>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {evaluation.incomeTaxEnabled ? `Tax ${evaluation.taxRatePct}%` : 'Tax Off'}
+                </span>
               </div>
             </div>
           </div>
@@ -521,7 +538,7 @@ export function App() {
               type="button"
               onClick={() => setShowManageBizModal(true)}
               className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Manage & Switch Businesses (Edit, Currency, Import, Export, Delete)"
+              title="Manage & Switch Businesses (Edit, GST & Tax, Import, Export, Delete)"
               aria-label="Manage & Switch Businesses"
             >
               <BriefcaseBusiness className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />

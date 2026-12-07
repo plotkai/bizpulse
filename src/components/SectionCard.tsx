@@ -288,6 +288,13 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                           <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                             {field.metadata.categoryTag}
                           </span>
+                          {field.bucket === 'tax_rate' &&
+                            evaluation &&
+                            !evaluation.incomeTaxEnabled && (
+                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                Off in Manage Business (0% applied)
+                              </span>
+                            )}
                         </div>
 
                         {field.metadata.description && (

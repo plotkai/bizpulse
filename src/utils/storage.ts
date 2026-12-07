@@ -14,7 +14,7 @@ const INDIA_KITCHEN_SEEDED_KEY = 'bizpulse_india_kitchen_seeded_v1';
 const EXTRA_SAMPLES_SEEDED_KEY = 'bizpulse_extra_samples_seeded_v1';
 const AIRBNB_SAMPLE_SEEDED_KEY = 'bizpulse_airbnb_sample_seeded_v1';
 const INR_SAMPLES_SEEDED_KEY = 'bizpulse_inr_samples_v1';
-const DILIGENCE_UPGRADE_SEEDED_KEY = 'bizpulse_diligence_upgrade_v2';
+const DILIGENCE_UPGRADE_SEEDED_KEY = 'bizpulse_gst_inr_v3';
 
 export interface AppStoragePayload {
   schemaVersion: string;
@@ -118,11 +118,23 @@ export function loadStore(): AppStoragePayload {
       const freshById = new Map(freshSamples.map((s) => [s.id, s]));
       businesses = businesses.map((b) =>
         b.isSample && freshById.has(b.id)
-          ? { ...b, diligence: b.diligence ?? freshById.get(b.id)!.diligence }
-          : b
+          ? {
+              ...b,
+              currency: { code: 'INR', symbol: '₹' },
+              diligence: b.diligence ?? freshById.get(b.id)!.diligence,
+              taxConfig: b.taxConfig ?? freshById.get(b.id)!.taxConfig,
+            }
+          : { ...b, currency: { code: 'INR', symbol: '₹' } }
       );
       localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
     }
+
+    // Ensure all businesses stay fixed to INR (₹)
+    businesses = businesses.map((b) =>
+      b.currency?.code === 'INR' && b.currency?.symbol === '₹'
+        ? b
+        : { ...b, currency: { code: 'INR', symbol: '₹' } }
+    );
 
     const activeExists = businesses.some((b) => b.id === activeBusinessId);
     const result: AppStoragePayload = {
@@ -191,10 +203,19 @@ export function parseImportedBusinessesJson(rawText: string): {
         name: typeof item.name === 'string' && item.name.trim() ? item.name.trim() : 'Imported Business',
         industry: typeof item.industry === 'string' ? item.industry : 'General',
         description: typeof item.description === 'string' ? item.description : '',
-        currency:
-          item.currency && typeof item.currency.symbol === 'string'
-            ? item.currency
-            : { code: 'INR', symbol: '₹' },
+        currency: { code: 'INR', symbol: '₹' },
+        taxConfig:
+          item.taxConfig && typeof item.taxConfig === 'object'
+            ? {
+                gstEnabled: Boolean(item.taxConfig.gstEnabled ?? true),
+                gstRatePct: Math.max(0, Math.min(28, Number(item.taxConfig.gstRatePct ?? 18))),
+                gstInputCreditPct: Math.max(
+                  0,
+                  Math.min(100, Number(item.taxConfig.gstInputCreditPct ?? 70))
+                ),
+                incomeTaxEnabled: Boolean(item.taxConfig.incomeTaxEnabled ?? true),
+              }
+            : undefined,
         createdAt: item.createdAt || now,
         updatedAt: now,
         isSample: false,
