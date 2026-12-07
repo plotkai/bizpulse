@@ -457,7 +457,7 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Compact Top Bar */}
       <header className="shrink-0 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto grid max-w-[1920px] grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
+        <div className="grid w-full grid-cols-1 items-center gap-2.5 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_1fr_auto]">
           {/* Left: Brand */}
           <div className="flex items-center justify-between gap-3 md:justify-start">
             <div className="flex items-center gap-2.5">
@@ -597,10 +597,10 @@ export function App() {
         </div>
       )}
 
-      {/* Main 3-Column Workspace (All 3 columns aligned at same top level) */}
-      <div className="mx-auto flex w-full max-w-[1920px] flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
+      {/* Main 3-Column Workspace (Full-screen width, all 3 columns aligned at same top level) */}
+      <div className="flex w-full flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
-        <aside className="hidden w-72 shrink-0 lg:block lg:h-full lg:overflow-y-auto">
+        <aside className="hidden w-72 shrink-0 lg:block lg:h-full lg:overflow-y-auto xl:w-84 2xl:w-96">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             {sidebarContent}
           </div>
@@ -798,7 +798,7 @@ export function App() {
           </main>
         </div>
 
-        {/* Right Side Panel: Financial Summary */}
+        {/* Right Side Panel: Financial Summary (matches left panel width at xl/2xl) */}
         <aside className="hidden w-84 shrink-0 xl:block 2xl:w-96 lg:h-full lg:overflow-y-auto">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             <NotebookSummaryPanel
