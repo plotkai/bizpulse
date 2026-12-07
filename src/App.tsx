@@ -828,27 +828,36 @@ export function App() {
               )}
 
               {/* Focused Stepper Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-2xs sm:px-4 sm:py-3 dark:border-slate-800 dark:bg-slate-900">
                 <button
                   type="button"
                   disabled={!prevSectionId}
                   onClick={() => prevSectionId && selectSection(prevSectionId)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 sm:gap-1.5 sm:px-3.5 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  <ChevronLeft className="h-4 w-4" /> Previous Section
+                  <ChevronLeft className="h-4 w-4" />
+                  <span className="sm:hidden">Prev</span>
+                  <span className="hidden sm:inline">Previous Section</span>
                 </button>
 
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Section {currentIdx + 1} of {orderedSectionIds.length}
+                <span className="mono-num shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span className="sm:hidden">
+                    {currentIdx + 1} / {orderedSectionIds.length}
+                  </span>
+                  <span className="hidden sm:inline">
+                    Section {currentIdx + 1} of {orderedSectionIds.length}
+                  </span>
                 </span>
 
                 {nextSectionId ? (
                   <button
                     type="button"
                     onClick={() => selectSection(nextSectionId)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 sm:gap-1.5 sm:px-4 dark:bg-indigo-600 dark:hover:bg-indigo-500 cursor-pointer"
                   >
-                    Next Section <ChevronRight className="h-4 w-4" />
+                    <span className="sm:hidden">Next</span>
+                    <span className="hidden sm:inline">Next Section</span>
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 ) : (
                   <button
@@ -857,9 +866,11 @@ export function App() {
                       setActiveTab('report');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 sm:px-4 cursor-pointer"
                   >
-                    <FileBarChart2 className="h-4 w-4" /> Generate Projection Report →
+                    <FileBarChart2 className="h-4 w-4" />
+                    <span className="sm:hidden">Report →</span>
+                    <span className="hidden sm:inline">Generate Projection Report →</span>
                   </button>
                 )}
               </div>
