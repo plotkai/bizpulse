@@ -407,6 +407,24 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
               {e.roamPct.toFixed(1)}%
             </span>
           </div>
+          {e.assetGrowth.config.enabled && (
+            <div className="mt-1 flex items-center justify-between text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1">
+                <span>
+                  {e.assetGrowth.config.horizonYears}Y Rental Yield + Growth
+                </span>
+                <HelpTooltip
+                  title="Rental Yield & Asset Appreciation"
+                  body="Shows annual Net Rental Yield (cap rate) plus long-term combined CAGR including property/land appreciation."
+                  align="right"
+                />
+              </span>
+              <span className="mono-num font-bold">
+                {e.assetGrowth.netRentalYieldPct.toFixed(1)}% ·{' '}
+                {e.assetGrowth.totalReturnCagrPct.toFixed(1)}% CAGR
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>

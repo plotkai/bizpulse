@@ -2,7 +2,10 @@ import { BusinessModel } from '../types/model';
 import {
   createAirbnbHostBusiness,
   createCloudKitchenIndiaBusiness,
+  createCommercialShopRentalBusiness,
+  createInheritedFarmlandLeaseBusiness,
   createMusicStudioBusiness,
+  createPgHouseRentalBusiness,
   createSampleBusiness,
   createSoftwareAgencyBusiness,
   createWellnessStudioBusiness,
@@ -15,6 +18,7 @@ const EXTRA_SAMPLES_SEEDED_KEY = 'bizpulse_extra_samples_seeded_v1';
 const AIRBNB_SAMPLE_SEEDED_KEY = 'bizpulse_airbnb_sample_seeded_v1';
 const INR_SAMPLES_SEEDED_KEY = 'bizpulse_inr_samples_v1';
 const DILIGENCE_UPGRADE_SEEDED_KEY = 'bizpulse_gst_inr_v3';
+const REAL_ESTATE_SAMPLES_SEEDED_KEY = 'bizpulse_real_estate_samples_v1';
 
 export interface AppStoragePayload {
   schemaVersion: string;
@@ -27,6 +31,9 @@ function buildAllSeededSamples(): BusinessModel[] {
   return [
     createCloudKitchenIndiaBusiness(),
     createAirbnbHostBusiness(),
+    createPgHouseRentalBusiness(),
+    createCommercialShopRentalBusiness(),
+    createInheritedFarmlandLeaseBusiness(),
     createSoftwareAgencyBusiness(),
     createMusicStudioBusiness(),
     createWellnessStudioBusiness(),
@@ -50,6 +57,7 @@ export function loadStore(): AppStoragePayload {
       localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
       localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
       localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
+      localStorage.setItem(REAL_ESTATE_SAMPLES_SEEDED_KEY, '1');
       saveStore(initial);
       return initial;
     }
@@ -68,6 +76,7 @@ export function loadStore(): AppStoragePayload {
       localStorage.setItem(AIRBNB_SAMPLE_SEEDED_KEY, '1');
       localStorage.setItem(INR_SAMPLES_SEEDED_KEY, '1');
       localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
+      localStorage.setItem(REAL_ESTATE_SAMPLES_SEEDED_KEY, '1');
       saveStore(fallback);
       return fallback;
     }
@@ -127,6 +136,20 @@ export function loadStore(): AppStoragePayload {
           : { ...b, currency: { code: 'INR', symbol: '₹' } }
       );
       localStorage.setItem(DILIGENCE_UPGRADE_SEEDED_KEY, '1');
+    }
+
+    if (!localStorage.getItem(REAL_ESTATE_SAMPLES_SEEDED_KEY)) {
+      const realEstateExtras = [
+        createPgHouseRentalBusiness(),
+        createCommercialShopRentalBusiness(),
+        createInheritedFarmlandLeaseBusiness(),
+      ];
+      for (const ex of realEstateExtras) {
+        if (!businesses.some((b) => b.id === ex.id)) {
+          businesses = [...businesses, ex];
+        }
+      }
+      localStorage.setItem(REAL_ESTATE_SAMPLES_SEEDED_KEY, '1');
     }
 
     // Ensure all businesses stay fixed to INR (₹)
@@ -215,6 +238,10 @@ export function parseImportedBusinessesJson(rawText: string): {
                 ),
                 incomeTaxEnabled: Boolean(item.taxConfig.incomeTaxEnabled ?? true),
               }
+            : undefined,
+        assetGrowth:
+          item.assetGrowth && typeof item.assetGrowth === 'object'
+            ? item.assetGrowth
             : undefined,
         createdAt: item.createdAt || now,
         updatedAt: now,

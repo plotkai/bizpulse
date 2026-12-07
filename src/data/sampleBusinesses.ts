@@ -1,4 +1,5 @@
 import {
+  AssetGrowthConfig,
   BusinessArchetype,
   BusinessModel,
   BusinessTaxConfig,
@@ -18,9 +19,657 @@ export type BusinessPreset =
   | 'software_agency'
   | 'music_studio'
   | 'wellness_studio'
-  | 'airbnb_host';
+  | 'airbnb_host'
+  | 'pg_house_rental'
+  | 'commercial_shop_rental'
+  | 'farmland_lease';
 
 function buildStandardSections(preset: BusinessPreset): ModelSection[] {
+  if (preset === 'pg_house_rental') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle: 'PG furnishing, bunk beds, CCTV/WiFi CapEx, setup loan, and maintenance reserve.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Initial Equity Investment (Owner Capital)',
+            value: 450000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Owner savings for house rental deposit, beds, and interiors.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Furnishing & Appliance Loan Principal',
+            value: 250000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: { description: 'Personal/MSME loan for washing machine, geysers, RO, and WiFi.', categoryTag: 'Debt', keyword: 'EMI / Debt Service', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Loan Annual Interest Rate (%)',
+            value: 10.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'debt_rate_annual',
+            metadata: { description: 'Annual reducing-balance loan interest rate.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Loan Tenure (Months)',
+            value: 24,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'debt_tenure_months',
+            metadata: { description: '2-year repayment schedule.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'One-Time Beds, Interiors, CCTV & House Deposit',
+            value: 520000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: { description: '10 beds, wardrobes, mattresses, kitchen setup, and rental deposit.', categoryTag: 'CapEx', keyword: 'ROAM', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Working Capital & Linen Float (Managed Assets)',
+            value: 120000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: { description: 'Emergency repair & initial utility buffer.', categoryTag: 'Assets', keyword: 'ROAM', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue Engine',
+        subtitle: 'Monthly bed rent across 12 PG beds, tiffin/laundry add-ons, and tenant stay duration.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Monthly Rent per PG Bed / Room Share',
+            value: 10500,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: { description: 'Twin-sharing AC/non-AC PG bed rent per tenant per month.', categoryTag: 'Bed Rent', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Occupied PG Beds / Month (12 Beds @ ~92% Occ.)',
+            value: 11,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: { description: 'Average occupied beds across 6 twin-sharing rooms.', categoryTag: 'Occupancy', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Laundry, Tiffin & Electricity Sub-Meter Add-Ons',
+            value: 11000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: { description: 'Monthly AC power recovery and optional laundry/meal charges.', categoryTag: 'Ancillary', keyword: 'Net Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Vacancy / Referral Discounts (%)',
+            value: 2.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: { description: 'Long-stay or referral move-in discount allowance.', categoryTag: 'Contra-Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Average Tenant Stay Duration (Months)',
+            value: 10,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: { description: 'Average months a student or IT professional stays.', categoryTag: 'Retention', keyword: 'LTV', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Gross Margin)',
+        subtitle: 'Meals/housekeeping per bed, UPI fees, and caretaker/cook salary.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Food Ration, Cleaning & Consumables per Bed',
+            value: 1650,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Breakfast/tiffin ingredients, room cleaning supplies per tenant.', categoryTag: 'Direct Cost', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Rent Collection / UPI / Portal Fee (%)',
+            value: 0.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'cogs_rate',
+            metadata: { description: 'Digital payment gateway or collection app fee.', categoryTag: 'Transaction Fee', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition (CAC)',
+        subtitle: 'NoBroker/MagicBricks listings, local college boards, and tenant replacement cost.',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'NoBroker, Google Maps & Local Listing Ads',
+            value: 4500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: { description: 'Monthly promoted PG listings and local search visibility.', categoryTag: 'Listings', keyword: 'ROAS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'New Tenant Beds Filled / Month',
+            value: 2,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'marketing_paid_customers',
+            metadata: { description: 'Monthly move-ins replacing departing tenants.', categoryTag: 'Acquisition', keyword: 'CAC', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Tenant Referral / Broker Commission (%)',
+            value: 1.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'marketing_commission_rate',
+            metadata: { description: 'Amortized brokerage or referral payout on rent.', categoryTag: 'Commission', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx) & Employee Salaries',
+        subtitle: 'Master house lease rent, caretaker payroll, power, water, and broadband.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Master House / Floor Lease Rent',
+            value: 34000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Monthly lease paid to property owner (₹0 if self-owned floor).', categoryTag: 'Lease Rent', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Electricity, Water Tanker & High-Speed Fiber',
+            value: 12500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Shared floor utilities and 300 Mbps backup broadband.', categoryTag: 'Utilities', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Plumbing, Appliance & Whitewash Upkeep',
+            value: 3500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Monthly preventive maintenance reserve.', categoryTag: 'Maintenance', keyword: 'OpEx', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle: 'Furniture depreciation life, income tax slab, and ROAM.',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Furnishing & Appliance Useful Life (Years)',
+            value: 5,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: { description: 'Useful life of beds, appliances, and interior setup.', categoryTag: 'Depreciation', keyword: 'EBIT', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Effective Income Tax Rate (%)',
+            value: 20,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: { description: 'Owner tax slab on net rental business profit.', categoryTag: 'Tax', keyword: 'Net Profit', isCore: true },
+          },
+        ],
+      },
+    ];
+  }
+
+  if (preset === 'commercial_shop_rental') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle: 'Commercial plot land value (non-depreciating), shop construction cost, and term loan.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Owner Equity Investment (Down Payment + Capital)',
+            value: 4700000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Owner equity funding ~57% of land + construction project.', categoryTag: 'Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Commercial Property & Construction Term Loan',
+            value: 3500000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: { description: '10-year bank commercial construction/LRD term loan.', categoryTag: 'Debt', keyword: 'EMI / Debt Service', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Loan Annual Interest Rate (%)',
+            value: 9.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'debt_rate_annual',
+            metadata: { description: 'Secured commercial real-estate loan interest rate.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Loan Tenure (Months)',
+            value: 120,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'debt_tenure_months',
+            metadata: { description: '10-year (120 months) bank amortization tenure.', categoryTag: 'Debt Terms', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Shop Building Construction, Shutters & Approvals (CapEx)',
+            value: 3200000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: { description: 'Ground + 1st floor 4-shop RCC buildout, electric load & approvals (depreciates over building life).', categoryTag: 'Construction', keyword: 'ROAM', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Commercial Plot Land Cost (Non-Depreciating Asset)',
+            value: 4500000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: { description: 'Freehold commercial plot purchase + stamp duty (included in ROAM & appreciation, never depreciated).', categoryTag: 'Land Cost', keyword: 'ROAM', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue Engine',
+        subtitle: 'Monthly shop rents across 4 retail units, CAM recovery, and multi-year lease lock-in.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Average Monthly Rent per Commercial Shop',
+            value: 26000,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: { description: 'Average base rent per commercial retail shop (pharmacy, clinic, salon, cafe).', categoryTag: 'Shop Rent', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Leased Commercial Shop Units (4 Total Shops)',
+            value: 4,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: { description: 'Number of occupied retail shop units generating monthly rent.', categoryTag: 'Leased Units', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Common Area Maintenance (CAM) & Facade Signage Fee',
+            value: 6000,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: { description: 'Monthly shared corridor lighting, signage & guard recovery.', categoryTag: 'CAM Recovery', keyword: 'Net Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Long-Term Vacancy Buffer / Rent Rebate (%)',
+            value: 3.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: { description: 'Allowance for tenant churn gap between 3–5 year leases.', categoryTag: 'Vacancy Allowance', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Average Tenant Lease Tenure (Months)',
+            value: 36,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: { description: 'Standard 3-year Indian commercial retail lease lock-in.', categoryTag: 'Lease Term', keyword: 'LTV', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Gross Margin)',
+        subtitle: 'Unit-level shop upkeep, water/common utilities, and rent collection cost.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Direct Shop Maintenance & Utility Support per Unit',
+            value: 1200,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Rolling shutter servicing, common corridor cleaning & water.', categoryTag: 'Direct Maintenance', keyword: 'COGS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Lease Management / Collection Fee (%)',
+            value: 0.5,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'cogs_rate',
+            metadata: { description: 'NEFT/billing reconciliation and property manager cut.', categoryTag: 'Admin Fee', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition (CAC)',
+        subtitle: 'Commercial leasing listings and amortized tenant brokerage.',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Commercial Property Portal & To-Let Signage',
+            value: 1500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: { description: 'Amortized 99acres/MagicBricks commercial listing budget.', categoryTag: 'Leasing Ads', keyword: 'ROAS', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Commercial Broker Commission Amortized (%)',
+            value: 2.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'marketing_commission_rate',
+            metadata: { description: '1-month rent brokerage spread across 36-month lease (~2.8%).', categoryTag: 'Brokerage', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx) & Employee Salaries',
+        subtitle: 'Municipal property tax, building insurance, structural sinking fund & CA compliance.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Municipal Commercial Property Tax & Fire Insurance',
+            value: 5500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Annualized municipal property tax + building structure insurance.', categoryTag: 'Property Tax', keyword: 'OpEx', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Exterior Paint, Structural Reserve & CA Accounting',
+            value: 3500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Sinking fund for exterior repairs and GST/TDS filings.', categoryTag: 'Compliance', keyword: 'OpEx', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle: 'Building useful life (land never depreciates), income tax rate & multi-year yield.',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Shop Building Depreciation Life (Years)',
+            value: 30,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: { description: 'Depreciates the ₹32L construction cost over 30 years (land stays undepreciated).', categoryTag: 'Building D&A', keyword: 'EBIT', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Effective Income Tax Rate (%)',
+            value: 25,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: { description: 'Tax on net rental income after municipal tax, 30% standard/D&A & loan interest.', categoryTag: 'Tax', keyword: 'Net Profit', isCore: true },
+          },
+        ],
+      },
+    ];
+  }
+
+  if (preset === 'farmland_lease') {
+    return [
+      {
+        id: uid('sec'),
+        title: '1. Capital, Initial Investment, Setup & Loans',
+        subtitle: 'Inherited farmland valuation (non-depreciating land asset), fencing/borewell upkeep, zero debt.',
+        kind: 'capital',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Fresh Cash Invested by Owner (Fencing & Buffer)',
+            value: 150000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'equity_capital',
+            metadata: { description: 'Only fresh out-of-pocket cash put in for boundary fencing/solar pump overhaul (land itself was inherited).', categoryTag: 'Cash Equity', keyword: 'ROI', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Agricultural Loan Principal',
+            value: 0,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'debt_principal',
+            metadata: { description: 'Debt-free inherited land.', categoryTag: 'Debt', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Boundary Fencing & Borewell Renovation (CapEx)',
+            value: 90000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'one_time_capex',
+            metadata: { description: 'Wire fencing, gate, and borewell motor servicing before leasing.', categoryTag: 'Upkeep CapEx', keyword: 'ROAM', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Inherited Farmland Market Valuation (10 Acres @ ₹15L/Acre)',
+            value: 15000000,
+            unit: 'currency',
+            frequency: 'one_time',
+            bucket: 'managed_asset',
+            metadata: { description: 'Current market value of inherited land included in ROAM & appreciation forecast.', categoryTag: 'Inherited Land', keyword: 'ROAM', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '2. Ticket Pricing, Volume & Revenue Engine',
+        subtitle: 'Annual per-acre cash lease (monthlyized), border orchard share, and tenant continuity.',
+        kind: 'revenue',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Monthlyized Lease Rent per Acre (₹45,600/acre/yr)',
+            value: 3800,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'revenue_price',
+            metadata: { description: 'Irrigated cash-crop farmland lease equivalent per acre per month.', categoryTag: 'Acre Lease', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Leased Farmable Acres',
+            value: 10,
+            unit: 'count',
+            frequency: 'monthly',
+            bucket: 'revenue_volume',
+            metadata: { description: 'Total acres leased to local farmers / FPO contract farming.', categoryTag: 'Acreage', keyword: 'Gross Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Boundary Mango/Timber Tree & Canal Share',
+            value: 2500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'revenue_recurring',
+            metadata: { description: 'Annualized border orchard / timber harvest share.', categoryTag: 'Side Produce', keyword: 'Net Revenue', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Monsoon / Crop Failure Concession Allowance (%)',
+            value: 3.0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'revenue_contra_rate',
+            metadata: { description: 'Occasional lease relief during bad monsoon years.', categoryTag: 'Concession', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Average Farmer Tenant Relationship (Months)',
+            value: 36,
+            unit: 'months',
+            frequency: 'one_time',
+            bucket: 'retention_months',
+            metadata: { description: 'Multi-season tenant retention on fertile irrigated land.', categoryTag: 'Continuity', keyword: 'LTV', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '3. Direct Costs & COGS (Gross Margin)',
+        subtitle: 'Owner share of irrigation pump servicing and canal water cess per acre.',
+        kind: 'cogs',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Canal Cess & Pump Upkeep Share per Acre',
+            value: 220,
+            unit: 'currency',
+            frequency: 'per_unit',
+            bucket: 'cogs_direct',
+            metadata: { description: 'Owner-borne irrigation motor and water channel maintenance.', categoryTag: 'Irrigation', keyword: 'COGS', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '4. Ads, Marketing & Customer Acquisition (CAC)',
+        subtitle: 'Word-of-mouth village lease renewals (zero ad spend).',
+        kind: 'marketing',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Lease Agreement Stamp Paper & Local Agent Fee',
+            value: 500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'marketing_ad_spend',
+            metadata: { description: 'Amortized annual lease agreement & local facilitator cost.', categoryTag: 'Lease Admin', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '5. Operating Expenses (OpEx) & Employee Salaries',
+        subtitle: 'Land revenue tax, periodic boundary visits, and fencing repairs.',
+        kind: 'opex',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Land Revenue Cess (Laggaan), Fencing & Travel Visits',
+            value: 3500,
+            unit: 'currency',
+            frequency: 'monthly',
+            bucket: 'opex',
+            metadata: { description: 'Annualized land records upkeep, fencing patches, and inspection visits.', categoryTag: 'Land Upkeep', keyword: 'OpEx', isCore: true },
+          },
+        ],
+      },
+      {
+        id: uid('sec'),
+        title: '6. Depreciation, Taxes & Capital Efficiency (ROAM)',
+        subtitle: 'Fencing depreciation & Section 10(1) agricultural tax exemption (Income Tax OFF).',
+        kind: 'tax_efficiency',
+        fields: [
+          {
+            id: uid('fld'),
+            label: 'Fencing & Pump Useful Life (Years)',
+            value: 8,
+            unit: 'years',
+            frequency: 'one_time',
+            bucket: 'depreciation_life_years',
+            metadata: { description: 'Depreciates ₹90K fencing/pump CapEx only (land appreciates).', categoryTag: 'Depreciation', keyword: 'EBIT', isCore: true },
+          },
+          {
+            id: uid('fld'),
+            label: 'Agricultural Income Tax Rate (%) — Exempt u/s 10(1)',
+            value: 0,
+            unit: 'percent',
+            frequency: 'rate',
+            bucket: 'tax_rate',
+            metadata: { description: 'Indian agricultural land lease income is exempt u/s 10(1) of Income Tax Act.', categoryTag: 'Exempt Tax', keyword: 'Net Profit', isCore: true },
+          },
+        ],
+      },
+    ];
+  }
+
   if (preset === 'airbnb_host') {
     return [
       {
@@ -2039,6 +2688,19 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
       },
     ];
   }
+  if (preset === 'pg_house_rental') {
+    return [
+      {
+        id: uid('emp'),
+        title: 'Resident Caretaker & Cook',
+        count: 1,
+        monthlySalaryPerEmployee: 16500,
+        benefitsAndTaxPct: 5,
+        department: 'cogs',
+        notes: 'Handles daily cleaning, morning tiffin, and tenant check-ins.',
+      },
+    ];
+  }
   if (preset === 'saas') {
     return [
       {
@@ -2075,6 +2737,99 @@ function buildPresetEmployees(preset: BusinessPreset): EmployeeRole[] {
     ];
   }
   return [];
+}
+
+export function createPgHouseRentalBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_pg_house_rental',
+    name: 'UrbanNest PG & House Rooms — 12 Beds (Sample)',
+    industry: 'Residential PG & Room Rental (India)',
+    description:
+      'Indian residential house/PG rental model (INR ₹) covering 12 beds, ₹10,500/bed rent, caretaker/cook payroll, master house lease, GST-exempt residential math & 10-year rent growth.',
+    currency: { code: 'INR', symbol: '₹' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: buildPresetEmployees('pg_house_rental'),
+    sections: buildStandardSections('pg_house_rental'),
+    diligence: defaultDiligenceForPreset('pg_house_rental'),
+    taxConfig: defaultTaxConfigForPreset('pg_house_rental'),
+    assetGrowth: defaultAssetGrowthForPreset('pg_house_rental'),
+    scaleConfig: {
+      minCashReserveMonths: 2,
+      reinvestPercentOfSurplus: 40,
+      allocationGrowthAdsPct: 35,
+      allocationProductOpsPct: 40,
+      allocationDebtPrepayPct: 25,
+      cacInflationPct: 10,
+      economiesOfScalePct: 2,
+      projectionMonths: 24,
+    },
+  };
+}
+
+export function createCommercialShopRentalBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_commercial_shop_rental',
+    name: 'MetroPlaza Commercial Shops — Land + Build (Sample)',
+    industry: 'Commercial Real Estate & Shop Rental (India)',
+    description:
+      'Commercial retail shop development (INR ₹) separating ₹45L non-depreciating Land Cost + ₹32L Construction CapEx, 10-year bank loan, 4 leased shops, 18% GST + ITC, rental yield & 10-year appreciation.',
+    currency: { code: 'INR', symbol: '₹' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: [],
+    sections: buildStandardSections('commercial_shop_rental'),
+    diligence: defaultDiligenceForPreset('commercial_shop_rental'),
+    taxConfig: defaultTaxConfigForPreset('commercial_shop_rental'),
+    assetGrowth: defaultAssetGrowthForPreset('commercial_shop_rental'),
+    scaleConfig: {
+      minCashReserveMonths: 3,
+      reinvestPercentOfSurplus: 30,
+      allocationGrowthAdsPct: 20,
+      allocationProductOpsPct: 30,
+      allocationDebtPrepayPct: 50,
+      cacInflationPct: 10,
+      economiesOfScalePct: 1,
+      projectionMonths: 24,
+    },
+  };
+}
+
+export function createInheritedFarmlandLeaseBusiness(): BusinessModel {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: '1.0.0',
+    id: 'sample_farmland_lease',
+    name: 'GreenAcres Inherited Farmland Lease — 10 Acres (Sample)',
+    industry: 'Inherited Agricultural Land Leasing (India)',
+    description:
+      'Inherited 10-acre Indian farmland leased out for farming (INR ₹) showing ₹1.5 Cr land valuation in ROAM, ₹0 income tax u/s 10(1), cash lease yield vs long-term land appreciation.',
+    currency: { code: 'INR', symbol: '₹' },
+    createdAt: now,
+    updatedAt: now,
+    isSample: true,
+    employees: [],
+    sections: buildStandardSections('farmland_lease'),
+    diligence: defaultDiligenceForPreset('farmland_lease'),
+    taxConfig: defaultTaxConfigForPreset('farmland_lease'),
+    assetGrowth: defaultAssetGrowthForPreset('farmland_lease'),
+    scaleConfig: {
+      minCashReserveMonths: 3,
+      reinvestPercentOfSurplus: 30,
+      allocationGrowthAdsPct: 10,
+      allocationProductOpsPct: 90,
+      allocationDebtPrepayPct: 0,
+      cacInflationPct: 5,
+      economiesOfScalePct: 1,
+      projectionMonths: 24,
+    },
+  };
 }
 
 export function createSampleBusiness(): BusinessModel {
@@ -2437,6 +3192,39 @@ export function defaultDiligenceForPreset(preset: BusinessPreset): DiligenceAssu
       ordersPerCustomerPerMonth: 1.0,
       discountRateAnnualPct: 14,
     },
+    pg_house_rental: {
+      archetype: 'hospitality',
+      rampUpMonths: 3,
+      startingVolumePct: 50,
+      arDays: 3,
+      inventoryDays: 2,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 12,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 14,
+    },
+    commercial_shop_rental: {
+      archetype: 'hospitality',
+      rampUpMonths: 4,
+      startingVolumePct: 50,
+      arDays: 7,
+      inventoryDays: 0,
+      apDays: 10,
+      maxMonthlyCapacityUnits: 4,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 12,
+    },
+    farmland_lease: {
+      archetype: 'general',
+      rampUpMonths: 0,
+      startingVolumePct: 100,
+      arDays: 15,
+      inventoryDays: 0,
+      apDays: 0,
+      maxMonthlyCapacityUnits: 10,
+      ordersPerCustomerPerMonth: 1.0,
+      discountRateAnnualPct: 11,
+    },
     blank: {
       archetype: 'general',
       rampUpMonths: 3,
@@ -2466,10 +3254,53 @@ export function defaultTaxConfigForPreset(preset: BusinessPreset): BusinessTaxCo
   if (preset === 'cloud_kitchen_india') {
     return { gstEnabled: true, gstRatePct: 5, gstInputCreditPct: 0, incomeTaxEnabled: true };
   }
+  if (preset === 'pg_house_rental') {
+    return { gstEnabled: false, gstRatePct: 0, gstInputCreditPct: 0, incomeTaxEnabled: true };
+  }
+  if (preset === 'farmland_lease') {
+    return { gstEnabled: false, gstRatePct: 0, gstInputCreditPct: 0, incomeTaxEnabled: false };
+  }
   if (preset === 'airbnb_host' || preset === 'sample_d2c') {
     return { gstEnabled: true, gstRatePct: 12, gstInputCreditPct: 70, incomeTaxEnabled: true };
   }
   return { gstEnabled: true, gstRatePct: 18, gstInputCreditPct: 75, incomeTaxEnabled: true };
+}
+
+export function defaultAssetGrowthForPreset(preset: BusinessPreset): AssetGrowthConfig {
+  if (preset === 'commercial_shop_rental') {
+    return {
+      enabled: true,
+      annualRentEscalationPct: 6,
+      annualPropertyAppreciationPct: 8,
+      annualOpexInflationPct: 4,
+      horizonYears: 10,
+    };
+  }
+  if (preset === 'farmland_lease') {
+    return {
+      enabled: true,
+      annualRentEscalationPct: 5,
+      annualPropertyAppreciationPct: 7.5,
+      annualOpexInflationPct: 4,
+      horizonYears: 10,
+    };
+  }
+  if (preset === 'pg_house_rental' || preset === 'airbnb_host') {
+    return {
+      enabled: true,
+      annualRentEscalationPct: 7,
+      annualPropertyAppreciationPct: preset === 'pg_house_rental' ? 5 : 4,
+      annualOpexInflationPct: 5,
+      horizonYears: 10,
+    };
+  }
+  return {
+    enabled: false,
+    annualRentEscalationPct: 5,
+    annualPropertyAppreciationPct: 0,
+    annualOpexInflationPct: 4,
+    horizonYears: 10,
+  };
 }
 
 export function createBusinessFromTemplate(params: {
@@ -2496,6 +3327,7 @@ export function createBusinessFromTemplate(params: {
     sections: buildStandardSections(params.preset),
     diligence: defaultDiligenceForPreset(params.preset),
     taxConfig: { ...baseTax, ...(params.taxConfig ?? {}) },
+    assetGrowth: defaultAssetGrowthForPreset(params.preset),
     scaleConfig: {
       minCashReserveMonths: 3,
       reinvestPercentOfSurplus: 45,

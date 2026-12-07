@@ -150,9 +150,12 @@ export const NewBusinessModal: React.FC<NewBusinessModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700">
               Starting Template
             </label>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <div className="mt-1.5 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto pr-1">
               {[
                 { id: 'blank', title: 'Blank Canvas', desc: 'All 6 sections ready at 0' },
+                { id: 'pg_house_rental', title: 'PG / House Rooms (₹)', desc: '10 beds, caretaker, GST-exempt' },
+                { id: 'commercial_shop_rental', title: 'Commercial Shops (₹)', desc: 'Land + Build CapEx, 10Y growth' },
+                { id: 'farmland_lease', title: 'Inherited Farmland (₹)', desc: '10 acres leased, ₹0 tax, land growth' },
                 { id: 'cloud_kitchen_india', title: 'Cloud Kitchen (₹)', desc: 'Swiggy/Zomato, food COGS, chefs' },
                 { id: 'airbnb_host', title: 'Airbnb Hosting (₹)', desc: 'ADR, occupancy, cleaning & lease' },
                 { id: 'software_agency', title: 'Software Agency (₹)', desc: 'Sprint retainers, dev COGS, BD' },

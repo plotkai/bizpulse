@@ -178,6 +178,41 @@ export interface BusinessTaxConfig {
   incomeTaxEnabled: boolean;
 }
 
+export interface AssetGrowthConfig {
+  enabled: boolean;
+  annualRentEscalationPct: number;
+  annualPropertyAppreciationPct: number;
+  annualOpexInflationPct: number;
+  horizonYears: number;
+}
+
+export interface AssetGrowthYearPoint {
+  year: number;
+  annualNetRevenue: number;
+  annualOperatingCosts: number;
+  annualNetProfit: number;
+  annualFreeCashFlow: number;
+  cumulativeFreeCashFlow: number;
+  projectedAssetValue: number;
+  remainingDebt: number;
+  totalWealthValue: number;
+}
+
+export interface AssetGrowthEvaluation {
+  config: AssetGrowthConfig;
+  initialAssetBase: number;
+  grossRentalYieldPct: number;
+  netRentalYieldPct: number;
+  year5AnnualRent: number;
+  year5AssetValue: number;
+  yearEndAnnualRent: number;
+  yearEndAssetValue: number;
+  yearEndCumulativeCashFlow: number;
+  yearEndTotalWealthCreated: number;
+  totalReturnCagrPct: number;
+  timelineYears: AssetGrowthYearPoint[];
+}
+
 export interface BusinessModel {
   schemaVersion: string;
   id: string;
@@ -186,6 +221,7 @@ export interface BusinessModel {
   description: string;
   currency: CurrencyConfig;
   taxConfig?: Partial<BusinessTaxConfig>;
+  assetGrowth?: Partial<AssetGrowthConfig>;
   createdAt: string;
   updatedAt: string;
   isSample?: boolean;
@@ -381,4 +417,5 @@ export interface FinancialEvaluation {
   pnlWaterfall: CalculationStep[];
   scaleEvaluation: ScaleEvaluation;
   diligence: DiligenceSummary;
+  assetGrowth: AssetGrowthEvaluation;
 }

@@ -1,4 +1,7 @@
 import {
+  AssetGrowthConfig,
+  AssetGrowthEvaluation,
+  AssetGrowthYearPoint,
   BusinessArchetype,
   BusinessModel,
   BusinessTaxConfig,
@@ -86,6 +89,139 @@ export function resolveTaxConfig(model: BusinessModel): BusinessTaxConfig {
     gstRatePct: Math.max(0, Math.min(28, t.gstRatePct ?? 18)),
     gstInputCreditPct: Math.max(0, Math.min(100, t.gstInputCreditPct ?? 75)),
     incomeTaxEnabled: t.incomeTaxEnabled !== undefined ? Boolean(t.incomeTaxEnabled) : true,
+  };
+}
+
+export function resolveAssetGrowthConfig(model: BusinessModel): AssetGrowthConfig {
+  const s = (model.industry || '').toLowerCase();
+  const isRealEstate = /real\s*estate|property|shop|commercial|pg|hostel|rental|farm|agri|land|airbnb/.test(
+    s
+  );
+  const g = model.assetGrowth ?? {};
+  return {
+    enabled: g.enabled !== undefined ? Boolean(g.enabled) : isRealEstate,
+    annualRentEscalationPct: Math.max(0, Math.min(30, g.annualRentEscalationPct ?? 5)),
+    annualPropertyAppreciationPct: Math.max(
+      -10,
+      Math.min(30, g.annualPropertyAppreciationPct ?? (isRealEstate ? 7 : 0))
+    ),
+    annualOpexInflationPct: Math.max(0, Math.min(20, g.annualOpexInflationPct ?? 4)),
+    horizonYears: Math.max(3, Math.min(20, Math.round(g.horizonYears ?? 10))),
+  };
+}
+
+export function evaluateAssetGrowth(
+  model: BusinessModel,
+  p: {
+    totalManagedAssets: number;
+    totalFunding: number;
+    netRevenueAnnual: number;
+    ebitdaAnnual: number;
+    totalOperatingCostAnnual: number;
+    depreciationAnnual: number;
+    loanPrincipal: number;
+    annualInterestRatePct: number;
+    loanTenureMonths: number;
+    monthlyLoanEmi: number;
+    taxRatePct: number;
+  }
+): AssetGrowthEvaluation {
+  const config = resolveAssetGrowthConfig(model);
+  const initialAssetBase =
+    p.totalManagedAssets > 0 ? p.totalManagedAssets : p.totalFunding;
+  const grossRentalYieldPct =
+    initialAssetBase > 0 ? (p.netRevenueAnnual / initialAssetBase) * 100 : 0;
+  const netRentalYieldPct =
+    initialAssetBase > 0 ? (p.ebitdaAnnual / initialAssetBase) * 100 : 0;
+
+  const timelineYears: AssetGrowthYearPoint[] = [];
+  let remainingDebt = p.loanPrincipal;
+  let totalMonthsElapsed = 0;
+  let cumulativeFreeCashFlow = 0;
+  const monthlyRate = p.annualInterestRatePct / 100 / 12;
+
+  for (let y = 1; y <= config.horizonYears; y++) {
+    const revMult = Math.pow(1 + config.annualRentEscalationPct / 100, y - 1);
+    const costMult = Math.pow(1 + config.annualOpexInflationPct / 100, y - 1);
+
+    const annualNetRevenue = p.netRevenueAnnual * revMult;
+    const annualOperatingCosts = p.totalOperatingCostAnnual * costMult;
+    const annualEbitda = annualNetRevenue - annualOperatingCosts;
+    const annualEbit = annualEbitda - p.depreciationAnnual;
+
+    let yearInterest = 0;
+    let yearPrincipal = 0;
+    for (let m = 1; m <= 12; m++) {
+      totalMonthsElapsed++;
+      if (
+        remainingDebt > 0.01 &&
+        p.loanTenureMonths > 0 &&
+        totalMonthsElapsed <= p.loanTenureMonths
+      ) {
+        const mInt = remainingDebt * monthlyRate;
+        const mPrin = Math.min(
+          remainingDebt,
+          Math.max(0, p.monthlyLoanEmi - mInt)
+        );
+        yearInterest += mInt;
+        yearPrincipal += mPrin;
+        remainingDebt = Math.max(0, remainingDebt - mPrin);
+      }
+    }
+
+    const annualEbt = annualEbit - yearInterest;
+    const annualTax = annualEbt > 0 ? annualEbt * (p.taxRatePct / 100) : 0;
+    const annualNetProfit = annualEbt - annualTax;
+    const annualFreeCashFlow =
+      annualNetProfit + p.depreciationAnnual - yearPrincipal;
+    cumulativeFreeCashFlow += annualFreeCashFlow;
+
+    const projectedAssetValue =
+      initialAssetBase * Math.pow(1 + config.annualPropertyAppreciationPct / 100, y);
+    const totalWealthValue =
+      cumulativeFreeCashFlow + projectedAssetValue - remainingDebt;
+
+    timelineYears.push({
+      year: y,
+      annualNetRevenue,
+      annualOperatingCosts,
+      annualNetProfit,
+      annualFreeCashFlow,
+      cumulativeFreeCashFlow,
+      projectedAssetValue,
+      remainingDebt,
+      totalWealthValue,
+    });
+  }
+
+  const y5 = timelineYears[Math.min(4, timelineYears.length - 1)];
+  const yEnd = timelineYears[timelineYears.length - 1];
+  const initialEquityInAssets = Math.max(
+    1,
+    initialAssetBase > p.loanPrincipal
+      ? initialAssetBase - p.loanPrincipal
+      : initialAssetBase
+  );
+  const finalWealth = yEnd ? yEnd.totalWealthValue : initialEquityInAssets;
+  const totalReturnCagrPct =
+    initialEquityInAssets > 0 && finalWealth > 0 && config.horizonYears > 0
+      ? (Math.pow(finalWealth / initialEquityInAssets, 1 / config.horizonYears) - 1) *
+        100
+      : 0;
+
+  return {
+    config,
+    initialAssetBase,
+    grossRentalYieldPct,
+    netRentalYieldPct,
+    year5AnnualRent: y5 ? y5.annualNetRevenue : p.netRevenueAnnual,
+    year5AssetValue: y5 ? y5.projectedAssetValue : initialAssetBase,
+    yearEndAnnualRent: yEnd ? yEnd.annualNetRevenue : p.netRevenueAnnual,
+    yearEndAssetValue: yEnd ? yEnd.projectedAssetValue : initialAssetBase,
+    yearEndCumulativeCashFlow: yEnd ? yEnd.cumulativeFreeCashFlow : 0,
+    yearEndTotalWealthCreated: yEnd ? yEnd.totalWealthValue : initialAssetBase,
+    totalReturnCagrPct,
+    timelineYears,
   };
 }
 
@@ -994,6 +1130,22 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     loanPrincipal,
   });
 
+  // 11. MULTI-YEAR ASSET & LEASE GROWTH (Rent escalation + property/land appreciation)
+  const assetGrowth = evaluateAssetGrowth(model, {
+    totalManagedAssets: effectiveManagedAssets,
+    totalFunding,
+    netRevenueAnnual,
+    ebitdaAnnual,
+    totalOperatingCostAnnual:
+      (totalCogsMonthly + totalMarketingMonthly + totalOpexMonthly) * 12,
+    depreciationAnnual,
+    loanPrincipal,
+    annualInterestRatePct,
+    loanTenureMonths,
+    monthlyLoanEmi,
+    taxRatePct,
+  });
+
   return {
     equityCapital,
     loanPrincipal,
@@ -1105,6 +1257,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     pnlWaterfall,
     scaleEvaluation,
     diligence,
+    assetGrowth,
   };
 }
 

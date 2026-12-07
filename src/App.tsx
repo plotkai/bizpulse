@@ -17,6 +17,7 @@ import {
   Moon,
 } from 'lucide-react';
 import {
+  AssetGrowthConfig,
   BusinessModel,
   BusinessTaxConfig,
   CurrencyConfig,
@@ -786,6 +787,12 @@ export function App() {
               business={activeBusiness}
               evaluation={evaluation}
               onJumpToSections={() => setActiveTab('sections')}
+              onChangeAssetGrowth={(patch: Partial<AssetGrowthConfig>) =>
+                updateActiveBusiness((biz) => ({
+                  ...biz,
+                  assetGrowth: { ...(biz.assetGrowth ?? {}), ...patch },
+                }))
+              }
             />
           )}
 
