@@ -442,3 +442,90 @@ test('Live store keeps only Sahyadri showcase sample while preserving user model
   assert.equal(parsed.ok, true);
   assert.equal(parsed.businesses.length, 12);
 });
+
+test('Compatible unit & frequency conversions honor years/months, annual volume/customers, and per-customer ad spend', () => {
+  const base = createBusinessFromTemplate({
+    name: 'Conversion Base',
+    industry: 'Services',
+    description: '',
+    preset: 'blank',
+    taxConfig: { gstEnabled: false, incomeTaxEnabled: false },
+  });
+
+  const cap = base.sections.find((s) => s.kind === 'capital')!;
+  const rev = base.sections.find((s) => s.kind === 'revenue')!;
+  const mkt = base.sections.find((s) => s.kind === 'marketing')!;
+  const tax = base.sections.find((s) => s.kind === 'tax_efficiency')!;
+
+  cap.fields.find((f) => f.bucket === 'equity_capital')!.value = 500000;
+  cap.fields.find((f) => f.bucket === 'debt_principal')!.value = 600000;
+  cap.fields.find((f) => f.bucket === 'debt_rate_annual')!.value = 12;
+  cap.fields.find((f) => f.bucket === 'one_time_capex')!.value = 300000;
+
+  const tenureField = cap.fields.find((f) => f.bucket === 'debt_tenure_months')!;
+  tenureField.value = 60;
+  tenureField.unit = 'months';
+
+  const priceField = rev.fields.find((f) => f.bucket === 'revenue_price')!;
+  priceField.value = 1000;
+  const volField = rev.fields.find((f) => f.bucket === 'revenue_volume')!;
+  volField.value = 100;
+  volField.frequency = 'monthly';
+  const retField = rev.fields.find((f) => f.bucket === 'retention_months')!;
+  retField.value = 24;
+  retField.unit = 'months';
+
+  const custField = mkt.fields.find((f) => f.bucket === 'marketing_paid_customers')!;
+  custField.value = 10;
+  custField.frequency = 'monthly';
+  const adField = mkt.fields.find((f) => f.bucket === 'marketing_ad_spend')!;
+  adField.value = 200;
+  adField.frequency = 'per_customer';
+
+  const depField = tax.fields.find((f) => f.bucket === 'depreciation_life_years')!;
+  depField.value = 5;
+  depField.unit = 'years';
+
+  const evMonthly = evaluateBusinessModel(base);
+  assert.equal(Math.round(evMonthly.adSpendMonthly), 2000); // 10 customers * 200 (not 100 units * 200)
+
+  // Clone and express equivalent values using Years & Annual frequencies
+  const converted = JSON.parse(JSON.stringify(base)) as typeof base;
+  const cCap = converted.sections.find((s) => s.kind === 'capital')!;
+  const cRev = converted.sections.find((s) => s.kind === 'revenue')!;
+  const cMkt = converted.sections.find((s) => s.kind === 'marketing')!;
+  const cTax = converted.sections.find((s) => s.kind === 'tax_efficiency')!;
+
+  const cTenure = cCap.fields.find((f) => f.bucket === 'debt_tenure_months')!;
+  cTenure.value = 5;
+  cTenure.unit = 'years';
+
+  const cVol = cRev.fields.find((f) => f.bucket === 'revenue_volume')!;
+  cVol.value = 1200;
+  cVol.frequency = 'annual';
+
+  const cRet = cRev.fields.find((f) => f.bucket === 'retention_months')!;
+  cRet.value = 2;
+  cRet.unit = 'years';
+
+  const cCust = cMkt.fields.find((f) => f.bucket === 'marketing_paid_customers')!;
+  cCust.value = 120;
+  cCust.frequency = 'annual';
+
+  const cDep = cTax.fields.find((f) => f.bucket === 'depreciation_life_years')!;
+  cDep.value = 60;
+  cDep.unit = 'months';
+
+  const evConverted = evaluateBusinessModel(converted);
+
+  assert.equal(evConverted.loanTenureMonths, 60);
+  assert.equal(Math.round(evConverted.monthlyLoanEmi), Math.round(evMonthly.monthlyLoanEmi));
+  assert.equal(evConverted.monthlyUnits, 100);
+  assert.equal(evConverted.netRevenueMonthly, evMonthly.netRevenueMonthly);
+  assert.equal(evConverted.customerLifespanMonths, 24);
+  assert.equal(evConverted.paidCustomersAcquiredMonthly, 10);
+  assert.equal(Math.round(evConverted.adSpendMonthly), 2000);
+  assert.equal(Math.round(evConverted.depreciationMonthly), 5000); // 300k / (60 months = 5 yrs * 12)
+  assert.equal(Math.round(evConverted.depreciationMonthly), Math.round(evMonthly.depreciationMonthly));
+  assert.equal(Math.round(evConverted.ltv), Math.round(evMonthly.ltv));
+});

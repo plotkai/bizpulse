@@ -346,6 +346,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                               priceValue: revPriceFields[0].value,
                               volumeLabel: revVolumeFields[0].label,
                               volumeValue: revVolumeFields[0].value,
+                              volumeFrequency: revVolumeFields[0].frequency,
                               onUpdateName: (label: string) =>
                                 onUpsertField(section.id, {
                                   ...revPriceFields[0],
@@ -534,7 +535,10 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                           ? {
                               name: revPriceFields[0].label,
                               unitPrice: revPriceFields[0].value,
-                              monthlyUnits: revVolumeFields[0].value,
+                              monthlyUnits:
+                                revVolumeFields[0].frequency === 'annual'
+                                  ? revVolumeFields[0].value / 12
+                                  : revVolumeFields[0].value,
                             }
                           : undefined
                       }

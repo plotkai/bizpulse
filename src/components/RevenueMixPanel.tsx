@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Layers, Plus, Trash2, ArrowRight, Pencil } from 'lucide-react';
-import { CurrencyConfig, RevenueLineItem } from '../types/model';
+import { CurrencyConfig, FieldFrequency, RevenueLineItem } from '../types/model';
 import { formatCurrency, uid } from '../utils/format';
 import { HelpTooltip } from './HelpTooltip';
 
@@ -9,6 +9,7 @@ export interface PrimaryOfferInfo {
   priceValue: number;
   volumeLabel: string;
   volumeValue: number;
+  volumeFrequency?: FieldFrequency;
   onUpdateName?: (label: string) => void;
   onUpdatePrice?: (val: number) => void;
   onUpdateVolume?: (val: number) => void;
@@ -67,11 +68,18 @@ export const RevenueMixPanel: React.FC<RevenueMixPanelProps> = ({
   };
 
   const totalOffersCount = (primaryOffer ? 1 : 0) + revenueLines.length;
-  const primaryRev = primaryOffer
-    ? Math.max(0, primaryOffer.priceValue) * Math.max(0, primaryOffer.volumeValue)
+  const primaryUnitsMonthly = primaryOffer
+    ? Math.max(
+        0,
+        primaryOffer.volumeFrequency === 'annual'
+          ? primaryOffer.volumeValue / 12
+          : primaryOffer.volumeValue
+      )
     : 0;
-  const totalProductUnits =
-    Math.max(0, primaryOffer?.volumeValue ?? 0) + multiSkuUnitsMonthly;
+  const primaryRev = primaryOffer
+    ? Math.max(0, primaryOffer.priceValue) * primaryUnitsMonthly
+    : 0;
+  const totalProductUnits = primaryUnitsMonthly + multiSkuUnitsMonthly;
   const totalProductRevenue = primaryRev + multiSkuRevenueMonthly;
 
   return (
@@ -183,10 +191,18 @@ export const RevenueMixPanel: React.FC<RevenueMixPanelProps> = ({
               </div>
               <div>
                 <label className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                  <span>Monthly Sales (Units)</span>
+                  <span>
+                    {primaryOffer.volumeFrequency === 'annual'
+                      ? `Annual Sales (${Math.round(primaryUnitsMonthly)}/mo)`
+                      : 'Monthly Sales (Units)'}
+                  </span>
                   <HelpTooltip
-                    title="Monthly Volume"
-                    body={`Synced with "${primaryOffer.volumeLabel}" — how many units you expect to sell per month.`}
+                    title={primaryOffer.volumeFrequency === 'annual' ? 'Annual Volume (÷12)' : 'Monthly Volume'}
+                    body={`Synced with "${primaryOffer.volumeLabel}" — ${
+                      primaryOffer.volumeFrequency === 'annual'
+                        ? 'divided automatically by 12 into monthly units.'
+                        : 'how many units you expect to sell per month.'
+                    }`}
                   />
                 </label>
                 <input

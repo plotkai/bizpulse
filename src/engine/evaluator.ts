@@ -31,14 +31,34 @@ function sumRawBucket(fields: ModelField[], bucket: FieldBucket): number {
     .reduce((acc, f) => acc + (Number.isFinite(f.value) ? f.value : 0), 0);
 }
 
+function toMonthsValue(field: ModelField): number {
+  const v = Number.isFinite(field.value) ? field.value : 0;
+  return field.unit === 'years' ? v * 12 : v;
+}
+
+function toYearsValue(field: ModelField): number {
+  const v = Number.isFinite(field.value) ? field.value : 0;
+  return field.unit === 'months' ? v / 12 : v;
+}
+
+function toMonthlyCount(field: ModelField): number {
+  const v = Number.isFinite(field.value) ? field.value : 0;
+  return field.frequency === 'annual' ? v / 12 : v;
+}
+
 /** Avoids summing duplicate rate/tenure fields (e.g. 10% + 10% = 20%); averages non-zero fields instead. */
-function scalarBucket(fields: ModelField[], bucket: FieldBucket): { value: number; hasDuplicate: boolean } {
+function scalarBucket(
+  fields: ModelField[],
+  bucket: FieldBucket,
+  normalize: (f: ModelField) => number = (f) => f.value
+): { value: number; hasDuplicate: boolean } {
   const matching = fields.filter((f) => f.bucket === bucket && Number.isFinite(f.value));
   const hasDuplicate = matching.length > 1;
   if (matching.length === 0) return { value: 0, hasDuplicate: false };
-  const nonZero = matching.filter((f) => f.value > 0);
-  const pool = nonZero.length > 0 ? nonZero : matching;
-  const avg = pool.reduce((a, f) => a + f.value, 0) / pool.length;
+  const resolved = matching.map((f) => ({ raw: f, val: normalize(f) }));
+  const nonZero = resolved.filter((x) => x.val > 0);
+  const pool = nonZero.length > 0 ? nonZero : resolved;
+  const avg = pool.reduce((a, x) => a + x.val, 0) / pool.length;
   return { value: avg, hasDuplicate };
 }
 
@@ -337,7 +357,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     .reduce((acc, f) => acc + toOneTime(f), 0);
 
   const rateRes = scalarBucket(allFields, 'debt_rate_annual');
-  const tenureRes = scalarBucket(allFields, 'debt_tenure_months');
+  const tenureRes = scalarBucket(allFields, 'debt_tenure_months', toMonthsValue);
   const primaryAnnualRate = Math.max(0, rateRes.value);
   const primaryTenureMonths = Math.max(0, tenureRes.value);
 
@@ -440,7 +460,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
     // Pair fields index-by-index instead of cross-multiplying sums
     for (let i = 0; i < priceFields.length; i++) {
       const p = Math.max(0, Number.isFinite(priceFields[i].value) ? priceFields[i].value : 0);
-      const q = Math.max(0, Number.isFinite(volumeFields[i].value) ? volumeFields[i].value : 0);
+      const q = Math.max(0, toMonthlyCount(volumeFields[i]));
       coreProductRevenueMonthly += p * q;
       coreMonthlyUnits += q;
     }
@@ -453,7 +473,10 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
             priceFields.length
         : sumRawBucket(allFields, 'revenue_price')
     );
-    coreMonthlyUnits = Math.max(0, sumRawBucket(allFields, 'revenue_volume'));
+    coreMonthlyUnits = Math.max(
+      0,
+      volumeFields.reduce((a, f) => a + toMonthlyCount(f), 0)
+    );
     coreProductRevenueMonthly = ticketPrice * coreMonthlyUnits;
   }
 
@@ -489,7 +512,9 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
 
   const customerLifespanMonths = Math.max(
     1,
-    sumRawBucket(allFields, 'retention_months') || 1
+    allFields
+      .filter((f) => f.bucket === 'retention_months')
+      .reduce((acc, f) => acc + toMonthsValue(f), 0) || 1
   );
 
   const additionalRecurringRevenueMonthly = allFields
@@ -595,18 +620,25 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const grossMarginPct = safeDiv(grossProfitMonthly, netRevenueMonthly, 0) * 100;
 
   // 5. MARKETING, ADS, CUSTOMERS & FIXED LTV
+  const paidCustomersRaw = Math.max(
+    0,
+    allFields
+      .filter((f) => f.bucket === 'marketing_paid_customers')
+      .reduce((acc, f) => acc + toMonthlyCount(f), 0)
+  );
+  const adPerCustomerBase =
+    paidCustomersRaw > 0
+      ? paidCustomersRaw
+      : monthlyUnits / assumptions.ordersPerCustomerPerMonth;
+
   const adSpendMonthlyRaw = allFields
     .filter((f) => f.bucket === 'marketing_ad_spend')
     .reduce(
       (acc, f) =>
-        acc + toMonthly(f, monthlyUnits, monthlyUnits, netRevenueMonthly),
+        acc + toMonthly(f, monthlyUnits, adPerCustomerBase, netRevenueMonthly),
       0
     );
 
-  const paidCustomersRaw = Math.max(
-    0,
-    sumRawBucket(allFields, 'marketing_paid_customers')
-  );
   const directCacInput = Math.max(
     0,
     sumRawBucket(allFields, 'marketing_cac_direct')
@@ -706,7 +738,7 @@ export function evaluateBusinessModel(model: BusinessModel): FinancialEvaluation
   const ebitdaAnnual = ebitdaMonthly * 12;
   const ebitdaMarginPct = safeDiv(ebitdaMonthly, netRevenueMonthly, 0) * 100;
 
-  const depLifeRes = scalarBucket(allFields, 'depreciation_life_years');
+  const depLifeRes = scalarBucket(allFields, 'depreciation_life_years', toYearsValue);
   const depLifeYears = depLifeRes.value;
   const depManualMonthly = allFields
     .filter((f) => f.bucket === 'depreciation_manual')
