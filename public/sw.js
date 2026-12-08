@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bizpulse-pwa-v1';
+const CACHE_NAME = 'bizpulse-pwa-v2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

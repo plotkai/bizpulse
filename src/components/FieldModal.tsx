@@ -419,12 +419,12 @@ const UNIT_LABELS: Record<FieldUnit, string> = {
 };
 
 const FREQ_LABELS: Record<FieldFrequency, string> = {
-  monthly: 'Monthly',
-  annual: 'Annual (auto-divided by 12)',
+  monthly: 'Monthly (Flat ₹ / month)',
+  annual: 'Annual (Auto-divided by 12)',
   one_time: 'One-Time (Startup / Capital / Fixed Term)',
-  per_unit: 'Per Unit Sold (scales with Volume)',
-  per_customer: 'Per Customer Acquired',
-  rate: 'Rate / Percentage',
+  per_unit: 'Per Unit Sold (₹ × monthly units)',
+  per_customer: 'Per Customer Acquired (₹ × customers/mo)',
+  rate: 'Rate (% of Revenue)',
 };
 
 function clampUnitForBucket(u: FieldUnit | undefined, preset?: BucketOptionMeta): FieldUnit {
@@ -755,6 +755,62 @@ export const FieldModal: React.FC<FieldModalProps> = ({
               <p className="text-[11px] text-slate-500">
                 {selectedBucketInfo.guardNote}
               </p>
+            )}
+
+            {bucket !== 'info_driver' && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                <span className="font-bold text-slate-800">How this calculates: </span>
+                {frequency === 'rate' ? (
+                  <span>
+                    <strong>{Number(value) || 0}%</strong> of monthly{' '}
+                    {bucket === 'revenue_recurring'
+                      ? 'Gross Product Revenue'
+                      : 'Net Revenue'}{' '}
+                    (uses <strong>Unit = %</strong>).
+                  </span>
+                ) : frequency === 'per_customer' ? (
+                  <span>
+                    <strong>₹{Number(value) || 0}</strong> ×{' '}
+                    {bucket === 'marketing_cac_direct' || bucket === 'marketing_ad_spend'
+                      ? 'New Paid Customers Acquired/mo'
+                      : 'Acquired Customers/mo (or Active Customers if Paid Customers = 0)'}
+                    . Use <strong>Rate (% of Revenue)</strong> if you want a % instead of ₹.
+                  </span>
+                ) : frequency === 'per_unit' ? (
+                  <span>
+                    <strong>₹{Number(value) || 0}</strong> × Monthly Sales Units. Use{' '}
+                    <strong>Rate (% of Revenue)</strong> if you want a % instead of ₹.
+                  </span>
+                ) : frequency === 'annual' ? (
+                  <span>
+                    {unit === 'count'
+                      ? `${Number(value) || 0} ÷ 12 = ${((Number(value) || 0) / 12).toFixed(1)}/month`
+                      : `₹${Number(value) || 0} ÷ 12 = ₹${((Number(value) || 0) / 12).toFixed(0)}/month`}
+                    .
+                  </span>
+                ) : bucket === 'equity_capital' ||
+                  bucket === 'debt_principal' ||
+                  bucket === 'one_time_capex' ||
+                  bucket === 'managed_asset' ? (
+                  <span>Counted once on Day 0 (does not repeat monthly).</span>
+                ) : bucket === 'debt_tenure_months' || bucket === 'retention_months' ? (
+                  <span>
+                    {Number(value) || 0} {unit}
+                    {unit === 'years' ? ` (= ${(Number(value) || 0) * 12} months)` : ''}
+                    .
+                  </span>
+                ) : bucket === 'depreciation_life_years' ? (
+                  <span>
+                    {Number(value) || 0} {unit}
+                    {unit === 'months' ? ` (= ${((Number(value) || 0) / 12).toFixed(2)} years)` : ''}
+                    .
+                  </span>
+                ) : unit === 'count' ? (
+                  <span>{Number(value) || 0} per month.</span>
+                ) : (
+                  <span>Flat ₹{Number(value) || 0} added every month.</span>
+                )}
+              </div>
             )}
           </div>
 

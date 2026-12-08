@@ -441,6 +441,73 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                                   <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                                     {field.metadata.categoryTag}
                                   </span>
+                                  {evaluation &&
+                                    (field.bucket === 'opex' ||
+                                      field.bucket === 'cogs_direct' ||
+                                      field.bucket === 'revenue_recurring' ||
+                                      field.bucket === 'marketing_ad_spend' ||
+                                      field.bucket === 'depreciation_manual') &&
+                                    (field.frequency === 'per_customer' ||
+                                      field.frequency === 'per_unit' ||
+                                      field.frequency === 'rate' ||
+                                      field.frequency === 'annual') && (() => {
+                                      const multiSkuUnitsWithOwnCogs = revenueLines
+                                        .filter(
+                                          (l) =>
+                                            Number.isFinite(l.directCogsPerUnit) &&
+                                            l.directCogsPerUnit > 0
+                                        )
+                                        .reduce(
+                                          (acc, l) =>
+                                            acc + Math.max(0, l.monthlyUnits),
+                                          0
+                                        );
+                                      const unitBase =
+                                        field.bucket === 'cogs_direct'
+                                          ? Math.max(
+                                              0,
+                                              evaluation.monthlyUnits -
+                                                multiSkuUnitsWithOwnCogs
+                                            )
+                                          : evaluation.monthlyUnits;
+                                      const custBase =
+                                        field.bucket === 'cogs_direct'
+                                          ? unitBase
+                                          : field.bucket === 'revenue_recurring'
+                                          ? evaluation.monthlyUnits
+                                          : field.bucket === 'marketing_ad_spend'
+                                          ? evaluation.paidCustomersAcquiredMonthly >
+                                            0
+                                            ? evaluation.paidCustomersAcquiredMonthly
+                                            : evaluation.uniqueActiveCustomersMonthly
+                                          : evaluation.paidCustomersAcquiredMonthly >
+                                            0
+                                          ? evaluation.paidCustomersAcquiredMonthly
+                                          : evaluation.uniqueActiveCustomersMonthly;
+                                      const monthlyEq =
+                                        field.frequency === 'annual'
+                                          ? field.value / 12
+                                          : field.frequency === 'per_unit'
+                                          ? field.value * unitBase
+                                          : field.frequency === 'per_customer'
+                                          ? field.value * custBase
+                                          : (field.value / 100) *
+                                            (field.bucket === 'revenue_recurring'
+                                              ? evaluation.grossProductRevenueMonthly
+                                              : evaluation.netRevenueMonthly);
+                                      return (
+                                        <span className="mono-num rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                          = {formatMetric(monthlyEq, 'currency', currency)}/mo
+                                        </span>
+                                      );
+                                    })()}
+                                  {field.unit === 'percent' &&
+                                    field.frequency !== 'rate' &&
+                                    field.bucket !== 'info_driver' && (
+                                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                        % requires Frequency: Rate — click ✎ to fix
+                                      </span>
+                                    )}
                                   {field.bucket === 'tax_rate' &&
                                     evaluation &&
                                     !evaluation.incomeTaxEnabled && (
