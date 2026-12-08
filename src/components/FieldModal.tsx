@@ -18,6 +18,9 @@ export interface BucketOptionMeta {
   example: string;
   defaultUnit: FieldUnit;
   defaultFreq: FieldFrequency;
+  allowedUnits: FieldUnit[];
+  allowedFreqs: FieldFrequency[];
+  guardNote?: string;
   defaultCategory: string;
   defaultKeyword: string;
 }
@@ -31,6 +34,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: 'Owner savings ₹10,00,000 or angel seed capital.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    allowedUnits: ['currency'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always counted once on Day 0 (does not repeat monthly).',
     defaultCategory: 'Equity',
     defaultKeyword: 'ROI',
   },
@@ -42,6 +48,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹5,00,000 Mudra term loan or equipment finance.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    allowedUnits: ['currency'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always counted as Day-0 borrowed principal.',
     defaultCategory: 'Debt',
     defaultKeyword: 'EMI / Debt Service',
   },
@@ -53,6 +62,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '10.5% or 12% per annum business loan rate.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    allowedUnits: ['percent'],
+    allowedFreqs: ['rate'],
+    guardNote: 'Always evaluated as annual interest %.',
     defaultCategory: 'Debt Terms',
     defaultKeyword: 'EMI / Debt Service',
   },
@@ -64,6 +76,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '36 months (3 years) or 120 months (10 years).',
     defaultUnit: 'months',
     defaultFreq: 'one_time',
+    allowedUnits: ['months'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always enter duration in months (e.g. 60 for 5 years).',
     defaultCategory: 'Debt Terms',
     defaultKeyword: 'DSCR',
   },
@@ -75,6 +90,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: 'Kitchen equipment, interiors, laptops, or commercial shop construction.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    allowedUnits: ['currency'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always deducted once on Day 0 as setup CapEx.',
     defaultCategory: 'CapEx',
     defaultKeyword: 'ROAM',
   },
@@ -86,6 +104,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: 'Commercial/farmland plot value, initial inventory float, or rental security deposit.',
     defaultUnit: 'currency',
     defaultFreq: 'one_time',
+    allowedUnits: ['currency'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always treated as a Day-0 non-depreciating managed asset.',
     defaultCategory: 'Assets',
     defaultKeyword: 'ROAM',
   },
@@ -97,6 +118,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹499 average order, ₹26,000 monthly shop rent, or ₹4,800 nightly rate.',
     defaultUnit: 'currency',
     defaultFreq: 'per_unit',
+    allowedUnits: ['currency'],
+    allowedFreqs: ['per_unit'],
+    guardNote: 'Always price per single unit sold.',
     defaultCategory: 'Pricing',
     defaultKeyword: 'Gross Revenue',
   },
@@ -108,6 +132,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '1,200 orders/mo, 4 shops leased, or 64 nights booked.',
     defaultUnit: 'count',
     defaultFreq: 'monthly',
+    allowedUnits: ['count'],
+    allowedFreqs: ['monthly'],
+    guardNote: 'Always enter expected monthly unit volume.',
     defaultCategory: 'Volume',
     defaultKeyword: 'Gross Revenue',
   },
@@ -119,6 +146,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹15,000/mo CAM maintenance fee or ₹30,000/mo cleaning add-ons.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    allowedUnits: ['currency', 'percent'],
+    allowedFreqs: ['monthly', 'annual', 'per_unit', 'per_customer', 'rate'],
+    guardNote: 'Annual auto-divides by 12; Rate multiplies % against Gross Product Revenue.',
     defaultCategory: 'Recurring',
     defaultKeyword: 'Net Revenue',
   },
@@ -130,6 +160,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '3% vacancy buffer, promo coupons, or product return rate.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    allowedUnits: ['percent'],
+    allowedFreqs: ['rate'],
+    guardNote: 'Always % deducted from Gross Revenue.',
     defaultCategory: 'Contra-Revenue',
     defaultKeyword: 'Net Revenue',
   },
@@ -141,6 +174,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '6 months D2C repeat retention or 36 months commercial shop lease.',
     defaultUnit: 'months',
     defaultFreq: 'one_time',
+    allowedUnits: ['months'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always enter retention/lease lifespan in months.',
     defaultCategory: 'Retention',
     defaultKeyword: 'LTV',
   },
@@ -152,6 +188,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹135 raw food cost/order, ₹110 courier, or ₹550 Airbnb turnover cleaning.',
     defaultUnit: 'currency',
     defaultFreq: 'per_unit',
+    allowedUnits: ['currency', 'percent'],
+    allowedFreqs: ['monthly', 'annual', 'per_unit', 'per_customer', 'rate'],
+    guardNote: 'Supports Monthly, Annual (÷12), Per Unit, Per Customer, or Rate (%). For Day-0 setup costs, use One-Time CapEx.',
     defaultCategory: 'Direct COGS',
     defaultKeyword: 'COGS',
   },
@@ -163,6 +202,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '2% Razorpay/UPI MDR or 22% Swiggy/Zomato commission.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    allowedUnits: ['percent'],
+    allowedFreqs: ['rate'],
+    guardNote: 'Always % applied to Net Revenue.',
     defaultCategory: 'Transaction Fee',
     defaultKeyword: 'Gross Margin',
   },
@@ -174,6 +216,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹35,000/mo Instagram/Google ads or ₹4,500/mo NoBroker listings.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    allowedUnits: ['currency', 'percent'],
+    allowedFreqs: ['monthly', 'annual', 'per_unit', 'rate'],
+    guardNote: 'Supports Monthly, Annual (÷12), Per Unit, or Rate (%). Use Target CAC bucket for per-customer CAC.',
     defaultCategory: 'Paid Ads',
     defaultKeyword: 'ROAS',
   },
@@ -185,6 +230,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '250 new first-time buyers/mo or 2 new PG tenants/mo.',
     defaultUnit: 'count',
     defaultFreq: 'monthly',
+    allowedUnits: ['count'],
+    allowedFreqs: ['monthly'],
+    guardNote: 'Always enter new paid customers acquired per month.',
     defaultCategory: 'Acquisition',
     defaultKeyword: 'CAC',
   },
@@ -196,6 +244,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹350 cost per acquired customer.',
     defaultUnit: 'currency',
     defaultFreq: 'per_customer',
+    allowedUnits: ['currency'],
+    allowedFreqs: ['per_customer'],
+    guardNote: 'Always currency cost per acquired customer.',
     defaultCategory: 'Acquisition',
     defaultKeyword: 'LTV:CAC',
   },
@@ -207,6 +258,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '2%–5% inside sales or broker commission.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    allowedUnits: ['percent'],
+    allowedFreqs: ['rate'],
+    guardNote: 'Always % applied to Net Revenue.',
     defaultCategory: 'Commission',
     defaultKeyword: 'Contribution Margin',
   },
@@ -218,6 +272,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹45,000 office/kitchen rent, electricity, internet, or CA accounting retainer.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    allowedUnits: ['currency', 'percent'],
+    allowedFreqs: ['monthly', 'annual', 'per_unit', 'per_customer', 'rate'],
+    guardNote: 'Supports Monthly, Annual (÷12), Per Unit, Per Customer, or Rate (%). For Day-0 outlays, use One-Time CapEx.',
     defaultCategory: 'Facilities',
     defaultKeyword: 'OpEx',
   },
@@ -229,6 +286,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '5 years for furniture/kitchen gear or 30 years for RCC building.',
     defaultUnit: 'years',
     defaultFreq: 'one_time',
+    allowedUnits: ['years'],
+    allowedFreqs: ['one_time'],
+    guardNote: 'Always enter asset useful life in years (e.g. 5 or 20).',
     defaultCategory: 'Depreciation',
     defaultKeyword: 'EBIT',
   },
@@ -240,6 +300,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '₹5,000/mo software/patent amortization.',
     defaultUnit: 'currency',
     defaultFreq: 'monthly',
+    allowedUnits: ['currency', 'percent'],
+    allowedFreqs: ['monthly', 'annual', 'per_unit', 'per_customer', 'rate'],
+    guardNote: 'Supports Monthly, Annual (÷12), Per Unit, Per Customer, or Rate (%).',
     defaultCategory: 'Depreciation',
     defaultKeyword: 'EBIT',
   },
@@ -251,6 +314,9 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     example: '25.17% domestic company (u/s 115BAA) or 0% for exempt agricultural lease.',
     defaultUnit: 'percent',
     defaultFreq: 'rate',
+    allowedUnits: ['percent'],
+    allowedFreqs: ['rate'],
+    guardNote: 'Always effective % applied on positive EBT.',
     defaultCategory: 'Tax',
     defaultKeyword: 'Net Profit',
   },
@@ -261,7 +327,10 @@ export const BUCKET_OPTIONS: BucketOptionMeta[] = [
     hint: 'Displayed neatly with metadata in the section without altering P&L, cash flow, or taxes.',
     example: 'Square footage (1,200 sq ft) or total menu items count.',
     defaultUnit: 'count',
-    defaultFreq: 'monthly',
+    defaultFreq: 'one_time',
+    allowedUnits: ['count', 'currency', 'percent', 'months', 'years', 'ratio'],
+    allowedFreqs: ['one_time', 'monthly', 'annual', 'per_unit', 'per_customer', 'rate'],
+    guardNote: 'Reference note only — unit and frequency do not alter financial calculations.',
     defaultCategory: 'Custom',
     defaultKeyword: '',
   },
@@ -340,6 +409,34 @@ interface FieldModalProps {
   onClose: () => void;
 }
 
+const UNIT_LABELS: Record<FieldUnit, string> = {
+  currency: 'Currency (₹ INR)',
+  percent: 'Percentage (%)',
+  count: 'Count / Units (#)',
+  months: 'Months',
+  years: 'Years',
+  ratio: 'Ratio / Multiplier (x)',
+};
+
+const FREQ_LABELS: Record<FieldFrequency, string> = {
+  monthly: 'Monthly',
+  annual: 'Annual (auto-divided by 12)',
+  one_time: 'One-Time (Startup / Capital / Fixed Term)',
+  per_unit: 'Per Unit Sold (scales with Volume)',
+  per_customer: 'Per Customer Acquired',
+  rate: 'Rate / Percentage',
+};
+
+function clampUnitForBucket(u: FieldUnit | undefined, preset?: BucketOptionMeta): FieldUnit {
+  if (!preset) return u ?? 'currency';
+  return u && preset.allowedUnits.includes(u) ? u : preset.defaultUnit;
+}
+
+function clampFreqForBucket(f: FieldFrequency | undefined, preset?: BucketOptionMeta): FieldFrequency {
+  if (!preset) return f ?? 'monthly';
+  return f && preset.allowedFreqs.includes(f) ? f : preset.defaultFreq;
+}
+
 export const FieldModal: React.FC<FieldModalProps> = ({
   sectionTitle,
   sectionKind,
@@ -349,6 +446,14 @@ export const FieldModal: React.FC<FieldModalProps> = ({
 }) => {
   const startBucket = initialField?.bucket ?? defaultBucketForSection(sectionKind);
   const bucketPreset = BUCKET_OPTIONS.find((b) => b.value === startBucket);
+
+  const normalizedInitUnit = clampUnitForBucket(initialField?.unit, bucketPreset);
+  const normalizedInitFreq = clampFreqForBucket(initialField?.frequency, bucketPreset);
+  const hadMismatchOnLoad = Boolean(
+    initialField &&
+      (initialField.unit !== normalizedInitUnit ||
+        initialField.frequency !== normalizedInitFreq)
+  );
 
   const [label, setLabel] = useState(initialField?.label ?? '');
   const [value, setValue] = useState<string>(
@@ -362,12 +467,8 @@ export const FieldModal: React.FC<FieldModalProps> = ({
       (initialBucketGroup !== '' && !sectionGroups.includes(initialBucketGroup))
   );
   const visibleBucketGroups = showAllBuckets ? BUCKET_GROUPS : sectionGroups;
-  const [unit, setUnit] = useState<FieldUnit>(
-    initialField?.unit ?? bucketPreset?.defaultUnit ?? 'currency'
-  );
-  const [frequency, setFrequency] = useState<FieldFrequency>(
-    initialField?.frequency ?? bucketPreset?.defaultFreq ?? 'monthly'
-  );
+  const [unit, setUnit] = useState<FieldUnit>(normalizedInitUnit);
+  const [frequency, setFrequency] = useState<FieldFrequency>(normalizedInitFreq);
 
   const initialCat =
     initialField?.metadata.categoryTag ?? bucketPreset?.defaultCategory ?? 'Custom';
@@ -398,13 +499,63 @@ export const FieldModal: React.FC<FieldModalProps> = ({
   const handleBucketChange = (nextBucket: FieldBucket) => {
     setBucket(nextBucket);
     const preset = BUCKET_OPTIONS.find((b) => b.value === nextBucket);
-    if (!initialField && preset) {
+    if (!preset) return;
+    if (!initialField) {
       setUnit(preset.defaultUnit);
       setFrequency(preset.defaultFreq);
       setCategoryTag(preset.defaultCategory);
       setIsCustomCategory(false);
       setKeyword(preset.defaultKeyword);
       setIsCustomKeyword(false);
+    } else {
+      // Even when editing an existing field, enforce valid Unit & Frequency for the newly selected bucket
+      setUnit((prev) => (preset.allowedUnits.includes(prev) ? prev : preset.defaultUnit));
+      setFrequency((prev) =>
+        preset.allowedFreqs.includes(prev) ? prev : preset.defaultFreq
+      );
+    }
+  };
+
+  const selectedBucketInfo = BUCKET_OPTIONS.find((b) => b.value === bucket);
+  const allowedUnits = selectedBucketInfo?.allowedUnits ?? [
+    'currency',
+    'percent',
+    'count',
+    'months',
+    'years',
+    'ratio',
+  ];
+  const allowedFreqs = selectedBucketInfo?.allowedFreqs ?? [
+    'monthly',
+    'annual',
+    'one_time',
+    'per_unit',
+    'per_customer',
+    'rate',
+  ];
+  const unitLocked = allowedUnits.length <= 1;
+  const freqLocked = allowedFreqs.length <= 1;
+
+  const handleUnitChange = (nextUnit: FieldUnit) => {
+    setUnit(nextUnit);
+    if (bucket !== 'info_driver') {
+      if (nextUnit === 'percent' && allowedFreqs.includes('rate')) {
+        setFrequency('rate');
+      } else if (nextUnit === 'currency' && frequency === 'rate') {
+        const fallback = allowedFreqs.find((f) => f !== 'rate') ?? 'monthly';
+        setFrequency(fallback);
+      }
+    }
+  };
+
+  const handleFrequencyChange = (nextFreq: FieldFrequency) => {
+    setFrequency(nextFreq);
+    if (bucket !== 'info_driver') {
+      if (nextFreq === 'rate' && allowedUnits.includes('percent')) {
+        setUnit('percent');
+      } else if (nextFreq !== 'rate' && unit === 'percent' && allowedUnits.includes('currency')) {
+        setUnit('currency');
+      }
     }
   };
 
@@ -424,8 +575,8 @@ export const FieldModal: React.FC<FieldModalProps> = ({
       key: initialField?.key,
       label: label.trim(),
       value: Number(value) || 0,
-      unit,
-      frequency,
+      unit: clampUnitForBucket(unit, selectedBucketInfo),
+      frequency: clampFreqForBucket(frequency, selectedBucketInfo),
       bucket,
       metadata: {
         description: description.trim(),
@@ -438,7 +589,6 @@ export const FieldModal: React.FC<FieldModalProps> = ({
     });
   };
 
-  const selectedBucketInfo = BUCKET_OPTIONS.find((b) => b.value === bucket);
   const selectedGlossaryEntry = FINANCIAL_GLOSSARY.find(
     (g) => g.keyword === keyword
   );
@@ -536,42 +686,76 @@ export const FieldModal: React.FC<FieldModalProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Unit Type
-              </label>
-              <select
-                value={unit}
-                onChange={(e) => setUnit(e.target.value as FieldUnit)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              >
-                <option value="currency">Currency (₹ INR)</option>
-                <option value="percent">Percentage (%)</option>
-                <option value="count">Count / Units (#)</option>
-                <option value="months">Months</option>
-                <option value="years">Years</option>
-                <option value="ratio">Ratio / Multiplier (x)</option>
-              </select>
+          <div className="space-y-2">
+            {hadMismatchOnLoad && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                Adjusted legacy Unit / Frequency ({initialField?.unit} · {initialField?.frequency}) to match how the engine evaluates this bucket. Click Save to apply.
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Unit Type</span>
+                  {unitLocked && (
+                    <span className="text-[10px] font-medium text-slate-400">
+                      Locked by bucket
+                    </span>
+                  )}
+                </label>
+                <select
+                  value={unit}
+                  disabled={unitLocked}
+                  onChange={(e) => handleUnitChange(e.target.value as FieldUnit)}
+                  className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none ${
+                    unitLocked
+                      ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600'
+                      : 'border-slate-300 bg-white'
+                  }`}
+                >
+                  {allowedUnits.map((u) => (
+                    <option key={u} value={u}>
+                      {UNIT_LABELS[u]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Frequency / Basis</span>
+                  {freqLocked && (
+                    <span className="text-[10px] font-medium text-slate-400">
+                      Locked by bucket
+                    </span>
+                  )}
+                </label>
+                <select
+                  value={frequency}
+                  disabled={freqLocked}
+                  onChange={(e) =>
+                    handleFrequencyChange(e.target.value as FieldFrequency)
+                  }
+                  className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none ${
+                    freqLocked
+                      ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600'
+                      : 'border-slate-300 bg-white'
+                  }`}
+                >
+                  {allowedFreqs.map((f) => (
+                    <option key={f} value={f}>
+                      {FREQ_LABELS[f]}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Frequency / Basis
-              </label>
-              <select
-                value={frequency}
-                onChange={(e) => setFrequency(e.target.value as FieldFrequency)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              >
-                <option value="monthly">Monthly</option>
-                <option value="annual">Annual (auto-divided by 12)</option>
-                <option value="one_time">One-Time (Startup / Capital)</option>
-                <option value="per_unit">Per Unit Sold (scales with Volume)</option>
-                <option value="per_customer">Per Customer Acquired</option>
-                <option value="rate">Rate / Percentage</option>
-              </select>
-            </div>
+            {selectedBucketInfo?.guardNote && (
+              <p className="text-[11px] text-slate-500">
+                {selectedBucketInfo.guardNote}
+              </p>
+            )}
           </div>
 
           <div className="border-t border-slate-200 pt-4">
