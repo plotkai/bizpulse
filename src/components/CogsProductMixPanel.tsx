@@ -1,5 +1,5 @@
-import React from 'react';
-import { Package, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { Package, ArrowRight, Pencil, RotateCcw } from 'lucide-react';
 import { CurrencyConfig, ModelField, RevenueLineItem } from '../types/model';
 import { formatCurrency } from '../utils/format';
 import { HelpTooltip } from './HelpTooltip';
@@ -35,6 +35,9 @@ export const CogsProductMixPanel: React.FC<CogsProductMixPanelProps> = ({
   onChangeRevenueLines,
   onJumpToRevenueSection,
 }) => {
+  const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [draftValue, setDraftValue] = useState<string>('');
+
   if (!primaryOffer && revenueLines.length === 0) return null;
 
   const primaryPerUnitSum = primaryPerUnitCogsFields.reduce(
@@ -63,7 +66,7 @@ export const CogsProductMixPanel: React.FC<CogsProductMixPanelProps> = ({
   };
 
   return (
-    <div className="mb-4 rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 dark:border-rose-900/50 dark:bg-rose-950/20">
+    <div className="mt-4 rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 dark:border-rose-900/50 dark:bg-rose-950/20">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Package className="h-4 w-4 text-rose-600 dark:text-rose-400" />
@@ -74,8 +77,8 @@ export const CogsProductMixPanel: React.FC<CogsProductMixPanelProps> = ({
           </h3>
           <HelpTooltip
             title="Per-Product Direct COGS Sync"
-            body="Every product, plan, or tier defined in Section 2 appears automatically here so you can set or inspect what it costs YOU to deliver 1 unit."
-            tip="Shared percentage fees (like Razorpay/Swiggy %) apply across all revenue and live right below."
+            body="Every product, plan, or tier defined in Section 2 appears automatically here so you can set or override what it costs YOU to deliver 1 unit."
+            tip="Shared percentage fees (like Razorpay/Swiggy %) live above and apply across all revenue."
             align="left"
           />
         </div>
@@ -173,7 +176,7 @@ export const CogsProductMixPanel: React.FC<CogsProductMixPanelProps> = ({
               <div className="text-[10px] text-slate-500 dark:text-slate-400">
                 {hasMultiplePrimaryFields ? (
                   <span className="inline-block rounded-md border border-slate-200 bg-slate-50 px-2 py-1 dark:border-slate-700 dark:bg-slate-900">
-                    Combined from {primaryPerUnitCogsFields.length} itemized fields below ↓
+                    Combined from {primaryPerUnitCogsFields.length} itemized fields above ↑
                   </span>
                 ) : singlePrimaryField ? (
                   <span>
@@ -246,30 +249,93 @@ export const CogsProductMixPanel: React.FC<CogsProductMixPanelProps> = ({
                     <span>Direct Cost / Unit ({currency.symbol.trim()})</span>
                     <HelpTooltip
                       title="Direct Cost / Unit (COGS)"
-                      body="Variable cost to deliver 1 unit of this product/tier (raw materials, API tokens, packaging, cleaning)."
-                      tip="Leave at 0 to inherit Product #1's direct cost per unit."
+                      body="Defaults to Product #1's direct cost per unit when not overridden. Click to enter a custom unit cost for this tier."
+                      tip="Clear the field or click Use default to return to Product #1's fallback value."
                     />
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={explicitCost}
-                    onChange={(e) =>
-                      updateLineCogs(
-                        line.id,
-                        Math.max(0, parseFloat(e.target.value) || 0)
-                      )
-                    }
-                    className="mono-num w-full rounded-lg border-2 border-indigo-200 bg-indigo-50/20 px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-indigo-500/40 dark:bg-slate-900 dark:text-slate-100"
-                  />
+                  {editingLineId === line.id ? (
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      autoFocus
+                      value={draftValue}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setDraftValue(raw);
+                        if (raw.trim() === '') return;
+                        const parsed = parseFloat(raw);
+                        if (Number.isFinite(parsed) && parsed >= 0) {
+                          updateLineCogs(line.id, parsed);
+                        }
+                      }}
+                      onBlur={() => {
+                        const parsed = parseFloat(draftValue);
+                        if (!Number.isFinite(parsed) || parsed <= 0) {
+                          updateLineCogs(line.id, 0);
+                        } else {
+                          updateLineCogs(line.id, parsed);
+                        }
+                        setEditingLineId(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === 'Escape') {
+                          if (e.key === 'Escape') {
+                            setEditingLineId(null);
+                          } else {
+                            e.currentTarget.blur();
+                          }
+                        }
+                      }}
+                      className="mono-num w-full rounded-lg border-2 border-indigo-500 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 focus:outline-none dark:border-indigo-400 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingLineId(line.id);
+                        setDraftValue(String(effectiveUnitCost));
+                      }}
+                      className={`mono-num flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-bold transition-colors cursor-pointer ${
+                        usingFallback
+                          ? 'border border-dashed border-amber-300 bg-amber-50/50 text-amber-900 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-amber-700/70 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:border-indigo-400'
+                          : 'border-2 border-indigo-200 bg-indigo-50/20 text-slate-900 hover:border-indigo-400 dark:border-indigo-500/40 dark:bg-slate-900 dark:text-slate-100'
+                      }`}
+                      title={
+                        usingFallback
+                          ? `Using Product #1 fallback (${formatCurrency(primaryPerUnitSum, currency)}). Click to override.`
+                          : 'Click to change custom unit cost'
+                      }
+                    >
+                      <span>{formatCurrency(effectiveUnitCost, currency)}</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 dark:text-slate-400">
+                        <Pencil className="h-3 w-3" />
+                        {usingFallback ? 'Default' : 'Edit'}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">
                   {usingFallback ? (
                     <span className="inline-block rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                      Using Product #1 fallback ({formatCurrency(primaryPerUnitSum, currency)}/unit)
+                      Fallback default (Product #1) · Click cost to override
                     </span>
+                  ) : primaryPerUnitSum > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                        Custom override
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateLineCogs(line.id, 0)}
+                        className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                        title={`Reset to Product #1 fallback (${formatCurrency(primaryPerUnitSum, currency)})`}
+                      >
+                        <RotateCcw className="h-2.5 w-2.5" /> Use default ({formatCurrency(primaryPerUnitSum, currency)})
+                      </button>
+                    </div>
                   ) : (
                     <span>
                       Direct unit cost applied independently to {units} monthly units.

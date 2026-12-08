@@ -333,7 +333,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                     />
                   )}
 
-                  {showRevenueCatalog && onChangeRevenueLines && (
+                  {!showCogsProductCatalog && showRevenueCatalog && onChangeRevenueLines && (
                     <RevenueMixPanel
                       revenueLines={revenueLines}
                       currency={currency}
@@ -376,51 +376,6 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                       onJumpToCogsSection={
                         onJumpToSectionKind
                           ? () => onJumpToSectionKind('cogs')
-                          : undefined
-                      }
-                    />
-                  )}
-
-                  {showCogsProductCatalog && onChangeRevenueLines && (
-                    <CogsProductMixPanel
-                      primaryOffer={
-                        hasUnifiedPrimaryOffer
-                          ? {
-                              name: revPriceFields[0].label,
-                              unitPrice: revPriceFields[0].value,
-                              monthlyUnits: revVolumeFields[0].value,
-                            }
-                          : undefined
-                      }
-                      primaryPerUnitCogsFields={primaryCogsPerUnitFields}
-                      revenueLines={revenueLines}
-                      currency={currency}
-                      directCogsMonthly={evaluation?.directCogsMonthly ?? 0}
-                      payrollCogsMonthly={evaluation?.payrollCogsMonthly ?? 0}
-                      onUpdatePrimaryPerUnitField={(fid, val) =>
-                        onUpdateFieldValue(section.id, fid, val)
-                      }
-                      onCreatePrimaryPerUnitField={(val) =>
-                        onUpsertField(section.id, {
-                          id: uid('fld'),
-                          label: 'Direct Cost per Unit',
-                          value: val,
-                          unit: 'currency',
-                          frequency: 'per_unit',
-                          bucket: 'cogs_direct',
-                          metadata: {
-                            description:
-                              'Direct variable cost to make or deliver 1 unit.',
-                            categoryTag: 'Direct COGS',
-                            keyword: 'COGS',
-                            isCore: true,
-                          },
-                        })
-                      }
-                      onChangeRevenueLines={onChangeRevenueLines}
-                      onJumpToRevenueSection={
-                        onJumpToSectionKind
-                          ? () => onJumpToSectionKind('revenue')
                           : undefined
                       }
                     />
@@ -570,6 +525,51 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                         );
                       })}
                     </div>
+                  )}
+
+                  {showCogsProductCatalog && onChangeRevenueLines && (
+                    <CogsProductMixPanel
+                      primaryOffer={
+                        hasUnifiedPrimaryOffer
+                          ? {
+                              name: revPriceFields[0].label,
+                              unitPrice: revPriceFields[0].value,
+                              monthlyUnits: revVolumeFields[0].value,
+                            }
+                          : undefined
+                      }
+                      primaryPerUnitCogsFields={primaryCogsPerUnitFields}
+                      revenueLines={revenueLines}
+                      currency={currency}
+                      directCogsMonthly={evaluation?.directCogsMonthly ?? 0}
+                      payrollCogsMonthly={evaluation?.payrollCogsMonthly ?? 0}
+                      onUpdatePrimaryPerUnitField={(fid, val) =>
+                        onUpdateFieldValue(section.id, fid, val)
+                      }
+                      onCreatePrimaryPerUnitField={(val) =>
+                        onUpsertField(section.id, {
+                          id: uid('fld'),
+                          label: 'Direct Cost per Unit',
+                          value: val,
+                          unit: 'currency',
+                          frequency: 'per_unit',
+                          bucket: 'cogs_direct',
+                          metadata: {
+                            description:
+                              'Direct variable cost to make or deliver 1 unit.',
+                            categoryTag: 'Direct COGS',
+                            keyword: 'COGS',
+                            isCore: true,
+                          },
+                        })
+                      }
+                      onChangeRevenueLines={onChangeRevenueLines}
+                      onJumpToRevenueSection={
+                        onJumpToSectionKind
+                          ? () => onJumpToSectionKind('revenue')
+                          : undefined
+                      }
+                    />
                   )}
 
                   {section.kind === 'capital' && evaluation && onChangeDiligence && (
