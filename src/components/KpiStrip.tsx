@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   ShieldCheck,
+  Flame,
+  Target,
 } from 'lucide-react';
 import { CurrencyConfig, FinancialEvaluation } from '../types/model';
 import { formatCurrency } from '../utils/format';
@@ -73,6 +75,26 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
 
   const VerdictIcon = profitabilityVerdict.icon;
 
+  const rampMo = e.diligence.assumptions.rampUpMonths;
+  const startPct = e.diligence.assumptions.startingVolumePct;
+  const breakEvenTargetUnits = e.cashBreakEvenUnitsMonthly ?? e.breakEvenUnitsMonthly;
+  const isBurningCash = e.burnRateMonthly > 0;
+  const runwayTone: 'positive' | 'negative' | 'warn' | 'neutral' = isBurningCash
+    ? e.runwayMonths !== null && e.runwayMonths < 6
+      ? 'negative'
+      : 'warn'
+    : e.diligence.fundingGap > 0
+    ? 'warn'
+    : 'positive';
+  const breakEvenTone: 'positive' | 'negative' | 'warn' | 'neutral' =
+    e.breakEvenUnitsMonthly === null
+      ? 'negative'
+      : breakEvenTargetUnits !== null && e.monthlyUnits >= breakEvenTargetUnits
+      ? 'positive'
+      : e.monthlyUnits >= e.breakEvenUnitsMonthly
+      ? 'warn'
+      : 'negative';
+
   const cards: {
     label: string;
     value: string;
@@ -99,6 +121,62 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         e.diligence.fundingGap > 0
           ? `Alert: You need ${formatCurrency(e.diligence.fundingGap, currency)} extra cash during your startup ramp.`
           : undefined,
+    },
+    {
+      label: 'Burn & Runway',
+      value: isBurningCash
+        ? e.runwayMonths !== null
+          ? `${e.runwayMonths.toFixed(1)} mo`
+          : '0 mo'
+        : 'No Burn',
+      sub: isBurningCash
+        ? `Burn ${formatCurrency(e.burnRateMonthly, currency, true)}/mo · Cash ${formatCurrency(
+            e.day1CashAfterCapexGst,
+            currency,
+            true
+          )}`
+        : e.diligence.fundingGap > 0
+        ? `Ramp gap ${formatCurrency(e.diligence.fundingGap, currency, true)}`
+        : `+${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency, true)}/mo · Cash ${formatCurrency(
+            Math.max(0, e.day1CashAfterCapexGst),
+            currency,
+            true
+          )}`,
+      tone: runwayTone,
+      icon: Flame,
+      helpTitle: 'Cash Burn Rate & Runway',
+      helpBody: isBurningCash
+        ? `You are spending ${formatCurrency(e.burnRateMonthly, currency)}/mo more than you bring in (after loan EMIs). With ${formatCurrency(e.day1CashAfterCapexGst, currency)} Day-1 cash, your money lasts ${e.runwayMonths !== null ? e.runwayMonths.toFixed(1) : '0'} months.`
+        : `Zero monthly cash burn! After paying all expenses and bank EMIs, you generate +${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency)}/mo in cash.`,
+      helpTip:
+        e.diligence.fundingGap > 0
+          ? `Watch out: Early slow months create a temporary ${formatCurrency(e.diligence.fundingGap, currency)} cash shortfall in Month ${e.diligence.valleyOfDeathMonth ?? 1}.`
+          : 'Green means your starting cash survives the entire 36-month startup ramp.',
+    },
+    {
+      label: 'Break-Even & Ramp',
+      value:
+        e.breakEvenUnitsMonthly !== null
+          ? `${Math.ceil(e.breakEvenUnitsMonthly)} units`
+          : 'Loss / Unit',
+      sub:
+        e.breakEvenUnitsMonthly !== null
+          ? `Selling ${Math.round(e.monthlyUnits)} · ${
+              rampMo > 0 ? `${rampMo}m ramp (${startPct}%→100%)` : 'No ramp delay'
+            }`
+          : 'Price < Variable Cost',
+      tone: breakEvenTone,
+      icon: Target,
+      helpTitle: 'Break-Even Sales & Launch Ramp',
+      helpBody:
+        e.breakEvenUnitsMonthly !== null
+          ? `You must sell at least ${Math.ceil(e.breakEvenUnitsMonthly)} units/mo to cover fixed bills & interest (${Math.ceil(e.cashBreakEvenUnitsMonthly ?? e.breakEvenUnitsMonthly)} units to also pay full loan EMIs). Ramp-up takes ${rampMo} month(s) starting at ${startPct}% of full demand.`
+          : 'Variable cost exceeds selling price, so every unit sold loses money.',
+      helpTip: `Current monthly volume: ${Math.round(e.monthlyUnits)} units (${
+        e.marginOfSafetyPct !== null
+          ? `${e.marginOfSafetyPct.toFixed(0)}% above operating break-even`
+          : 'below break-even'
+      }).`,
     },
     {
       label: 'Gross Margin',
@@ -194,7 +272,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         };
 
   return (
-    <div className="space-y-2 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(148px,1fr))] sm:gap-2 sm:space-y-0">
+    <div className="space-y-2 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(138px,1fr))] sm:gap-2 sm:space-y-0">
       {/* 1. Primary Profitability Verdict Card */}
       <div
         className={`min-w-0 overflow-hidden rounded-xl border px-3 py-2 shadow-xs ${profitabilityVerdict.tone}`}

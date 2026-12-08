@@ -373,33 +373,38 @@ export const DiligenceAssumptionsPanel: React.FC<DiligenceAssumptionsPanelProps>
 
           {/* Additional Separate Loan Tranches */}
           {onChangeLoanTranches && (
-            <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900/70">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                 <Landmark className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Additional Separate Loan Tranches ({loanTranches.length})</span>
                 <HelpTooltip
-                  title="Multiple Independent Loans"
-                  body="Add separate loans with different tenures & interest rates (e.g., 10-year Property Loan + 3-year Equipment Loan) so EMIs amortize independently."
+                  title="Extra Loans Beyond Your Main Loan"
+                  body="Already have your main loan in the fields above? Add any extra separate loans here (for example: a short-term equipment loan or vehicle loan with its own interest rate and tenure). Its EMI adds automatically to total debt service."
+                  tip="Leave empty if you only have 1 loan (or zero loans)."
                   align="left"
                 />
               </div>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Optional: Use only if you have a second loan with different rate or duration than your primary loan above.
+              </p>
 
               {loanTranches.length > 0 && (
-                <div className="mt-2 space-y-1.5">
+                <div className="mt-2.5 space-y-1.5">
                   {loanTranches.map((tr) => (
                     <div
                       key={tr.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-800/70"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/70"
                     >
                       <span className="font-semibold text-slate-800 dark:text-slate-100">
-                        {tr.name} · {formatCurrency(tr.principal, INR)} @ {tr.annualInterestRatePct}% for {tr.tenureMonths} mo
+                        {tr.name} · {formatCurrency(tr.principal, INR)} @ {tr.annualInterestRatePct}%/yr for {tr.tenureMonths} mo
                       </span>
                       <button
                         type="button"
                         onClick={() =>
                           onChangeLoanTranches(loanTranches.filter((x) => x.id !== tr.id))
                         }
-                        className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        className="shrink-0 p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        title="Delete loan tranche"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -408,72 +413,104 @@ export const DiligenceAssumptionsPanel: React.FC<DiligenceAssumptionsPanelProps>
                 </div>
               )}
 
-              <form onSubmit={addTranche} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-12">
-                <input
-                  type="text"
-                  placeholder="Loan name (e.g. Machinery Loan)"
-                  value={trName}
-                  onChange={(e) => setTrName(e.target.value)}
-                  className="rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-4 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Principal ₹"
-                  value={trPrincipal}
-                  onChange={(e) => setTrPrincipal(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  placeholder="Rate %"
-                  value={trRate}
-                  onChange={(e) => setTrRate(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  min="1"
-                  placeholder="Months"
-                  value={trTenure}
-                  onChange={(e) => setTrTenure(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-2 py-1 text-xs font-bold text-white hover:bg-indigo-700 sm:col-span-1 cursor-pointer"
-                  title="Add Loan Tranche"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
+              <form onSubmit={addTranche} className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>Loan Name *</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Machinery Loan"
+                    value={trName}
+                    onChange={(e) => setTrName(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>Loan Amount (₹)</span>
+                    <HelpTooltip
+                      title="Extra Loan Principal"
+                      body="Total amount borrowed under this separate loan (in ₹)."
+                    />
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 500000"
+                    value={trPrincipal}
+                    onChange={(e) => setTrPrincipal(e.target.value)}
+                    className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>Interest %/yr</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="11"
+                    value={trRate}
+                    onChange={(e) => setTrRate(e.target.value)}
+                    className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>Tenure (Months)</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="36"
+                    value={trTenure}
+                    onChange={(e) => setTrTenure(e.target.value)}
+                    className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-1">
+                  <button
+                    type="submit"
+                    disabled={!trName.trim()}
+                    className="inline-flex h-[30px] w-full items-center justify-center gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-45 cursor-pointer"
+                    title="Add Extra Loan"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span className="sm:hidden">Add Loan</span>
+                  </button>
+                </div>
               </form>
             </div>
           )}
 
           {/* Scheduled Future Hires / CapEx Expansions */}
           {onChangeScheduledEvents && (
-            <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900/70">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                 <CalendarPlus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>Scheduled Future Hires & Expansion Tranches ({scheduledEvents.length})</span>
+                <span>Scheduled Future Hires & Expansion Events ({scheduledEvents.length})</span>
                 <HelpTooltip
-                  title="Timed Hiring Waves & Expansion CapEx"
-                  body="Plan future events by Month (1–36): e.g., Month 8 hire +2 staff (+₹50K/mo OpEx), or Month 12 spend ₹5L CapEx to add +₹1.2L/mo sales."
+                  title="Plan Future Changes (Months 1–36)"
+                  body="Model major events that happen AFTER launch — like hiring 2 staff in Month 8 or opening a new branch/equipment in Month 12. Only affects the 36-Month Forecast & Bank CMA schedule from that month onward."
+                  tip="Enter 0 for any column that doesn't change (e.g. a pure hire has One-Time Setup Cost = 0 and +Monthly Revenue = 0)."
                   align="left"
                 />
               </div>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Optional timeline: Add future hires, new equipment, or expansions at a specific month (1–36) without changing Day-1 startup numbers.
+              </p>
 
               {scheduledEvents.length > 0 && (
-                <div className="mt-2 space-y-1.5">
+                <div className="mt-2.5 space-y-1.5">
                   {scheduledEvents.map((ev) => (
                     <div
                       key={ev.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-800/70"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/70"
                     >
                       <span className="font-semibold text-slate-800 dark:text-slate-100">
-                        Month {ev.month}: {ev.title} (CapEx {formatCurrency(ev.oneTimeCapex, INR)} · +Rev {formatCurrency(ev.monthlyRevenueBoost, INR)}/mo · +OpEx {formatCurrency(ev.monthlyOpexDelta, INR)}/mo)
+                        Month {ev.month}: {ev.title} (Setup CapEx {formatCurrency(ev.oneTimeCapex, INR)} · +Sales {formatCurrency(ev.monthlyRevenueBoost, INR)}/mo · +Monthly Cost {formatCurrency(ev.monthlyOpexDelta, INR)}/mo)
                       </span>
                       <button
                         type="button"
@@ -482,7 +519,8 @@ export const DiligenceAssumptionsPanel: React.FC<DiligenceAssumptionsPanelProps>
                             scheduledEvents.filter((x) => x.id !== ev.id)
                           )
                         }
-                        className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        className="shrink-0 p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        title="Delete scheduled event"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -491,56 +529,96 @@ export const DiligenceAssumptionsPanel: React.FC<DiligenceAssumptionsPanelProps>
                 </div>
               )}
 
-              <form onSubmit={addScheduledEvent} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-12">
-                <input
-                  type="text"
-                  placeholder="Event (e.g. Hire 2 Devs)"
-                  value={evTitle}
-                  onChange={(e) => setEvTitle(e.target.value)}
-                  className="rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-4 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  min="1"
-                  max="36"
-                  placeholder="Month"
-                  title="Trigger Month (1-36)"
-                  value={evMonth}
-                  onChange={(e) => setEvMonth(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-1 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="CapEx ₹"
-                  title="One-Time CapEx ₹ in this month"
-                  value={evCapex}
-                  onChange={(e) => setEvCapex(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  placeholder="+Rev/mo"
-                  title="Monthly Revenue Boost ₹"
-                  value={evRev}
-                  onChange={(e) => setEvRev(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <input
-                  type="number"
-                  placeholder="+OpEx/mo"
-                  title="Monthly Payroll / OpEx Addition ₹"
-                  value={evOpex}
-                  onChange={(e) => setEvOpex(e.target.value)}
-                  className="mono-num rounded-lg border border-slate-200 px-2 py-1 text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white hover:bg-emerald-700 sm:col-span-1 cursor-pointer"
-                  title="Add Scheduled Event"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
+              <form onSubmit={addScheduledEvent} className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>Event Name *</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Hire 2 Devs or Add Kitchen"
+                    value={evTitle}
+                    onChange={(e) => setEvTitle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>Start Month</span>
+                    <HelpTooltip
+                      title="Which Month Does This Start? (1–36)"
+                      body="Pick Month 1 to 36 when this cost/revenue begins in the 3-year cash projection."
+                    />
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="36"
+                    placeholder="6"
+                    value={evMonth}
+                    onChange={(e) => setEvMonth(e.target.value)}
+                    className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>One-Time Setup ₹</span>
+                    <HelpTooltip
+                      title="One-Time Cash Outlay (CapEx)"
+                      body="Any upfront equipment/buildout cost paid in that month (leave 0 if just hiring salaried staff)."
+                    />
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={evCapex}
+                    onChange={(e) => setEvCapex(e.target.value)}
+                    className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>+Sales/mo (₹)</span>
+                    <HelpTooltip
+                      title="Extra Monthly Revenue Added"
+                      body="How much additional revenue per month this milestone unlocks starting that month (0 if none)."
+                    />
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="0"
+                    value={evRev}
+                    onChange={(e) => setEvRev(e.target.value)}
+                    className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span>+Costs/mo (₹)</span>
+                    <HelpTooltip
+                      title="Extra Monthly Salaries or Bills"
+                      body="New recurring monthly payroll, rent, or overhead added from that month onward."
+                    />
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={evOpex}
+                      onChange={(e) => setEvOpex(e.target.value)}
+                      className="mono-num w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!evTitle.trim()}
+                      className="inline-flex h-[30px] shrink-0 items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-45 cursor-pointer"
+                      title="Add Scheduled Event"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </form>
             </div>
           )}

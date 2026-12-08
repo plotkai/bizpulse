@@ -319,6 +319,29 @@ export const NotebookSummaryPanel: React.FC<NotebookSummaryPanelProps> = ({
           </div>
           <div className="mt-1 flex items-center justify-between">
             <span className="inline-flex items-center gap-1">
+              <span>Monthly Burn / Runway</span>
+              <HelpTooltip
+                title="Burn Rate & Cash Runway"
+                body="Shows monthly cash loss if spending exceeds sales (after loan EMIs) and how long Day-1 cash lasts."
+                align="right"
+              />
+            </span>
+            <span
+              className={`mono-num font-bold ${
+                e.burnRateMonthly > 0
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              {e.burnRateMonthly > 0
+                ? `${formatCurrency(e.burnRateMonthly, c, true)}/mo · ${
+                    e.runwayMonths !== null ? `${e.runwayMonths.toFixed(1)} mo` : '0 mo'
+                  }`
+                : 'No Burn (Self-Sustaining)'}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1">
               <span>Loan Safety (DSCR)</span>
               <HelpTooltip
                 title="Debt Service Coverage Ratio"
