@@ -106,13 +106,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     helpTip?: string;
   }[] = [
     {
-      label: 'Monthly Net Sales',
+      label: 'Net Sales',
       value: formatCurrency(e.netRevenueMonthly, currency, true),
-      sub: `${formatCurrency(e.netRevenueAnnual, currency, true)}/yr${
-        e.diligence.fundingGap > 0
-          ? ` · Gap ${formatCurrency(e.diligence.fundingGap, currency, true)}`
-          : ''
-      }`,
+      sub: `${formatCurrency(e.netRevenueAnnual, currency, true)}/yr`,
       tone: e.diligence.fundingGap > 0 ? 'warn' : 'neutral',
       icon: DollarSign,
       helpTitle: 'Monthly Net Sales (Revenue)',
@@ -130,18 +126,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           : '0 mo'
         : 'No Burn',
       sub: isBurningCash
-        ? `Burn ${formatCurrency(e.burnRateMonthly, currency, true)}/mo · Cash ${formatCurrency(
-            e.day1CashAfterCapexGst,
-            currency,
-            true
-          )}`
+        ? `${formatCurrency(e.burnRateMonthly, currency, true)}/mo burn`
         : e.diligence.fundingGap > 0
-        ? `Ramp gap ${formatCurrency(e.diligence.fundingGap, currency, true)}`
-        : `+${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency, true)}/mo · Cash ${formatCurrency(
-            Math.max(0, e.day1CashAfterCapexGst),
-            currency,
-            true
-          )}`,
+        ? `Gap ${formatCurrency(e.diligence.fundingGap, currency, true)}`
+        : `+${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency, true)} cash`,
       tone: runwayTone,
       icon: Flame,
       helpTitle: 'Cash Burn Rate & Runway',
@@ -154,16 +142,16 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           : 'Green means your starting cash survives the entire 36-month startup ramp.',
     },
     {
-      label: 'Break-Even & Ramp',
+      label: 'Break-Even',
       value:
         e.breakEvenUnitsMonthly !== null
           ? `${Math.ceil(e.breakEvenUnitsMonthly)} units`
-          : 'Loss / Unit',
+          : 'Loss/unit',
       sub:
         e.breakEvenUnitsMonthly !== null
-          ? `Selling ${Math.round(e.monthlyUnits)} · ${
-              rampMo > 0 ? `${rampMo}m ramp (${startPct}%→100%)` : 'No ramp delay'
-            }`
+          ? rampMo > 0
+            ? `${rampMo}m ramp · ${Math.round(e.monthlyUnits)} sold`
+            : `Selling ${Math.round(e.monthlyUnits)}/mo`
           : 'Price < Variable Cost',
       tone: breakEvenTone,
       icon: Target,
@@ -181,7 +169,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     {
       label: 'Gross Margin',
       value: `${e.grossMarginPct.toFixed(1)}%`,
-      sub: `CM ${e.contributionMarginPct.toFixed(0)}% · ${formatCurrency(e.grossProfitMonthly, currency, true)}/mo`,
+      sub: `CM ${e.contributionMarginPct.toFixed(0)}% · ${formatCurrency(e.grossProfitMonthly, currency, true)}`,
       tone: e.grossMarginPct >= 40 ? 'positive' : e.grossMarginPct >= 25 ? 'warn' : 'negative',
       icon: Percent,
       helpTitle: 'Gross Margin & Contribution Margin',
@@ -189,12 +177,12 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       helpTip: 'CM = Contribution Margin % (strictly variable margin per order).',
     },
     {
-      label: 'EBITDA (Operating)',
+      label: 'EBITDA',
       value: formatCurrency(e.ebitdaMonthly, currency, true),
       sub:
         e.diligence.dscr !== null
-          ? `${e.ebitdaMarginPct.toFixed(1)}% · DSCR ${e.diligence.dscr.toFixed(2)}x`
-          : `${e.ebitdaMarginPct.toFixed(1)}% EBITDA margin`,
+          ? `${e.ebitdaMarginPct.toFixed(0)}% · DSCR ${e.diligence.dscr.toFixed(2)}x`
+          : `${e.ebitdaMarginPct.toFixed(1)}% margin`,
       tone:
         e.ebitdaMonthly <= 0
           ? 'negative'
@@ -202,7 +190,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           ? 'warn'
           : 'positive',
       icon: e.ebitdaMonthly >= 0 ? TrendingUp : TrendingDown,
-      helpTitle: 'EBITDA (Core Operating Profit)',
+      helpTitle: 'EBITDA (Operating Profit)',
       helpBody: 'Monthly business profit before deducting equipment wear-and-tear (D&A), loan interest, and taxes.',
       helpTip:
         e.diligence.dscr !== null
@@ -210,26 +198,26 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           : undefined,
     },
     {
-      label: 'ROAM (Managed Assets)',
+      label: 'ROAM',
       value: `${e.roamPct.toFixed(1)}%`,
       sub:
         e.diligence.irrAnnualPct !== null
-          ? `IRR ${e.diligence.irrAnnualPct.toFixed(0)}% · Turn ${e.assetTurnoverAnnual.toFixed(1)}x`
-          : `Turn ${e.assetTurnoverAnnual.toFixed(2)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
+          ? `IRR ${e.diligence.irrAnnualPct.toFixed(0)}% · ${e.assetTurnoverAnnual.toFixed(1)}x`
+          : `Turn ${e.assetTurnoverAnnual.toFixed(1)}x · ROI ${e.roiAnnualPct.toFixed(0)}%`,
       tone: e.roamPct >= 15 ? 'positive' : e.roamPct > 0 ? 'warn' : 'negative',
       icon: Activity,
       helpTitle: 'ROAM = Annual Net Profit ÷ Managed Assets',
       helpBody:
         'Measures annual net profit divided by your Managed Assets (One-Time Setup CapEx + Working Capital / Land Reserve, falling back to Total Funding). Because Managed Assets uses gross setup capital rather than depreciated GAAP Total Assets, ROAM differs from accounting ROA and ROIC.',
-      helpTip: 'Aim for > 15%–25% (or compare against ROI on Equity & ROIC in P&L Waterfall).',
+      helpTip: 'Aim for > 15%–25% (or compare against ROI on Equity & ROIC in Profit & Health).',
     },
     {
-      label: 'Unit Econ (LTV:CAC)',
+      label: 'LTV : CAC',
       value: e.blendedCac > 0 ? `${e.ltvToCacRatio.toFixed(2)}x` : 'Organic',
       sub:
         e.blendedCac > 0
-          ? `CAC ${formatCurrency(e.blendedCac, currency)} · LTV ${formatCurrency(e.ltv, currency)}`
-          : `Break-even ${e.breakEvenUnitsMonthly ? Math.ceil(e.breakEvenUnitsMonthly) + ' units' : 'N/A'}`,
+          ? `CAC ${formatCurrency(e.blendedCac, currency, true)}`
+          : `${e.breakEvenUnitsMonthly ? Math.ceil(e.breakEvenUnitsMonthly) + ' BE units' : 'No paid ads'}`,
       tone:
         e.blendedCac === 0
           ? 'neutral'
@@ -256,28 +244,28 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     e.scaleEvaluation.readinessTier === 'ready'
       ? {
           dot: 'bg-emerald-500',
-          title: 'Ready to Scale',
-          detail: `${formatCurrency(e.scaleEvaluation.monthlyReinvestableBudget, currency, true)}/mo reinvest`,
+          title: 'Ready',
+          detail: `${formatCurrency(e.scaleEvaluation.monthlyReinvestableBudget, currency, true)}/mo`,
         }
       : e.scaleEvaluation.readinessTier === 'cautious'
       ? {
           dot: 'bg-amber-500',
-          title: 'Build Reserve',
-          detail: `${formatCurrency(e.freeCashFlowAfterDebtMonthly, currency, true)}/mo cash`,
+          title: 'Wait',
+          detail: 'Build reserve',
         }
       : {
           dot: 'bg-rose-500',
-          title: 'Hold Scale',
-          detail: 'Reach profit first',
+          title: 'Hold',
+          detail: 'Reach profit',
         };
 
   return (
-    <div className="space-y-2 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(138px,1fr))] sm:gap-2 sm:space-y-0">
+    <div className="space-y-1.5 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(116px,1fr))] sm:gap-1.5 sm:space-y-0">
       {/* 1. Primary Profitability Verdict Card */}
       <div
-        className={`min-w-0 overflow-hidden rounded-xl border px-3 py-2 shadow-xs ${profitabilityVerdict.tone}`}
+        className={`min-w-0 overflow-hidden rounded-xl border px-2.5 py-1.5 shadow-2xs ${profitabilityVerdict.tone}`}
       >
-        <div className="flex min-w-0 items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
+        <div className="flex min-w-0 items-center justify-between gap-1 text-[10px] font-bold">
           <div className="flex min-w-0 items-center gap-1">
             <span className={`truncate rounded px-1.5 py-0.5 ${profitabilityVerdict.badge}`}>
               {profitabilityVerdict.title}
@@ -289,69 +277,58 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               align="left"
             />
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span className="text-[10px] font-semibold opacity-75 sm:hidden">
-              {e.netProfitMarginPct.toFixed(1)}% net
-            </span>
-            <VerdictIcon className={`h-4 w-4 shrink-0 ${profitabilityVerdict.iconColor}`} />
-          </div>
+          <VerdictIcon className={`h-3.5 w-3.5 shrink-0 ${profitabilityVerdict.iconColor}`} />
         </div>
-        <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 sm:block">
-          <div className="mono-num truncate text-base font-extrabold tracking-tight sm:text-lg">
+        <div className="mt-0.5 flex min-w-0 items-baseline justify-between gap-2 sm:block">
+          <div className="mono-num truncate text-sm font-extrabold tracking-tight sm:text-[15px]">
             {profitabilityVerdict.value}
           </div>
-          <div className="min-w-0 truncate text-[11px] opacity-80 sm:mt-0.5">
+          <div className="min-w-0 truncate text-[10px] opacity-80">
             {profitabilityVerdict.sub}
           </div>
         </div>
       </div>
 
-      {/* 2-7. Swipeable strip on mobile (<sm), auto-fit grid cells on tablet/desktop (sm+) */}
-      <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-0.5 sm:contents sm:mx-0 sm:px-0">
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div
-              key={c.label}
-              className={`min-w-[152px] shrink-0 snap-start overflow-hidden rounded-xl border px-2.5 py-2 shadow-2xs transition-colors sm:min-w-0 sm:shrink ${toneStyles[c.tone]}`}
-            >
-              <div className="flex min-w-0 items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <span className="flex min-w-0 items-center gap-1">
-                  <span className="truncate">{c.label}</span>
-                  <HelpTooltip
-                    title={c.helpTitle}
-                    body={c.helpBody}
-                    tip={c.helpTip}
-                    placement="bottom"
-                  />
-                </span>
-                <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
-              </div>
-              <div className="mono-num mt-1 truncate text-base font-bold tracking-tight sm:text-lg">
-                {c.value}
-              </div>
-              <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                {c.sub}
-              </div>
+      {/* 2-9. Swipeable strip on mobile (<sm), compact auto-fit cells on tablet/desktop (sm+) */}
+      <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-3 pb-0.5 sm:contents sm:mx-0 sm:px-0">
+        {cards.map((c) => (
+          <div
+            key={c.label}
+            className={`min-w-[128px] shrink-0 snap-start overflow-hidden rounded-xl border px-2.5 py-1.5 shadow-2xs transition-colors sm:min-w-0 sm:shrink ${toneStyles[c.tone]}`}
+          >
+            <div className="flex min-w-0 items-center justify-between gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <span className="truncate">{c.label}</span>
+              <HelpTooltip
+                title={c.helpTitle}
+                body={c.helpBody}
+                tip={c.helpTip}
+                placement="bottom"
+              />
             </div>
-          );
-        })}
+            <div className="mono-num mt-0.5 truncate text-sm font-extrabold tracking-tight sm:text-[15px]">
+              {c.value}
+            </div>
+            <div className="truncate text-[10px] leading-tight text-slate-500 dark:text-slate-400">
+              {c.sub}
+            </div>
+          </div>
+        ))}
 
-        {/* 7. Subtle Muted Scale Card */}
+        {/* 9. Compact Scale Card */}
         <button
           type="button"
           onClick={onJumpToScale}
-          className="flex min-w-[152px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 sm:min-w-0 sm:shrink cursor-pointer"
+          className="flex min-w-[116px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800 sm:min-w-0 sm:shrink cursor-pointer"
         >
-          <div className="flex w-full min-w-0 items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <span className="truncate">Scale Check</span>
-            <Rocket className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <div className="flex w-full min-w-0 items-center justify-between gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="truncate">Scale</span>
+            <Rocket className="h-3 w-3 shrink-0 text-indigo-500" />
           </div>
-          <div className="mt-1 flex w-full min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+          <div className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 text-sm font-extrabold sm:text-[15px] text-slate-900 dark:text-slate-100">
             <span className={`h-2 w-2 shrink-0 rounded-full ${scaleStatus.dot}`} />
             <span className="truncate">{scaleStatus.title}</span>
           </div>
-          <div className="mt-0.5 w-full truncate text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="w-full truncate text-[10px] leading-tight text-slate-500 dark:text-slate-400">
             {scaleStatus.detail} →
           </div>
         </button>

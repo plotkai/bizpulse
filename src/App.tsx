@@ -444,14 +444,15 @@ export function App() {
   const navTabs: {
     id: ActiveTab;
     label: string;
+    hint: string;
     icon: typeof Calculator;
   }[] = [
-    { id: 'sections', label: 'Model Sections', icon: Calculator },
-    { id: 'waterfall', label: 'P&L Waterfall & ROAM', icon: Layers },
-    { id: 'scale', label: 'Scale & Reinvestment', icon: Rocket },
-    { id: 'report', label: 'Projection Report', icon: FileBarChart2 },
-    { id: 'compare', label: 'Compare Models', icon: GitCompareArrows },
-    { id: 'glossary', label: 'Keywords & Formulas', icon: BookOpen },
+    { id: 'sections', label: 'Business Inputs', hint: 'Pricing, costs & staff', icon: Calculator },
+    { id: 'waterfall', label: 'Profit & Health', hint: 'Where every ₹1 goes', icon: Layers },
+    { id: 'scale', label: 'Growth & Reinvest', hint: 'Simulate scaling up', icon: Rocket },
+    { id: 'report', label: 'Feasibility Report', hint: 'Bank CMA, 36M & Excel', icon: FileBarChart2 },
+    { id: 'compare', label: 'Compare Scenarios', hint: 'Side-by-side models', icon: GitCompareArrows },
+    { id: 'glossary', label: 'Metrics Dictionary', hint: 'Plain-English formulas', icon: BookOpen },
   ];
 
   const sidebarContent = (
@@ -473,14 +474,23 @@ export function App() {
                   setActiveTab(tab.id);
                   setMobileNavOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
+                className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
                   active
                     ? 'bg-slate-900 text-white shadow-xs dark:bg-indigo-600'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{tab.label}</span>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <div className="truncate text-xs font-bold">{tab.label}</div>
+                  <div
+                    className={`truncate text-[10px] font-medium ${
+                      active ? 'text-slate-300 dark:text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    {tab.hint}
+                  </div>
+                </div>
               </button>
             );
           })}
@@ -784,7 +794,7 @@ export function App() {
       {/* Main 3-Column Workspace (Full-screen width, all 3 columns aligned at same top level) */}
       <div className="flex w-full flex-1 gap-4 px-3 py-3 sm:px-6 lg:py-4 lg:min-h-0 lg:overflow-hidden print:overflow-visible">
         {/* Left Navigation Panel */}
-        <aside className="hidden w-72 shrink-0 lg:block lg:h-full lg:overflow-y-auto xl:w-84 2xl:w-96">
+        <aside className="hidden w-64 shrink-0 lg:block lg:h-full lg:overflow-y-auto xl:w-72 2xl:w-80">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             {sidebarContent}
           </div>
@@ -946,7 +956,7 @@ export function App() {
                   >
                     <FileBarChart2 className="h-4 w-4" />
                     <span className="sm:hidden">Report →</span>
-                    <span className="hidden sm:inline">Generate Projection Report →</span>
+                    <span className="hidden sm:inline">View Feasibility Report →</span>
                   </button>
                 )}
               </div>
