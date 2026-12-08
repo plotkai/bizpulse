@@ -800,9 +800,18 @@ export function App() {
           </div>
         </aside>
 
-        {/* Center Column: Fixed KPI Strip on Top + Independently Scrollable Sections Below */}
+        {/* Center Column: Fixed KPI Strip on Top + Mobile Section Pills + Scrollable Sections Below */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
-          {/* Phone & Tablet Section Quick Pills (Workspace Views live inside Hamburger Drawer) */}
+          {/* Fixed KPI Strip (aligned at same level as Left & Right panels) */}
+          <div className="shrink-0">
+            <KpiStrip
+              evaluation={evaluation}
+              currency={activeBusiness.currency}
+              onJumpToScale={() => setActiveTab('scale')}
+            />
+          </div>
+
+          {/* Phone & Tablet Section Quick Pills below KPI Cards */}
           {activeTab === 'sections' && (
             <div className="lg:hidden print:hidden">
               <div className="no-scrollbar -mx-3 flex snap-x gap-1.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
@@ -837,15 +846,6 @@ export function App() {
               </div>
             </div>
           )}
-
-          {/* Fixed KPI Strip (aligned at same level as Left & Right panels) */}
-          <div className="shrink-0">
-            <KpiStrip
-              evaluation={evaluation}
-              currency={activeBusiness.currency}
-              onJumpToScale={() => setActiveTab('scale')}
-            />
-          </div>
 
           {/* Scrollable Center Content */}
           <main
